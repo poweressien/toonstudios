@@ -1,0 +1,148 @@
+{
+ "sofa-3seat": {
+  "kind": "furniture"
+ },
+ "armchair": {
+  "kind": "furniture"
+ },
+ "dining-table": {
+  "kind": "furniture"
+ },
+ "dining-chair": {
+  "kind": "furniture"
+ },
+ "plastic-chair": {
+  "kind": "furniture"
+ },
+ "coffee-table": {
+  "kind": "furniture"
+ },
+ "tv-stand-tv": {
+  "kind": "furniture"
+ },
+ "bed-double": {
+  "kind": "furniture"
+ },
+ "wardrobe": {
+  "kind": "furniture"
+ },
+ "bookshelf": {
+  "kind": "furniture"
+ },
+ "office-desk": {
+  "kind": "furniture"
+ },
+ "office-chair": {
+  "kind": "furniture"
+ },
+ "stool": {
+  "kind": "furniture"
+ },
+ "kitchen-counter": {
+  "kind": "furniture"
+ },
+ "fridge": {
+  "kind": "appliance"
+ },
+ "gas-cooker": {
+  "kind": "appliance"
+ },
+ "standing-fan": {
+  "kind": "appliance"
+ },
+ "floor-lamp": {
+  "kind": "appliance"
+ },
+ "rug": {
+  "kind": "furniture"
+ },
+ "door-frame": {
+  "kind": "building"
+ },
+ "window-frame": {
+  "kind": "building"
+ },
+ "room-shell-4x5": {
+  "kind": "building",
+  "note": "Floor, three walls and a doorway, no ceiling (camera-friendly). Tile floor, painted plaster."
+ },
+ "wall-plain-4m": {
+  "kind": "building"
+ },
+ "wall-window-4m": {
+  "kind": "building"
+ },
+ "floor-tile-4x4": {
+  "kind": "building"
+ },
+ "bungalow-zinc": {
+  "kind": "building",
+  "note": "Nigerian-style bungalow: painted block walls, corrugated zinc roof, porch."
+ },
+ "compound-wall-4m": {
+  "kind": "outdoor"
+ },
+ "metal-gate": {
+  "kind": "outdoor"
+ },
+ "water-tank-stand": {
+  "kind": "outdoor"
+ },
+ "generator-small": {
+  "kind": "outdoor"
+ },
+ "market-stall-umbrella": {
+  "kind": "outdoor"
+ },
+ "kiosk-shop": {
+  "kind": "outdoor"
+ },
+ "palm-tree": {
+  "kind": "outdoor"
+ },
+ "mango-tree": {
+  "kind": "outdoor"
+ },
+ "concrete-bench": {
+  "kind": "outdoor"
+ },
+ "street-lamp": {
+  "kind": "outdoor"
+ },
+ "danfo-bus": {
+  "kind": "vehicle",
+  "note": "Yellow minibus (danfo style) with black stripe."
+ },
+ "sedan-car": {
+  "kind": "vehicle"
+ },
+ "keke-tricycle": {
+  "kind": "vehicle",
+  "note": "Three-wheeler (keke napep style), yellow with green roof."
+ },
+ "okada-motorbike": {
+  "kind": "vehicle"
+ },
+ "road-asphalt-10m": {
+  "kind": "outdoor",
+  "note": "10 m asphalt road piece with white dashes."
+ },
+ "grass-patch-10m": {
+  "kind": "outdoor"
+ },
+ "dirt-patch-10m": {
+  "kind": "outdoor"
+ },
+ "blue-bucket": {
+  "kind": "household"
+ },
+ "cooking-pot-stove": {
+  "kind": "household"
+ },
+ "table-lamp-desk": {
+  "kind": "household"
+ },
+ "laptop-open": {
+  "kind": "household"
+ }
+}

@@ -1,0 +1,25 @@
+{ "name":"Evening in the compound", "set":"stage", "fps":24, "width":1280, "height":720,
+  "cast":[
+    {"id":"baba","avatar":"male_adult_05","at":[-1.5,0.5],"face":40,"skin":"dark","elder":true,"outfit":"white","acc":["agbada:asooke-blue","fila:asooke-wine","cane"]},
+    {"id":"mama","avatar":"female_adult_14","at":[4,1.5],"face":-60,"skin":"brown","outfit":"ankara-red","lower":"adire-indigo","acc":["gele:ankara-orange","beads"]},
+    {"id":"tunde","avatar":"male_adult_17","at":[-6,3],"face":70,"skin":"deep","outfit":"ankara-green"} ],
+  "props":[
+    {"id":"house","glb":"bungalow-zinc","at":[1,-10],"gscale":0.65},
+    {"id":"palm","glb":"palm-tree","at":[9,-4],"gscale":0.7},
+    {"id":"gen","glb":"generator-small","at":[-8,-4]},
+    {"id":"chair1","glb":"plastic-chair","at":[-2.5,1],"face":40},
+    {"id":"chair2","glb":"plastic-chair","at":[-0.5,1.3],"face":-30},
+    {"id":"wall","glb":"compound-wall-4m","at":[-5,-15]},
+    {"id":"wall2","glb":"compound-wall-4m","at":[-1,-15]},
+    {"id":"gate","glb":"metal-gate","at":[3.5,-15]} ],
+  "audio":[ {"t":0,"id":"crickets-night-loop","vol":0.25,"loop":true}, {"t":0,"id":"generator-hum-loop","vol":0.12,"loop":true} ],
+  "timeline":[
+    {"who":"tunde","do":"walk","to":[-1.5,3]},
+    {"who":"tunde","do":"wave"},
+    {"who":"tunde","do":"say","text":"Good evening, Baba. How was your day?","voice":"browser","mood":"happy"},
+    {"who":"baba","do":"say","text":"Fine, my son. Come and sit down.","voice":"browser","after":"tunde"},
+    {"who":"mama","do":"walk","to":[1.5,2]},
+    {"who":"mama","do":"say","text":"Tunde, the food is ready.","voice":"browser","mood":"happy"},
+    {"who":"tunde","do":"laugh"},
+    {"t":2,"do":"sound","id":"knock-door"} ],
+  "camera":[ {"t":0,"pos":[0,3.6,15],"look":[0,2.2,0],"fov":38}, {"t":6,"dur":3,"pos":[-1,2.9,8],"look":[-1,2.4,0],"fov":30} ] }

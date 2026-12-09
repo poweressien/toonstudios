@@ -1,0 +1,15 @@
+CREDITS (put the music line in your video description if you use that music)
+
+People, animations: Microsoft Rocketbox Avatar Library, (c) 2020 Microsoft, MIT License - see licenses/LICENSE-Rocketbox-MIT.txt
+   https://github.com/microsoft/Microsoft-Rocketbox
+Stylized props and game-style sound effects: Kenney (kenney.nl), CC0 public domain.
+Realistic props, wardrobe masks and everyday sound effects: generated for this kit (scripts in tools/), released CC0.
+Music (CC BY 4.0, attribution REQUIRED):  Music by Tanner Helland - https://tannerhelland.com/music
+   Tracks used: Daybreak, Clowns, Honky-Tonk Villain, The Forest Awakes, A Memory Away, Thugs, Dark Knight, Syntheticity, From Here, Faith, Deeper, Crossroads, Familiar Roads, King of the Desert, Deserve to be Loved, Destiny, Retribution, Find You.
+Neural voices (optional, downloaded in your browser): Kokoro-82M, Apache-2.0.
+
+
+--- Added in v3 ---
+mp4-muxer (Vanilagy), MIT licence: MP4 writing. Licence text: source/src/vendor/mp4-muxer.LICENSE
+Rapier physics (Dimforge), Apache License 2.0: prop physics. Licence text: source/src/vendor/rapier.LICENSE
+The MP4 export approach, prop-physics and effects design follow the MotionForge prototype by the same author (EKPE), adapted from the MotionForge prototype you provided.

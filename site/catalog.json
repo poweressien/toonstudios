@@ -1,0 +1,4137 @@
+{
+ "name": "ToonStudio Asset Kit",
+ "version": "2.0",
+ "about": "Realistic people (GLB, rigged, lip-sync morphs), mocap clips, props, sound effects, music, voice tools. Every asset lists its license.",
+ "conventions": {
+  "units": "metres (people ~1.75 m); ToonStudio scales x1.75",
+  "forward": "+Z",
+  "up": "+Y",
+  "skeleton": "Rocketbox Bip01; all avatars share bone names so any clip fits any avatar of the same set"
+ },
+ "avatars": [
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "business_female_01",
+   "name": "Business woman",
+   "gender": "female",
+   "appearance": "Black woman, short hair, black trouser suit and lilac blouse",
+   "file": "avatars/business_female_01.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Business_Female_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "business_male_01",
+   "name": "Business man 1",
+   "gender": "male",
+   "appearance": "White man, brown hair, black suit, red tie",
+   "file": "avatars/business_male_01.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Business_Male_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "business_male_03",
+   "name": "Business man 2",
+   "gender": "male",
+   "appearance": "White man, short hair, dark suit, green tie",
+   "file": "avatars/business_male_03.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Business_Male_03",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "chef_female_01",
+   "name": "Chef",
+   "gender": "female",
+   "appearance": "Woman chef in white jacket, apron and cap",
+   "file": "avatars/chef_female_01.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Chef_Female_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "construction_male_03",
+   "name": "Builder",
+   "gender": "male",
+   "appearance": "Black man in blue coverall, hard hat and tool belt",
+   "file": "avatars/construction_male_03.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Construction_Male_03",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "female_adult_01",
+   "name": "Woman, pink blouse",
+   "gender": "female",
+   "appearance": "White woman, blonde ponytail, pink blouse, jeans",
+   "file": "avatars/female_adult_01.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Female_Adult_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "female_adult_09",
+   "name": "Woman, cardigan",
+   "gender": "female",
+   "appearance": "White woman, brown hair, brown cardigan, black trousers",
+   "file": "avatars/female_adult_09.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Female_Adult_09",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "female_adult_11",
+   "name": "Woman, dress",
+   "gender": "female",
+   "appearance": "White woman, long brown hair, brown dress and boots",
+   "file": "avatars/female_adult_11.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Female_Adult_11",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "female_adult_15",
+   "name": "Woman, navy blouse",
+   "gender": "female",
+   "appearance": "White woman, long auburn hair, navy blouse, black skirt, boots",
+   "file": "avatars/female_adult_15.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Female_Adult_15",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "female_party_02",
+   "name": "Woman, party",
+   "gender": "female",
+   "appearance": "Mixed-heritage woman, curly hair, patterned top, black mini skirt, sandals",
+   "file": "avatars/female_party_02.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Female_Party_02",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "male_adult_01",
+   "name": "Man, striped polo",
+   "gender": "male",
+   "appearance": "White man, striped polo shirt, khaki shorts",
+   "file": "avatars/male_adult_01.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Male_Adult_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "male_adult_04",
+   "name": "Man, afro",
+   "gender": "male",
+   "appearance": "Black man, afro hair, black jacket, dark trousers",
+   "file": "avatars/male_adult_04.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Male_Adult_04",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "male_adult_06",
+   "name": "Man, red top",
+   "gender": "male",
+   "appearance": "White man, red henley shirt, dark jeans",
+   "file": "avatars/male_adult_06.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Male_Adult_06",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "male_adult_12",
+   "name": "Man, denim jacket",
+   "gender": "male",
+   "appearance": "Black man, denim jacket over white tee, jeans",
+   "file": "avatars/male_adult_12.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Male_Adult_12",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "male_adult_18",
+   "name": "Man, hoodie",
+   "gender": "male",
+   "appearance": "Black man, grey hoodie, black trousers",
+   "file": "avatars/male_adult_18.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Male_Adult_18",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "male_child_02",
+   "name": "Boy",
+   "gender": "boy",
+   "appearance": "Black boy, orange number-38 t-shirt, shorts",
+   "file": "avatars/male_child_02.glb",
+   "anims": "m",
+   "height_m": 1.4,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Children/Male_Child_02",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "medical_female_01",
+   "name": "Nurse",
+   "gender": "female",
+   "appearance": "Woman nurse in light scrubs",
+   "file": "avatars/medical_female_01.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Medical_Female_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "medical_male_01",
+   "name": "Doctor",
+   "gender": "male",
+   "appearance": "White man, doctor in white coat",
+   "file": "avatars/medical_male_01.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Medical_Male_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "pilot_female_02",
+   "name": "Officer woman",
+   "gender": "female",
+   "appearance": "Black woman in white-shirt officer uniform with cap",
+   "file": "avatars/pilot_female_02.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Pilot_Female_02",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "police_male_01",
+   "name": "Police officer",
+   "gender": "male",
+   "appearance": "Man in blue police uniform and cap",
+   "file": "avatars/police_male_01.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Police_Male_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "business_female_02",
+   "name": "Business woman 2",
+   "gender": "female",
+   "appearance": "White woman, short blonde bob, dark red blazer over grey top, black trousers",
+   "file": "avatars/business_female_02.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Business_Female_02",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "business_male_05",
+   "name": "Business man 3",
+   "gender": "male",
+   "appearance": "Brown-skinned man, short hair, black suit, purple shirt and tie",
+   "file": "avatars/business_male_05.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Business_Male_05",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "delivery_male_01",
+   "name": "Delivery man",
+   "gender": "male",
+   "appearance": "White man, black beanie, beard, red plaid shirt, jeans",
+   "file": "avatars/delivery_male_01.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Delivery_Male_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "female_adult_05",
+   "name": "Woman, pink blazer",
+   "gender": "female",
+   "appearance": "White woman, dark bob, pink blazer, jeans",
+   "file": "avatars/female_adult_05.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Female_Adult_05",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "female_adult_06",
+   "name": "Woman, white headscarf",
+   "gender": "female",
+   "appearance": "Woman in white headscarf and long olive dress",
+   "file": "avatars/female_adult_06.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Female_Adult_06",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "female_adult_10",
+   "name": "Woman, black abaya",
+   "gender": "female",
+   "appearance": "Woman fully covered in black abaya (face visible only slightly)",
+   "file": "avatars/female_adult_10.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Female_Adult_10",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "female_adult_12",
+   "name": "Woman, black hoodie",
+   "gender": "female",
+   "appearance": "Woman, short dark hair, black zip hoodie, jeans",
+   "file": "avatars/female_adult_12.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Female_Adult_12",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "female_adult_14",
+   "name": "Woman, beige cardigan",
+   "gender": "female",
+   "appearance": "Woman, brown bob, beige wrap cardigan, jeans",
+   "file": "avatars/female_adult_14.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Female_Adult_14",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "female_child_01",
+   "name": "Girl, magenta tee",
+   "gender": "girl",
+   "appearance": "White girl, blonde hair, magenta t-shirt, jeans",
+   "file": "avatars/female_child_01.glb",
+   "anims": "f",
+   "height_m": 1.4,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Children/Female_Child_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "female_child_02",
+   "name": "Girl, headscarf",
+   "gender": "girl",
+   "appearance": "Girl in maroon headscarf and green dress",
+   "file": "avatars/female_child_02.glb",
+   "anims": "f",
+   "height_m": 1.4,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Children/Female_Child_02",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "female_party_01",
+   "name": "Woman, tank top",
+   "gender": "female",
+   "appearance": "White woman, blonde curls, grey tank top, denim shorts",
+   "file": "avatars/female_party_01.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Female_Party_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "gardener_male_01",
+   "name": "Gardener",
+   "gender": "male",
+   "appearance": "White man, dark work jacket, gloves, trousers",
+   "file": "avatars/gardener_male_01.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Gardener_Male_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "male_adult_05",
+   "name": "Older man, vest",
+   "gender": "male",
+   "appearance": "Older white man, grey beard, tan vest over green sweater",
+   "file": "avatars/male_adult_05.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Male_Adult_05",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "male_adult_09",
+   "name": "Man, black tee",
+   "gender": "male",
+   "appearance": "White man, short hair, black t-shirt, jeans",
+   "file": "avatars/male_adult_09.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Male_Adult_09",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "male_adult_14",
+   "name": "Man, grey shirt",
+   "gender": "male",
+   "appearance": "Balding white man, grey shirt, khaki trousers, belt",
+   "file": "avatars/male_adult_14.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Male_Adult_14",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "male_adult_17",
+   "name": "Man, blue hoodie",
+   "gender": "male",
+   "appearance": "Brown-skinned man, black cap, blue-and-white hoodie, jeans",
+   "file": "avatars/male_adult_17.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Male_Adult_17",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "male_adult_19",
+   "name": "Man, red keffiyeh",
+   "gender": "male",
+   "appearance": "Arab-style outfit: red-and-white keffiyeh headdress, white thobe",
+   "file": "avatars/male_adult_19.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Male_Adult_19",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "male_adult_21",
+   "name": "Man, white thobe",
+   "gender": "male",
+   "appearance": "Arab-style outfit: white thobe and ghutra",
+   "file": "avatars/male_adult_21.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Adults/Male_Adult_21",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "male_child_01",
+   "name": "Boy, blue sweater",
+   "gender": "boy",
+   "appearance": "White boy, short hair, blue sweater with print, jeans",
+   "file": "avatars/male_child_01.glb",
+   "anims": "m",
+   "height_m": 1.4,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Children/Male_Child_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "medical_female_02",
+   "name": "Doctor, woman",
+   "gender": "female",
+   "appearance": "Woman doctor, white coat, stethoscope, light blue shirt",
+   "file": "avatars/medical_female_02.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Medical_Female_02",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "police_female_01",
+   "name": "Tactical police",
+   "gender": "female",
+   "appearance": "Police tactical gear: black helmet, balaclava and vest marked POLICE (face hidden)",
+   "file": "avatars/police_female_01.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Police_Female_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "security_male_01",
+   "name": "Security guard",
+   "gender": "male",
+   "appearance": "Older man, grey hair, grey uniform shirt, black tie, peaked cap",
+   "file": "avatars/security_male_01.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Security_Male_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "sports_female_02",
+   "name": "Woman, sports top",
+   "gender": "female",
+   "appearance": "Woman, short dark hair, grey tank top, black trousers",
+   "file": "avatars/sports_female_02.glb",
+   "anims": "f",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Sports_Female_02",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": false,
+   "wardrobe": true,
+   "id": "wood_male_01",
+   "name": "Carpenter",
+   "gender": "male",
+   "appearance": "Tanned man, cap, light-blue denim shirt, jeans",
+   "file": "avatars/wood_male_01.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Wood_Male_01",
+   "note": "Appearance described from the preview render, approximate."
+  },
+  {
+   "hair_alpha": true,
+   "wardrobe": true,
+   "id": "sports_male_03",
+   "name": "Footballer",
+   "gender": "male",
+   "appearance": "Mixed-heritage man, curly hair, black-and-white striped football kit",
+   "file": "avatars/sports_male_03.glb",
+   "anims": "m",
+   "height_m": 1.75,
+   "rig": "Rocketbox Bip01 (80 bones)",
+   "face": "15 Oculus visemes + 52 ARKit blendshapes",
+   "license": "MIT",
+   "source": "Microsoft Rocketbox (MIT): Assets/Avatars/Professions/Sports_Male_03",
+   "note": "Appearance described from the preview render, approximate."
+  }
+ ],
+ "animations": {
+  "m": {
+   "file": "animations/anim_m_1.glb",
+   "files": [
+    "animations/anim_m_1.glb",
+    "animations/anim_m_2.glb",
+    "animations/anim_m_3.glb"
+   ],
+   "source": "Microsoft Rocketbox (MIT): Assets/Animations (static + xy variants), 15 fps resampled",
+   "license": "MIT",
+   "clips": [
+    {
+     "name": "cell_phone_listen_01",
+     "dur": 37.6,
+     "category": "gesture/action"
+    },
+    {
+     "name": "cell_phone_talk_01",
+     "dur": 31.87,
+     "category": "gesture/action"
+    },
+    {
+     "name": "cell_phone_textmessage",
+     "dur": 34.47,
+     "category": "gesture/action"
+    },
+    {
+     "name": "cheer_01",
+     "dur": 24.6,
+     "category": "celebrate"
+    },
+    {
+     "name": "cheer_02",
+     "dur": 22.8,
+     "category": "celebrate"
+    },
+    {
+     "name": "cheer_03",
+     "dur": 4.2,
+     "category": "celebrate"
+    },
+    {
+     "name": "cheer_04",
+     "dur": 6.73,
+     "category": "celebrate"
+    },
+    {
+     "name": "cheer_05",
+     "dur": 6.33,
+     "category": "celebrate"
+    },
+    {
+     "name": "claphands_01",
+     "dur": 7.0,
+     "category": "celebrate"
+    },
+    {
+     "name": "claphands_02",
+     "dur": 14.0,
+     "category": "celebrate"
+    },
+    {
+     "name": "crouch_gestic",
+     "dur": 10.87,
+     "category": "gesture/action"
+    },
+    {
+     "name": "crouch_idle",
+     "dur": 6.87,
+     "category": "gesture/action"
+    },
+    {
+     "name": "crouch_in",
+     "dur": 4.47,
+     "category": "gesture/action"
+    },
+    {
+     "name": "crouch_out",
+     "dur": 4.47,
+     "category": "gesture/action"
+    },
+    {
+     "name": "dancing_aggressive",
+     "dur": 25.8,
+     "category": "dance"
+    },
+    {
+     "name": "dancing_cool",
+     "dur": 29.47,
+     "category": "dance"
+    },
+    {
+     "name": "dancing_neutral",
+     "dur": 21.47,
+     "category": "dance"
+    },
+    {
+     "name": "dancing_silly",
+     "dur": 25.93,
+     "category": "dance"
+    },
+    {
+     "name": "documents_check",
+     "dur": 16.07,
+     "category": "gesture/action"
+    },
+    {
+     "name": "documents_idle",
+     "dur": 26.87,
+     "category": "gesture/action"
+    },
+    {
+     "name": "documents_in",
+     "dur": 3.67,
+     "category": "gesture/action"
+    },
+    {
+     "name": "documents_note",
+     "dur": 10.07,
+     "category": "gesture/action"
+    },
+    {
+     "name": "documents_out",
+     "dur": 4,
+     "category": "gesture/action"
+    },
+    {
+     "name": "documents_take",
+     "dur": 5.0,
+     "category": "gesture/action"
+    },
+    {
+     "name": "drink_drinking",
+     "dur": 35,
+     "category": "gesture/action"
+    },
+    {
+     "name": "drink_idle",
+     "dur": 31.4,
+     "category": "gesture/action"
+    },
+    {
+     "name": "drunk_gestic_01",
+     "dur": 72,
+     "category": "gesture/action"
+    },
+    {
+     "name": "drunk_gestic_02",
+     "dur": 31.93,
+     "category": "gesture/action"
+    },
+    {
+     "name": "gestic_laugh_extreme",
+     "dur": 19.33,
+     "category": "laugh"
+    },
+    {
+     "name": "gestic_laugh_loud",
+     "dur": 16.53,
+     "category": "laugh"
+    },
+    {
+     "name": "gestic_laugh_low",
+     "dur": 11.2,
+     "category": "laugh"
+    },
+    {
+     "name": "gestic_listen_accept_01",
+     "dur": 3.67,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_accept_02",
+     "dur": 2.33,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_accept_03",
+     "dur": 3.27,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_angry_01",
+     "dur": 30.67,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_deny_01",
+     "dur": 3.0,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_deny_02",
+     "dur": 3.33,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_deny_03",
+     "dur": 4.13,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_excited_01",
+     "dur": 27.67,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_left_01",
+     "dur": 25.0,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_nervous_01",
+     "dur": 31.6,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_neutral_01",
+     "dur": 32.53,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_neutral_02",
+     "dur": 24.53,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_relaxed_01",
+     "dur": 35.8,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_right_01",
+     "dur": 31.13,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_sad_01",
+     "dur": 32.53,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_presentation_left_01",
+     "dur": 22.33,
+     "category": "gesture/action"
+    },
+    {
+     "name": "gestic_presentation_right_01",
+     "dur": 25.07,
+     "category": "gesture/action"
+    },
+    {
+     "name": "gestic_shrug_01",
+     "dur": 1.8,
+     "category": "gesture/action"
+    },
+    {
+     "name": "gestic_shrug_02",
+     "dur": 3.4,
+     "category": "gesture/action"
+    },
+    {
+     "name": "gestic_talk_cool",
+     "dur": 45.67,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_excited_01",
+     "dur": 26.53,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_left_01",
+     "dur": 29.67,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_nervous_01",
+     "dur": 25.87,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_neutral_01",
+     "dur": 35.53,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_neutral_02",
+     "dur": 44.4,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_neutral_03",
+     "dur": 64.73,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_relaxed_01",
+     "dur": 32.33,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_relaxed_02",
+     "dur": 27.4,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_right_01",
+     "dur": 29.13,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_sad_01",
+     "dur": 32.33,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_thoughtful_01",
+     "dur": 13.47,
+     "category": "gesture/action"
+    },
+    {
+     "name": "headphones_idle",
+     "dur": 25.67,
+     "category": "gesture/action"
+    },
+    {
+     "name": "hold_bag_idle",
+     "dur": 35.4,
+     "category": "gesture/action"
+    },
+    {
+     "name": "idle_angry_01",
+     "dur": 28.33,
+     "category": "idle"
+    },
+    {
+     "name": "idle_angry_02",
+     "dur": 16.8,
+     "category": "idle"
+    },
+    {
+     "name": "idle_breathe_01",
+     "dur": 2.73,
+     "category": "idle"
+    },
+    {
+     "name": "idle_breathe_02",
+     "dur": 10.0,
+     "category": "idle"
+    },
+    {
+     "name": "idle_breathe_03",
+     "dur": 16.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_cough_01",
+     "dur": 3.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_cough_02",
+     "dur": 4.6,
+     "category": "idle"
+    },
+    {
+     "name": "idle_drunk_01",
+     "dur": 43.6,
+     "category": "idle"
+    },
+    {
+     "name": "idle_dust_01",
+     "dur": 5.47,
+     "category": "idle"
+    },
+    {
+     "name": "idle_look_around_01",
+     "dur": 4.6,
+     "category": "idle"
+    },
+    {
+     "name": "idle_look_around_02",
+     "dur": 4.47,
+     "category": "idle"
+    },
+    {
+     "name": "idle_nervous_01",
+     "dur": 30.87,
+     "category": "idle"
+    },
+    {
+     "name": "idle_nervous_02",
+     "dur": 51.07,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_01",
+     "dur": 11.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_02",
+     "dur": 15.47,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_03",
+     "dur": 33.33,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_04",
+     "dur": 37.0,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_05",
+     "dur": 34.53,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_06",
+     "dur": 32.2,
+     "category": "idle"
+    },
+    {
+     "name": "idle_roll_head_01",
+     "dur": 7.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_scratch_head_01",
+     "dur": 4.93,
+     "category": "idle"
+    },
+    {
+     "name": "idle_scratch_head_02",
+     "dur": 4.27,
+     "category": "idle"
+    },
+    {
+     "name": "idle_shake_arms_01",
+     "dur": 3.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_shake_leg_01",
+     "dur": 4.47,
+     "category": "idle"
+    },
+    {
+     "name": "idle_stretch_arms_01",
+     "dur": 6.6,
+     "category": "idle"
+    },
+    {
+     "name": "idle_touch_face_01",
+     "dur": 5.93,
+     "category": "idle"
+    },
+    {
+     "name": "idle_touch_hair_01",
+     "dur": 5.0,
+     "category": "idle"
+    },
+    {
+     "name": "idle_waiting_01",
+     "dur": 47.0,
+     "category": "idle"
+    },
+    {
+     "name": "idle_waiting_02",
+     "dur": 34.13,
+     "category": "idle"
+    },
+    {
+     "name": "idle_yawn_01",
+     "dur": 9.2,
+     "category": "idle"
+    },
+    {
+     "name": "invite_sit",
+     "dur": 4.33,
+     "category": "gesture/action"
+    },
+    {
+     "name": "knock_door",
+     "dur": 8,
+     "category": "gesture/action"
+    },
+    {
+     "name": "listen_door",
+     "dur": 8.33,
+     "category": "gesture/action"
+    },
+    {
+     "name": "moderate_01",
+     "dur": 36.47,
+     "category": "gesture/action"
+    },
+    {
+     "name": "moderate_02",
+     "dur": 25.73,
+     "category": "gesture/action"
+    },
+    {
+     "name": "newspaper_arm_idle",
+     "dur": 35.27,
+     "category": "gesture/action"
+    },
+    {
+     "name": "run_fast_01",
+     "dur": 0.6,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_fast_02",
+     "dur": 0.53,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_funny_02",
+     "dur": 0.67,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_injured",
+     "dur": 0.67,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_neutral",
+     "dur": 0.73,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_neutral_01",
+     "dur": 0.73,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_neutral_02",
+     "dur": 0.73,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_slow_01",
+     "dur": 0.73,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_slow_02",
+     "dur": 0.8,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_start",
+     "dur": 0.6,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_stop",
+     "dur": 1.27,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_to_walk",
+     "dur": 0.8,
+     "category": "locomotion"
+    },
+    {
+     "name": "sit_chair_breathe_01",
+     "dur": 12.67,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_gestic_shrug_01",
+     "dur": 3.0,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_gestic_shrug_02",
+     "dur": 3.33,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_gestic_thoughtful",
+     "dur": 16.33,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_cough",
+     "dur": 5.2,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_look_around",
+     "dur": 8.67,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_nervous_01",
+     "dur": 44.47,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_neutral_01",
+     "dur": 36.07,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_neutral_02",
+     "dur": 39.27,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_relaxed_01",
+     "dur": 36.4,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_scratch_head",
+     "dur": 6.4,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_touch_hair",
+     "dur": 7.33,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_waiting_01",
+     "dur": 51.07,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_yawn",
+     "dur": 7.67,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_breathe_01",
+     "dur": 12.67,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_gestic_shrug_01",
+     "dur": 3.47,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_gestic_thoughtful",
+     "dur": 16.67,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_look_around",
+     "dur": 8.67,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_nervous_01",
+     "dur": 33.93,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_neutral_01",
+     "dur": 45.67,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_neutral_02",
+     "dur": 36.4,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_relaxed_01",
+     "dur": 44.33,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_waiting_01",
+     "dur": 32.6,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_yawn",
+     "dur": 6.4,
+     "category": "sitting"
+    },
+    {
+     "name": "take_picture",
+     "dur": 8.47,
+     "category": "gesture/action"
+    },
+    {
+     "name": "trolley_idle",
+     "dur": 32.27,
+     "category": "gesture/action"
+    },
+    {
+     "name": "try_door_inwards",
+     "dur": 6.2,
+     "category": "gesture/action"
+    },
+    {
+     "name": "try_door_outwards",
+     "dur": 6.2,
+     "category": "gesture/action"
+    },
+    {
+     "name": "umbrella_idle_01",
+     "dur": 42.13,
+     "category": "gesture/action"
+    },
+    {
+     "name": "walk_bruised",
+     "dur": 2.53,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_cool_01",
+     "dur": 1.27,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_cool_02",
+     "dur": 1.13,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_drunk",
+     "dur": 2.47,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_fast_01",
+     "dur": 1.07,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_fast_02",
+     "dur": 0.87,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_funny_01",
+     "dur": 1.33,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_funny_02",
+     "dur": 1,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_neutral",
+     "dur": 1.07,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_neutral_01",
+     "dur": 1.2,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_neutral_02",
+     "dur": 1.07,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_neutral_03",
+     "dur": 1.07,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_slow_01",
+     "dur": 1.47,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_slow_02",
+     "dur": 1.27,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_start",
+     "dur": 0.93,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_stop",
+     "dur": 2,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_stroll_01",
+     "dur": 1.53,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_stroll_02",
+     "dur": 1.8,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_to_run",
+     "dur": 0.93,
+     "category": "locomotion"
+    },
+    {
+     "name": "wave_01",
+     "dur": 2.8,
+     "category": "gesture/action"
+    },
+    {
+     "name": "wave_02",
+     "dur": 6.2,
+     "category": "gesture/action"
+    },
+    {
+     "name": "work_mid",
+     "dur": 11.6,
+     "category": "gesture/action"
+    },
+    {
+     "name": "work_table",
+     "dur": 11.27,
+     "category": "gesture/action"
+    }
+   ],
+   "note": "Clip names are the same in both sets (a few exist in only one). Use the set that matches avatar.anims. The set is split over several GLB files; ToonStudio loads them together."
+  },
+  "f": {
+   "file": "animations/anim_f_1.glb",
+   "files": [
+    "animations/anim_f_1.glb",
+    "animations/anim_f_2.glb",
+    "animations/anim_f_3.glb"
+   ],
+   "source": "Microsoft Rocketbox (MIT): Assets/Animations (static + xy variants), 15 fps resampled",
+   "license": "MIT",
+   "clips": [
+    {
+     "name": "cell_phone_textmessage",
+     "dur": 20.53,
+     "category": "gesture/action"
+    },
+    {
+     "name": "cheer_01",
+     "dur": 15.27,
+     "category": "celebrate"
+    },
+    {
+     "name": "cheer_03",
+     "dur": 3.13,
+     "category": "celebrate"
+    },
+    {
+     "name": "cheer_04",
+     "dur": 6.67,
+     "category": "celebrate"
+    },
+    {
+     "name": "cheer_05",
+     "dur": 6.67,
+     "category": "celebrate"
+    },
+    {
+     "name": "claphands_01",
+     "dur": 15.93,
+     "category": "celebrate"
+    },
+    {
+     "name": "claphands_02",
+     "dur": 20.33,
+     "category": "celebrate"
+    },
+    {
+     "name": "crouch_gestic",
+     "dur": 23.53,
+     "category": "gesture/action"
+    },
+    {
+     "name": "crouch_idle",
+     "dur": 9.93,
+     "category": "gesture/action"
+    },
+    {
+     "name": "dancing_aggressive",
+     "dur": 24.33,
+     "category": "dance"
+    },
+    {
+     "name": "dancing_cool",
+     "dur": 23.53,
+     "category": "dance"
+    },
+    {
+     "name": "dancing_neutral",
+     "dur": 24.93,
+     "category": "dance"
+    },
+    {
+     "name": "dancing_silly",
+     "dur": 34.73,
+     "category": "dance"
+    },
+    {
+     "name": "documents_check",
+     "dur": 12.13,
+     "category": "gesture/action"
+    },
+    {
+     "name": "documents_idle",
+     "dur": 27.33,
+     "category": "gesture/action"
+    },
+    {
+     "name": "documents_in",
+     "dur": 3.33,
+     "category": "gesture/action"
+    },
+    {
+     "name": "documents_note",
+     "dur": 8.67,
+     "category": "gesture/action"
+    },
+    {
+     "name": "documents_out",
+     "dur": 3.33,
+     "category": "gesture/action"
+    },
+    {
+     "name": "documents_take",
+     "dur": 7.6,
+     "category": "gesture/action"
+    },
+    {
+     "name": "drink_drinking",
+     "dur": 11.87,
+     "category": "gesture/action"
+    },
+    {
+     "name": "drink_idle",
+     "dur": 29.73,
+     "category": "gesture/action"
+    },
+    {
+     "name": "gestic_laugh_extreme",
+     "dur": 21.47,
+     "category": "laugh"
+    },
+    {
+     "name": "gestic_laugh_loud",
+     "dur": 10.33,
+     "category": "laugh"
+    },
+    {
+     "name": "gestic_laugh_low",
+     "dur": 12.0,
+     "category": "laugh"
+    },
+    {
+     "name": "gestic_listen_accept_01",
+     "dur": 2,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_accept_02",
+     "dur": 2.13,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_accept_03",
+     "dur": 4.4,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_angry_01",
+     "dur": 27.93,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_deny_01",
+     "dur": 3.13,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_deny_02",
+     "dur": 2.8,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_deny_03",
+     "dur": 1.93,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_excited_01",
+     "dur": 29.0,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_left_01",
+     "dur": 30.67,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_nervous_01",
+     "dur": 27.0,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_neutral_01",
+     "dur": 21.4,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_neutral_02",
+     "dur": 23.4,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_relaxed_01",
+     "dur": 29.0,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_right_01",
+     "dur": 31.33,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_listen_sad_01",
+     "dur": 21.4,
+     "category": "listening"
+    },
+    {
+     "name": "gestic_presentation_left_01",
+     "dur": 16,
+     "category": "gesture/action"
+    },
+    {
+     "name": "gestic_presentation_right_01",
+     "dur": 14.13,
+     "category": "gesture/action"
+    },
+    {
+     "name": "gestic_shrug_01",
+     "dur": 1.8,
+     "category": "gesture/action"
+    },
+    {
+     "name": "gestic_shrug_02",
+     "dur": 4.67,
+     "category": "gesture/action"
+    },
+    {
+     "name": "gestic_talk_cool",
+     "dur": 31.53,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_excited_01",
+     "dur": 29.0,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_left_01",
+     "dur": 31.33,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_nervous_01",
+     "dur": 28.93,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_neutral_01",
+     "dur": 27.33,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_neutral_02",
+     "dur": 27.67,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_neutral_03",
+     "dur": 34.73,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_relaxed_01",
+     "dur": 27.47,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_relaxed_02",
+     "dur": 27.47,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_right_01",
+     "dur": 30.8,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_talk_sad_01",
+     "dur": 29.33,
+     "category": "talking"
+    },
+    {
+     "name": "gestic_thoughtful_01",
+     "dur": 9.4,
+     "category": "gesture/action"
+    },
+    {
+     "name": "headphones_idle",
+     "dur": 33,
+     "category": "gesture/action"
+    },
+    {
+     "name": "idle_angry_01",
+     "dur": 23.8,
+     "category": "idle"
+    },
+    {
+     "name": "idle_breathe_01",
+     "dur": 2.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_breathe_02",
+     "dur": 10.0,
+     "category": "idle"
+    },
+    {
+     "name": "idle_breathe_03",
+     "dur": 11.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_cough_01",
+     "dur": 3.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_cough_02",
+     "dur": 4,
+     "category": "idle"
+    },
+    {
+     "name": "idle_drunk_01",
+     "dur": 30.33,
+     "category": "idle"
+    },
+    {
+     "name": "idle_dust_01",
+     "dur": 4.8,
+     "category": "idle"
+    },
+    {
+     "name": "idle_look_around_01",
+     "dur": 4.47,
+     "category": "idle"
+    },
+    {
+     "name": "idle_look_around_02",
+     "dur": 3.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_nervous_01",
+     "dur": 46.13,
+     "category": "idle"
+    },
+    {
+     "name": "idle_nervous_02",
+     "dur": 46.13,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_01",
+     "dur": 15.53,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_02",
+     "dur": 11.2,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_03",
+     "dur": 16.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_04",
+     "dur": 30.33,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_05",
+     "dur": 32.73,
+     "category": "idle"
+    },
+    {
+     "name": "idle_neutral_06",
+     "dur": 47.07,
+     "category": "idle"
+    },
+    {
+     "name": "idle_roll_head_01",
+     "dur": 8.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_scratch_head_01",
+     "dur": 4,
+     "category": "idle"
+    },
+    {
+     "name": "idle_shake_arms_01",
+     "dur": 4.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_shake_leg_01",
+     "dur": 6.67,
+     "category": "idle"
+    },
+    {
+     "name": "idle_stretch_arms_01",
+     "dur": 7.27,
+     "category": "idle"
+    },
+    {
+     "name": "idle_touch_face_01",
+     "dur": 5.53,
+     "category": "idle"
+    },
+    {
+     "name": "idle_touch_hair_01",
+     "dur": 4.8,
+     "category": "idle"
+    },
+    {
+     "name": "idle_waiting_01",
+     "dur": 47.47,
+     "category": "idle"
+    },
+    {
+     "name": "idle_yawn_01",
+     "dur": 6.47,
+     "category": "idle"
+    },
+    {
+     "name": "invite_sit",
+     "dur": 4.13,
+     "category": "gesture/action"
+    },
+    {
+     "name": "knock_door",
+     "dur": 3.13,
+     "category": "gesture/action"
+    },
+    {
+     "name": "listen_door",
+     "dur": 7.33,
+     "category": "gesture/action"
+    },
+    {
+     "name": "moderate_01",
+     "dur": 30.87,
+     "category": "gesture/action"
+    },
+    {
+     "name": "moderate_02",
+     "dur": 29.87,
+     "category": "gesture/action"
+    },
+    {
+     "name": "newspaper_arm_idle",
+     "dur": 26.67,
+     "category": "gesture/action"
+    },
+    {
+     "name": "run_fast_01",
+     "dur": 0.67,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_funny_02",
+     "dur": 0.67,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_injured",
+     "dur": 0.73,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_neutral",
+     "dur": 0.8,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_neutral_01",
+     "dur": 0.73,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_neutral_02",
+     "dur": 0.8,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_slow_01",
+     "dur": 0.8,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_slow_02",
+     "dur": 0.8,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_start",
+     "dur": 1.07,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_stop",
+     "dur": 1.67,
+     "category": "locomotion"
+    },
+    {
+     "name": "run_to_walk",
+     "dur": 1.73,
+     "category": "locomotion"
+    },
+    {
+     "name": "sit_chair_breathe_01",
+     "dur": 19.2,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_gestic_shrug_01",
+     "dur": 1.47,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_gestic_shrug_02",
+     "dur": 3.4,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_gestic_thoughtful",
+     "dur": 8.87,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_cough",
+     "dur": 3.47,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_look_around",
+     "dur": 7.13,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_neutral_01",
+     "dur": 33.2,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_neutral_02",
+     "dur": 34.73,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_relaxed_01",
+     "dur": 37.4,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_scratch_head",
+     "dur": 4.13,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_touch_hair",
+     "dur": 5.47,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_waiting_01",
+     "dur": 26.13,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_chair_idle_yawn",
+     "dur": 7.4,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_breathe_01",
+     "dur": 19.2,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_gestic_shrug_01",
+     "dur": 1.33,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_gestic_thoughtful",
+     "dur": 15.13,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_look_around",
+     "dur": 4,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_neutral_01",
+     "dur": 26.2,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_neutral_02",
+     "dur": 22.27,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_relaxed_01",
+     "dur": 27.67,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_waiting_01",
+     "dur": 25.53,
+     "category": "sitting"
+    },
+    {
+     "name": "sit_table_idle_yawn",
+     "dur": 7.13,
+     "category": "sitting"
+    },
+    {
+     "name": "take_picture",
+     "dur": 8.4,
+     "category": "gesture/action"
+    },
+    {
+     "name": "trolley_idle",
+     "dur": 24.73,
+     "category": "gesture/action"
+    },
+    {
+     "name": "try_door_inwards",
+     "dur": 9,
+     "category": "gesture/action"
+    },
+    {
+     "name": "try_door_outwards",
+     "dur": 7.53,
+     "category": "gesture/action"
+    },
+    {
+     "name": "umbrella_idle_01",
+     "dur": 32.73,
+     "category": "gesture/action"
+    },
+    {
+     "name": "walk_bruised",
+     "dur": 1,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_cool_01",
+     "dur": 1.33,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_cool_02",
+     "dur": 1.67,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_drunk",
+     "dur": 1.27,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_fast_01",
+     "dur": 1,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_fast_02",
+     "dur": 0.93,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_funny_01",
+     "dur": 1.27,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_funny_02",
+     "dur": 0.87,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_injured",
+     "dur": 1.13,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_neutral",
+     "dur": 1.2,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_neutral_01",
+     "dur": 1.2,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_neutral_02",
+     "dur": 1.2,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_neutral_03",
+     "dur": 1.33,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_slow_01",
+     "dur": 1.47,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_slow_02",
+     "dur": 1.33,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_start",
+     "dur": 0.93,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_stop",
+     "dur": 1.73,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_stroll_01",
+     "dur": 1.4,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_stroll_02",
+     "dur": 2.13,
+     "category": "locomotion"
+    },
+    {
+     "name": "walk_to_run",
+     "dur": 1.93,
+     "category": "locomotion"
+    },
+    {
+     "name": "wave_01",
+     "dur": 5.53,
+     "category": "gesture/action"
+    },
+    {
+     "name": "wave_02",
+     "dur": 8.4,
+     "category": "gesture/action"
+    },
+    {
+     "name": "work_mid",
+     "dur": 22.53,
+     "category": "gesture/action"
+    },
+    {
+     "name": "work_table",
+     "dur": 28.27,
+     "category": "gesture/action"
+    }
+   ],
+   "note": "Clip names are the same in both sets (a few exist in only one). Use the set that matches avatar.anims. The set is split over several GLB files; ToonStudio loads them together."
+  }
+ },
+ "props": [
+  {
+   "id": "armchair",
+   "name": "armchair",
+   "file": "props/armchair.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "bed-double",
+   "name": "bed double",
+   "file": "props/bed-double.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "blue-bucket",
+   "name": "blue bucket",
+   "file": "props/blue-bucket.glb",
+   "kind": "realistic household",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "bookshelf",
+   "name": "bookshelf",
+   "file": "props/bookshelf.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "bungalow-zinc",
+   "name": "bungalow zinc",
+   "file": "props/bungalow-zinc.glb",
+   "kind": "realistic building",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Nigerian-style bungalow: painted block walls, corrugated zinc roof, porch."
+  },
+  {
+   "id": "city-building-garage",
+   "name": "city building garage",
+   "file": "props/city-building-garage.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-building-small-a",
+   "name": "city building small a",
+   "file": "props/city-building-small-a.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-building-small-b",
+   "name": "city building small b",
+   "file": "props/city-building-small-b.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-building-small-c",
+   "name": "city building small c",
+   "file": "props/city-building-small-c.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-building-small-d",
+   "name": "city building small d",
+   "file": "props/city-building-small-d.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-grass-trees-tall",
+   "name": "city grass trees tall",
+   "file": "props/city-grass-trees-tall.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-grass-trees",
+   "name": "city grass trees",
+   "file": "props/city-grass-trees.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-grass",
+   "name": "city grass",
+   "file": "props/city-grass.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-pavement-fountain",
+   "name": "city pavement fountain",
+   "file": "props/city-pavement-fountain.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-pavement",
+   "name": "city pavement",
+   "file": "props/city-pavement.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-road-corner",
+   "name": "city road corner",
+   "file": "props/city-road-corner.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-road-intersection",
+   "name": "city road intersection",
+   "file": "props/city-road-intersection.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-road-split",
+   "name": "city road split",
+   "file": "props/city-road-split.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-road-straight-lightposts",
+   "name": "city road straight lightposts",
+   "file": "props/city-road-straight-lightposts.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "city-road-straight",
+   "name": "city road straight",
+   "file": "props/city-road-straight.glb",
+   "kind": "city building/road/trees",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "coffee-table",
+   "name": "coffee table",
+   "file": "props/coffee-table.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "compound-wall-4m",
+   "name": "compound wall 4m",
+   "file": "props/compound-wall-4m.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "concrete-bench",
+   "name": "concrete bench",
+   "file": "props/concrete-bench.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "cooking-pot-stove",
+   "name": "cooking pot stove",
+   "file": "props/cooking-pot-stove.glb",
+   "kind": "realistic household",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "danfo-bus",
+   "name": "danfo bus",
+   "file": "props/danfo-bus.glb",
+   "kind": "realistic vehicle",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Yellow minibus (danfo style) with black stripe."
+  },
+  {
+   "id": "dining-chair",
+   "name": "dining chair",
+   "file": "props/dining-chair.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "dining-table",
+   "name": "dining table",
+   "file": "props/dining-table.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "dirt-patch-10m",
+   "name": "dirt patch 10m",
+   "file": "props/dirt-patch-10m.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "door-frame",
+   "name": "door frame",
+   "file": "props/door-frame.glb",
+   "kind": "realistic building",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "floor-lamp",
+   "name": "floor lamp",
+   "file": "props/floor-lamp.glb",
+   "kind": "realistic appliance",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "floor-tile-4x4",
+   "name": "floor tile 4x4",
+   "file": "props/floor-tile-4x4.glb",
+   "kind": "realistic building",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "fridge",
+   "name": "fridge",
+   "file": "props/fridge.glb",
+   "kind": "realistic appliance",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "gas-cooker",
+   "name": "gas cooker",
+   "file": "props/gas-cooker.glb",
+   "kind": "realistic appliance",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "generator-small",
+   "name": "generator small",
+   "file": "props/generator-small.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "grass-patch-10m",
+   "name": "grass patch 10m",
+   "file": "props/grass-patch-10m.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "keke-tricycle",
+   "name": "keke tricycle",
+   "file": "props/keke-tricycle.glb",
+   "kind": "realistic vehicle",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Three-wheeler (keke napep style), yellow with green roof."
+  },
+  {
+   "id": "kiosk-shop",
+   "name": "kiosk shop",
+   "file": "props/kiosk-shop.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "kitchen-counter",
+   "name": "kitchen counter",
+   "file": "props/kitchen-counter.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "laptop-open",
+   "name": "laptop open",
+   "file": "props/laptop-open.glb",
+   "kind": "realistic household",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "mango-tree",
+   "name": "mango tree",
+   "file": "props/mango-tree.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "market-stall-umbrella",
+   "name": "market stall umbrella",
+   "file": "props/market-stall-umbrella.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "metal-gate",
+   "name": "metal gate",
+   "file": "props/metal-gate.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "office-chair",
+   "name": "office chair",
+   "file": "props/office-chair.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "office-desk",
+   "name": "office desk",
+   "file": "props/office-desk.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "okada-motorbike",
+   "name": "okada motorbike",
+   "file": "props/okada-motorbike.glb",
+   "kind": "realistic vehicle",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "palm-tree",
+   "name": "palm tree",
+   "file": "props/palm-tree.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "plastic-chair",
+   "name": "plastic chair",
+   "file": "props/plastic-chair.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "play-block-coin",
+   "name": "play block coin",
+   "file": "props/play-block-coin.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "play-brick",
+   "name": "play brick",
+   "file": "props/play-brick.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "play-cloud",
+   "name": "play cloud",
+   "file": "props/play-cloud.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "play-coin",
+   "name": "play coin",
+   "file": "props/play-coin.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "play-flag",
+   "name": "play flag",
+   "file": "props/play-flag.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "play-grass-small",
+   "name": "play grass small",
+   "file": "props/play-grass-small.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "play-grass",
+   "name": "play grass",
+   "file": "props/play-grass.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "play-platform-falling",
+   "name": "play platform falling",
+   "file": "props/play-platform-falling.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "play-platform-grass-large-round",
+   "name": "play platform grass large round",
+   "file": "props/play-platform-grass-large-round.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "play-platform-large",
+   "name": "play platform large",
+   "file": "props/play-platform-large.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "play-platform-medium",
+   "name": "play platform medium",
+   "file": "props/play-platform-medium.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "play-platform",
+   "name": "play platform",
+   "file": "props/play-platform.glb",
+   "kind": "platform/game object",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "race-decoration-forest",
+   "name": "race decoration forest",
+   "file": "props/race-decoration-forest.glb",
+   "kind": "vehicle/track",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "race-decoration-tents",
+   "name": "race decoration tents",
+   "file": "props/race-decoration-tents.glb",
+   "kind": "vehicle/track",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "race-track-bump",
+   "name": "race track bump",
+   "file": "props/race-track-bump.glb",
+   "kind": "vehicle/track",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "race-track-corner",
+   "name": "race track corner",
+   "file": "props/race-track-corner.glb",
+   "kind": "vehicle/track",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "race-track-finish",
+   "name": "race track finish",
+   "file": "props/race-track-finish.glb",
+   "kind": "vehicle/track",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "race-track-straight",
+   "name": "race track straight",
+   "file": "props/race-track-straight.glb",
+   "kind": "vehicle/track",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "race-vehicle-motorcycle",
+   "name": "race vehicle motorcycle",
+   "file": "props/race-vehicle-motorcycle.glb",
+   "kind": "vehicle/track",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "race-vehicle-truck-green",
+   "name": "race vehicle truck green",
+   "file": "props/race-vehicle-truck-green.glb",
+   "kind": "vehicle/track",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "race-vehicle-truck-purple",
+   "name": "race vehicle truck purple",
+   "file": "props/race-vehicle-truck-purple.glb",
+   "kind": "vehicle/track",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "race-vehicle-truck-red",
+   "name": "race vehicle truck red",
+   "file": "props/race-vehicle-truck-red.glb",
+   "kind": "vehicle/track",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "race-vehicle-truck-yellow",
+   "name": "race vehicle truck yellow",
+   "file": "props/race-vehicle-truck-yellow.glb",
+   "kind": "vehicle/track",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "note": "Stylized low-poly, ~1 unit. Use \"gscale\" 3-5 for buildings."
+  },
+  {
+   "id": "road-asphalt-10m",
+   "name": "road asphalt 10m",
+   "file": "props/road-asphalt-10m.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "10 m asphalt road piece with white dashes."
+  },
+  {
+   "id": "room-shell-4x5",
+   "name": "room shell 4x5",
+   "file": "props/room-shell-4x5.glb",
+   "kind": "realistic building",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Floor, three walls and a doorway, no ceiling (camera-friendly). Tile floor, painted plaster."
+  },
+  {
+   "id": "rug",
+   "name": "rug",
+   "file": "props/rug.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "sedan-car",
+   "name": "sedan car",
+   "file": "props/sedan-car.glb",
+   "kind": "realistic vehicle",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "sofa-3seat",
+   "name": "sofa 3seat",
+   "file": "props/sofa-3seat.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "standing-fan",
+   "name": "standing fan",
+   "file": "props/standing-fan.glb",
+   "kind": "realistic appliance",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "stool",
+   "name": "stool",
+   "file": "props/stool.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "street-lamp",
+   "name": "street lamp",
+   "file": "props/street-lamp.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "table-lamp-desk",
+   "name": "table lamp desk",
+   "file": "props/table-lamp-desk.glb",
+   "kind": "realistic household",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "tv-stand-tv",
+   "name": "tv stand tv",
+   "file": "props/tv-stand-tv.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "wall-plain-4m",
+   "name": "wall plain 4m",
+   "file": "props/wall-plain-4m.glb",
+   "kind": "realistic building",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "wall-window-4m",
+   "name": "wall window 4m",
+   "file": "props/wall-window-4m.glb",
+   "kind": "realistic building",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "wardrobe",
+   "name": "wardrobe",
+   "file": "props/wardrobe.glb",
+   "kind": "realistic furniture",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "water-tank-stand",
+   "name": "water tank stand",
+   "file": "props/water-tank-stand.glb",
+   "kind": "realistic outdoor",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  },
+  {
+   "id": "window-frame",
+   "name": "window frame",
+   "file": "props/window-frame.glb",
+   "kind": "realistic building",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_props.py (procedural geometry + procedural textures)",
+   "note": "Real-world metre scale. Placed with gscale 1 (default for this style)."
+  }
+ ],
+ "audio": [
+  {
+   "id": "alarm-beep",
+   "name": "alarm beep",
+   "file": "audio/sfx/alarm-beep.ogg",
+   "kind": "sfx",
+   "dur": 2.4,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "applause",
+   "name": "applause",
+   "file": "audio/sfx/applause.ogg",
+   "kind": "sfx",
+   "dur": 4.0,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "birds-loop",
+   "name": "birds loop",
+   "file": "audio/sfx/birds-loop.ogg",
+   "kind": "sfx",
+   "dur": 6.0,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": true,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "camera-shutter",
+   "name": "camera shutter",
+   "file": "audio/sfx/camera-shutter.ogg",
+   "kind": "sfx",
+   "dur": 0.4,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "car-horn-double",
+   "name": "car horn double",
+   "file": "audio/sfx/car-horn-double.ogg",
+   "kind": "sfx",
+   "dur": 0.9,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "car-horn",
+   "name": "car horn",
+   "file": "audio/sfx/car-horn.ogg",
+   "kind": "sfx",
+   "dur": 0.7,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "cash-register",
+   "name": "cash register",
+   "file": "audio/sfx/cash-register.ogg",
+   "kind": "sfx",
+   "dur": 1.2,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "church-bell",
+   "name": "church bell",
+   "file": "audio/sfx/church-bell.ogg",
+   "kind": "sfx",
+   "dur": 3.0,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "city-ambience",
+   "name": "city ambience",
+   "file": "audio/sfx/city-ambience.ogg",
+   "kind": "sfx",
+   "dur": 63.0,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "tag": "game-style"
+  },
+  {
+   "id": "city-placement-a",
+   "name": "city placement a",
+   "file": "audio/sfx/city-placement-a.ogg",
+   "kind": "sfx",
+   "dur": 0.1,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "tag": "game-style"
+  },
+  {
+   "id": "city-placement-b",
+   "name": "city placement b",
+   "file": "audio/sfx/city-placement-b.ogg",
+   "kind": "sfx",
+   "dur": 0.1,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "tag": "game-style"
+  },
+  {
+   "id": "city-placement-c",
+   "name": "city placement c",
+   "file": "audio/sfx/city-placement-c.ogg",
+   "kind": "sfx",
+   "dur": 0.1,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "tag": "game-style"
+  },
+  {
+   "id": "city-placement-d",
+   "name": "city placement d",
+   "file": "audio/sfx/city-placement-d.ogg",
+   "kind": "sfx",
+   "dur": 0.1,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "tag": "game-style"
+  },
+  {
+   "id": "city-removal-a",
+   "name": "city removal a",
+   "file": "audio/sfx/city-removal-a.ogg",
+   "kind": "sfx",
+   "dur": 0.4,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "tag": "game-style"
+  },
+  {
+   "id": "city-removal-b",
+   "name": "city removal b",
+   "file": "audio/sfx/city-removal-b.ogg",
+   "kind": "sfx",
+   "dur": 0.4,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "tag": "game-style"
+  },
+  {
+   "id": "city-removal-c",
+   "name": "city removal c",
+   "file": "audio/sfx/city-removal-c.ogg",
+   "kind": "sfx",
+   "dur": 0.4,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "tag": "game-style"
+  },
+  {
+   "id": "city-removal-d",
+   "name": "city removal d",
+   "file": "audio/sfx/city-removal-d.ogg",
+   "kind": "sfx",
+   "dur": 0.4,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "tag": "game-style"
+  },
+  {
+   "id": "city-rotate",
+   "name": "city rotate",
+   "file": "audio/sfx/city-rotate.ogg",
+   "kind": "sfx",
+   "dur": 0.0,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "tag": "game-style"
+  },
+  {
+   "id": "city-toggle",
+   "name": "city toggle",
+   "file": "audio/sfx/city-toggle.ogg",
+   "kind": "sfx",
+   "dur": 0.0,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-City-Builder",
+   "tag": "game-style"
+  },
+  {
+   "id": "crickets-night-loop",
+   "name": "crickets night loop",
+   "file": "audio/sfx/crickets-night-loop.ogg",
+   "kind": "sfx",
+   "dur": 7.5,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": true,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "crowd-murmur-loop",
+   "name": "crowd murmur loop",
+   "file": "audio/sfx/crowd-murmur-loop.ogg",
+   "kind": "sfx",
+   "dur": 7.5,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": true,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "door-close",
+   "name": "door close",
+   "file": "audio/sfx/door-close.ogg",
+   "kind": "sfx",
+   "dur": 0.8,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "door-open-creak",
+   "name": "door open creak",
+   "file": "audio/sfx/door-open-creak.ogg",
+   "kind": "sfx",
+   "dur": 1.4,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "doorbell",
+   "name": "doorbell",
+   "file": "audio/sfx/doorbell.ogg",
+   "kind": "sfx",
+   "dur": 2.0,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "engine-idle-loop",
+   "name": "engine idle loop",
+   "file": "audio/sfx/engine-idle-loop.ogg",
+   "kind": "sfx",
+   "dur": 4.5,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": true,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "fire-crackle-loop",
+   "name": "fire crackle loop",
+   "file": "audio/sfx/fire-crackle-loop.ogg",
+   "kind": "sfx",
+   "dur": 5.5,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": true,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "footsteps-concrete",
+   "name": "footsteps concrete",
+   "file": "audio/sfx/footsteps-concrete.ogg",
+   "kind": "sfx",
+   "dur": 3.3,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "footsteps-gravel",
+   "name": "footsteps gravel",
+   "file": "audio/sfx/footsteps-gravel.ogg",
+   "kind": "sfx",
+   "dur": 3.3,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "footsteps-run",
+   "name": "footsteps run",
+   "file": "audio/sfx/footsteps-run.ogg",
+   "kind": "sfx",
+   "dur": 2.5,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "footsteps-wood",
+   "name": "footsteps wood",
+   "file": "audio/sfx/footsteps-wood.ogg",
+   "kind": "sfx",
+   "dur": 3.3,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "fps-blaster",
+   "name": "fps blaster",
+   "file": "audio/sfx/fps-blaster.ogg",
+   "kind": "sfx",
+   "dur": 1.3,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-FPS",
+   "tag": "game-style"
+  },
+  {
+   "id": "fps-blaster_repeater",
+   "name": "fps blaster repeater",
+   "file": "audio/sfx/fps-blaster_repeater.ogg",
+   "kind": "sfx",
+   "dur": 0.4,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-FPS",
+   "tag": "game-style"
+  },
+  {
+   "id": "fps-enemy_attack",
+   "name": "fps enemy attack",
+   "file": "audio/sfx/fps-enemy_attack.ogg",
+   "kind": "sfx",
+   "dur": 0.5,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-FPS",
+   "tag": "game-style"
+  },
+  {
+   "id": "fps-enemy_destroy",
+   "name": "fps enemy destroy",
+   "file": "audio/sfx/fps-enemy_destroy.ogg",
+   "kind": "sfx",
+   "dur": 1.0,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-FPS",
+   "tag": "game-style"
+  },
+  {
+   "id": "fps-enemy_hurt",
+   "name": "fps enemy hurt",
+   "file": "audio/sfx/fps-enemy_hurt.ogg",
+   "kind": "sfx",
+   "dur": 0.1,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-FPS",
+   "tag": "game-style"
+  },
+  {
+   "id": "fps-weapon_change",
+   "name": "fps weapon change",
+   "file": "audio/sfx/fps-weapon_change.ogg",
+   "kind": "sfx",
+   "dur": 0.4,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-FPS",
+   "tag": "game-style"
+  },
+  {
+   "id": "generator-hum-loop",
+   "name": "generator hum loop",
+   "file": "audio/sfx/generator-hum-loop.ogg",
+   "kind": "sfx",
+   "dur": 5.5,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": true,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "glass-clink",
+   "name": "glass clink",
+   "file": "audio/sfx/glass-clink.ogg",
+   "kind": "sfx",
+   "dur": 1.5,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "keyboard-typing",
+   "name": "keyboard typing",
+   "file": "audio/sfx/keyboard-typing.ogg",
+   "kind": "sfx",
+   "dur": 3.0,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "keys-jingle",
+   "name": "keys jingle",
+   "file": "audio/sfx/keys-jingle.ogg",
+   "kind": "sfx",
+   "dur": 1.2,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "knock-door",
+   "name": "knock door",
+   "file": "audio/sfx/knock-door.ogg",
+   "kind": "sfx",
+   "dur": 0.9,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "knock-fast",
+   "name": "knock fast",
+   "file": "audio/sfx/knock-fast.ogg",
+   "kind": "sfx",
+   "dur": 0.9,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "notification",
+   "name": "notification",
+   "file": "audio/sfx/notification.ogg",
+   "kind": "sfx",
+   "dur": 0.8,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "phone-ring",
+   "name": "phone ring",
+   "file": "audio/sfx/phone-ring.ogg",
+   "kind": "sfx",
+   "dur": 3.0,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "play-break",
+   "name": "play break",
+   "file": "audio/sfx/play-break.ogg",
+   "kind": "sfx",
+   "dur": 0.4,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "tag": "game-style"
+  },
+  {
+   "id": "play-coin",
+   "name": "play coin",
+   "file": "audio/sfx/play-coin.ogg",
+   "kind": "sfx",
+   "dur": 0.3,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "tag": "game-style"
+  },
+  {
+   "id": "play-fall",
+   "name": "play fall",
+   "file": "audio/sfx/play-fall.ogg",
+   "kind": "sfx",
+   "dur": 0.1,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "tag": "game-style"
+  },
+  {
+   "id": "play-jump",
+   "name": "play jump",
+   "file": "audio/sfx/play-jump.ogg",
+   "kind": "sfx",
+   "dur": 0.2,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "tag": "game-style"
+  },
+  {
+   "id": "play-land",
+   "name": "play land",
+   "file": "audio/sfx/play-land.ogg",
+   "kind": "sfx",
+   "dur": 0.1,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "tag": "game-style"
+  },
+  {
+   "id": "play-walking",
+   "name": "play walking",
+   "file": "audio/sfx/play-walking.ogg",
+   "kind": "sfx",
+   "dur": 0.9,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-3D-Platformer",
+   "tag": "game-style"
+  },
+  {
+   "id": "pour-water",
+   "name": "pour water",
+   "file": "audio/sfx/pour-water.ogg",
+   "kind": "sfx",
+   "dur": 2.5,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "race-engine-motorcycle",
+   "name": "race engine motorcycle",
+   "file": "audio/sfx/race-engine-motorcycle.ogg",
+   "kind": "sfx",
+   "dur": 8.0,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "tag": "game-style"
+  },
+  {
+   "id": "race-engine",
+   "name": "race engine",
+   "file": "audio/sfx/race-engine.ogg",
+   "kind": "sfx",
+   "dur": 8.0,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "tag": "game-style"
+  },
+  {
+   "id": "race-impact",
+   "name": "race impact",
+   "file": "audio/sfx/race-impact.ogg",
+   "kind": "sfx",
+   "dur": 0.7,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "tag": "game-style"
+  },
+  {
+   "id": "race-skid",
+   "name": "race skid",
+   "file": "audio/sfx/race-skid.ogg",
+   "kind": "sfx",
+   "dur": 3.5,
+   "license": "CC0 (Kenney)",
+   "source": "github.com/KenneyNL/Starter-Kit-Racing",
+   "tag": "game-style"
+  },
+  {
+   "id": "rain-loop",
+   "name": "rain loop",
+   "file": "audio/sfx/rain-loop.ogg",
+   "kind": "sfx",
+   "dur": 7.5,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": true,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "siren",
+   "name": "siren",
+   "file": "audio/sfx/siren.ogg",
+   "kind": "sfx",
+   "dur": 4.0,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "thud",
+   "name": "thud",
+   "file": "audio/sfx/thud.ogg",
+   "kind": "sfx",
+   "dur": 0.6,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "thunder",
+   "name": "thunder",
+   "file": "audio/sfx/thunder.ogg",
+   "kind": "sfx",
+   "dur": 5.0,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "whoosh",
+   "name": "whoosh",
+   "file": "audio/sfx/whoosh.ogg",
+   "kind": "sfx",
+   "dur": 0.8,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": false,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "wind-loop",
+   "name": "wind loop",
+   "file": "audio/sfx/wind-loop.ogg",
+   "kind": "sfx",
+   "dur": 7.5,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/gen_sfx.py (numpy synthesis)",
+   "tag": "everyday/synthesised",
+   "loop": true,
+   "note": "Synthesised sound, simple but usable as background/foley."
+  },
+  {
+   "id": "a-memory-away",
+   "name": "A Memory Away",
+   "file": "audio/music/a-memory-away.ogg",
+   "kind": "music",
+   "dur": 125.5,
+   "mood": "sentimental (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "clowns",
+   "name": "Clowns",
+   "file": "audio/music/clowns.ogg",
+   "kind": "music",
+   "dur": 144.6,
+   "mood": "playful (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "crossroads",
+   "name": "Crossroads",
+   "file": "audio/music/crossroads.ogg",
+   "kind": "music",
+   "dur": 241.9,
+   "mood": "tense, dramatic (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "dark-knight",
+   "name": "Dark Knight",
+   "file": "audio/music/dark-knight.ogg",
+   "kind": "music",
+   "dur": 184.8,
+   "mood": "dark, heroic (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "daybreak",
+   "name": "Daybreak",
+   "file": "audio/music/daybreak.ogg",
+   "kind": "music",
+   "dur": 114.1,
+   "mood": "gentle, hopeful (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "deeper",
+   "name": "Deeper",
+   "file": "audio/music/deeper.ogg",
+   "kind": "music",
+   "dur": 257.9,
+   "mood": "dark, atmospheric (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "deserve-to-be-loved",
+   "name": "Deserve To Be Loved",
+   "file": "audio/music/deserve-to-be-loved.ogg",
+   "kind": "music",
+   "dur": 205.5,
+   "mood": "tender, romantic (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "destiny",
+   "name": "Destiny",
+   "file": "audio/music/destiny.ogg",
+   "kind": "music",
+   "dur": 211.2,
+   "mood": "heroic, building (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "faith",
+   "name": "Faith",
+   "file": "audio/music/faith.ogg",
+   "kind": "music",
+   "dur": 306.4,
+   "mood": "emotional, hopeful (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "familiar-roads",
+   "name": "Familiar Roads",
+   "file": "audio/music/familiar-roads.ogg",
+   "kind": "music",
+   "dur": 223.1,
+   "mood": "nostalgic, warm (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "find-you",
+   "name": "Find You",
+   "file": "audio/music/find-you.ogg",
+   "kind": "music",
+   "dur": 102.7,
+   "mood": "soft, emotional (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "from-here",
+   "name": "From Here",
+   "file": "audio/music/from-here.ogg",
+   "kind": "music",
+   "dur": 164.0,
+   "mood": "reflective (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "honky-tonk-villain",
+   "name": "Honky Tonk Villain",
+   "file": "audio/music/honky-tonk-villain.ogg",
+   "kind": "music",
+   "dur": 59.8,
+   "mood": "comic western (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "king-of-the-desert",
+   "name": "King Of The Desert",
+   "file": "audio/music/king-of-the-desert.ogg",
+   "kind": "music",
+   "dur": 202.1,
+   "mood": "epic, adventurous (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "retribution",
+   "name": "Retribution",
+   "file": "audio/music/retribution.ogg",
+   "kind": "music",
+   "dur": 206.7,
+   "mood": "intense, action (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "syntheticity",
+   "name": "Syntheticity",
+   "file": "audio/music/syntheticity.ogg",
+   "kind": "music",
+   "dur": 205.0,
+   "mood": "electronic (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "the-forest-awakes",
+   "name": "The Forest Awakes",
+   "file": "audio/music/the-forest-awakes.ogg",
+   "kind": "music",
+   "dur": 125.4,
+   "mood": "calm, nature (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  },
+  {
+   "id": "thugs",
+   "name": "Thugs",
+   "file": "audio/music/thugs.ogg",
+   "kind": "music",
+   "dur": 172.7,
+   "mood": "tense (guess from title - preview it)",
+   "license": "CC BY 4.0",
+   "credit": "Music by Tanner Helland (tannerhelland.com/music) - CC BY 4.0",
+   "source": "github.com/tannerhelland/free-music",
+   "note": "Attribution required in your video description."
+  }
+ ],
+ "voices": "voices/VOICES.md",
+ "licenses": [
+  "licenses/LICENSE-Rocketbox-MIT.txt",
+  "licenses/LICENSE-Kenney-CC0.txt",
+  "licenses/LICENSE-music-CC-BY-4.0.txt"
+ ]
+}

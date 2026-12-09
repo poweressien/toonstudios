@@ -1,0 +1,267 @@
+// Speech, lip-sync and sound for realistic actors.
+//  - Lip-sync: text -> viseme sequence, shaped by the loudness of real audio when we have it.
+//  - Voices: "browser" (speechSynthesis, live preview only), "kokoro" (neural, runs in your browser, can be exported),
+//            "file" (any WAV/MP3/OGG, e.g. generated with YarnGPT / recorded / from the kit's dialogue folder).
+//  - Audio engine: plays speech + music/sfx during playback, and mixes them to a WAV for export.
+import { kit } from './kit.js';
+
+// ---------------------------------------------------------------- lip-sync
+const VOWEL = { a: 'aa', e: 'E', i: 'I', o: 'O', u: 'U', y: 'I' };
+const CONS = {
+  p: 'PP', b: 'PP', m: 'PP', f: 'FF', v: 'FF', d: 'DD', t: 'DD', n: 'nn', l: 'nn', k: 'kk', g: 'kk', c: 'kk', q: 'kk',
+  s: 'SS', z: 'SS', j: 'CH', r: 'RR', h: 'aa', w: 'U', x: 'SS',
+};
+
+// -> [{v: viseme name, d: relative duration}]
+export function visemeSeq(text) {
+  const s = (text || '').toLowerCase(), out = [];
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], two = s.slice(i, i + 2);
+    if (two === 'th') { out.push({ v: 'TH', d: 0.8 }); i++; }
+    else if (two === 'ch' || two === 'sh') { out.push({ v: 'CH', d: 0.9 }); i++; }
+    else if (two === 'ng') { out.push({ v: 'kk', d: 0.7 }); i++; }
+    else if (two === 'oo') { out.push({ v: 'U', d: 1.6 }); i++; }
+    else if (two === 'ee') { out.push({ v: 'I', d: 1.6 }); i++; }
+    else if (VOWEL[c]) out.push({ v: VOWEL[c], d: 1.5 });
+    else if (CONS[c]) out.push({ v: CONS[c], d: 0.7 });
+    else if (c === ' ') out.push({ v: 'sil', d: 0.5 });
+    else if (/[.,;:!?—-]/.test(c)) out.push({ v: 'sil', d: 1.4 });
+  }
+  const tot = out.reduce((a, b) => a + b.d, 0) || 1;
+  let acc = 0;
+  for (const o of out) { o.a = acc / tot; acc += o.d; o.b = acc / tot; }
+  return out;
+}
+
+export const estDur = (text) => Math.max(0.6, ((text || '').trim().split(/\s+/).length) * 0.4 + 0.2);
+
+// ---------------------------------------------------------------- caches
+export const cache = new Map();      // key -> { buffer: AudioBuffer, env: Float32Array, dur }
+export const userAudio = new Map();  // file name -> ArrayBuffer (imported by the user this session)
+const seqCache = new Map();
+const seqOf = (text) => { let s = seqCache.get(text); if (!s) { s = visemeSeq(text); seqCache.set(text, s); } return s; };
+
+export const skey = (e) => (e.file ? 'file:' + e.file : `${e.voice || 'browser'}|${e.voiceName || ''}|${e.text}`);
+export const entryDur = (e) => {
+  if (e.dur) return e.dur;
+  const c = cache.get(skey(e));
+  return c ? c.dur : estDur(e.text);
+};
+
+function envelope(buffer) {
+  const ch = buffer.getChannelData(0), hop = Math.floor(buffer.sampleRate / 50), n = Math.ceil(ch.length / hop);
+  const env = new Float32Array(n);
+  let mx = 1e-6;
+  for (let i = 0; i < n; i++) {
+    let s = 0; const a = i * hop, b = Math.min(ch.length, a + hop);
+    for (let j = a; j < b; j++) s += ch[j] * ch[j];
+    env[i] = Math.sqrt(s / Math.max(1, b - a)); if (env[i] > mx) mx = env[i];
+  }
+  for (let i = 0; i < n; i++) env[i] = Math.min(1, env[i] / (mx * 0.6));
+  return env;
+}
+
+// returns the mouth/face state for an actor at time t: { v, w, jaw, mood, moodW }
+export function speechState(project, id, t) {
+  const list = project.speech && project.speech[id];
+  if (!list) return null;
+  for (const e of list) {
+    const dur = entryDur(e);
+    if (t < e.t || t > e.t + dur + 0.15) continue;
+    const u = (t - e.t) / dur;
+    const c = cache.get(skey(e));
+    let loud = 1;
+    if (c) loud = c.env[Math.min(c.env.length - 1, Math.max(0, Math.floor((t - e.t) * 50)))] || 0;
+    const mood = e.mood || null, moodW = Math.min(1, (t - e.t + 0.2) / 0.3, (e.t + dur + 0.15 - t) / 0.3);
+    if (u > 1) return { v: 'sil', w: 0, jaw: 0, mood, moodW: Math.max(0, moodW) };
+    const seq = seqOf(e.text);
+    let cur = null;
+    for (const s of seq) if (u >= s.a && u < s.b) { cur = s; break; }
+    if (!cur || cur.v === 'sil') return { v: 'sil', w: 0, jaw: 0.03 * loud, mood, moodW };
+    const k = (u - cur.a) / Math.max(1e-6, cur.b - cur.a);
+    const shape = 0.35 + 0.65 * Math.sin(Math.PI * k);
+    const w = Math.min(1, shape * loud * (e.energy ?? 1) * 1.05);
+    return { v: cur.v, w, jaw: w * (cur.v === 'aa' || cur.v === 'O' ? 0.5 : 0.22), mood, moodW };
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- audio context + decoding
+let ctx = null;
+export const audioCtx = () => (ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)()));
+const decoded = new Map();
+async function decodeBytes(buf) { return audioCtx().decodeAudioData(buf.slice(0)); }
+export async function loadKitAudio(path) {
+  if (decoded.has(path)) return decoded.get(path);
+  const b = await decodeBytes(await kit.bytes(path));
+  decoded.set(path, b); return b;
+}
+
+export async function importAudioFile(file) {
+  const buf = await file.arrayBuffer();
+  userAudio.set(file.name, buf);
+  const b = await decodeBytes(buf);
+  cache.set('file:' + file.name, { buffer: b, env: envelope(b), dur: b.duration });
+  return b.duration;
+}
+
+async function ensureFile(e) {
+  const k = skey(e);
+  if (cache.has(k)) return;
+  let b;
+  if (userAudio.has(e.file)) b = await decodeBytes(userAudio.get(e.file));
+  else {
+    const path = kit.catalog && (kit.files.size || kit.base !== null) ? 'dialogue/' + e.file : null;
+    if (!path) throw new Error(`Audio file "${e.file}" is not loaded - import it or put it in the kit's dialogue folder`);
+    b = await decodeBytes(await kit.bytes(path));
+  }
+  cache.set(k, { buffer: b, env: envelope(b), dur: b.duration });
+}
+
+// ---------------------------------------------------------------- voices
+export const KOKORO_VOICES = [
+  ['af_heart', 'Heart (US woman)'], ['af_bella', 'Bella (US woman)'], ['af_nicole', 'Nicole (US woman)'], ['af_sky', 'Sky (US woman)'],
+  ['am_adam', 'Adam (US man)'], ['am_michael', 'Michael (US man)'], ['am_fenrir', 'Fenrir (US man)'], ['am_puck', 'Puck (US man)'],
+  ['bf_emma', 'Emma (UK woman)'], ['bf_isabella', 'Isabella (UK woman)'], ['bm_george', 'George (UK man)'], ['bm_daniel', 'Daniel (UK man)'], ['bm_fable', 'Fable (UK man)'],
+];
+let kokoro = null, kokoroLoading = null;
+export function kokoroStatus() { return kokoro ? 'ready' : kokoroLoading ? 'loading' : 'not loaded'; }
+export async function loadKokoro(onMsg) {
+  if (kokoro) return kokoro;
+  if (kokoroLoading) return kokoroLoading;
+  kokoroLoading = (async () => {
+    onMsg && onMsg('Downloading the neural voice engine (about 90 MB, once)…');
+    const mod = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
+    const dev = navigator.gpu ? 'webgpu' : 'wasm';
+    kokoro = await mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: dev === 'webgpu' ? 'fp32' : 'q8', device: dev });
+    return kokoro;
+  })();
+  try { return await kokoroLoading; } finally { kokoroLoading = null; }
+}
+
+export async function prepareEntry(e, onMsg) {
+  const k = skey(e);
+  if (cache.has(k)) return;
+  if (e.file) return ensureFile(e);
+  if (e.voice === 'kokoro') {
+    const tts = await loadKokoro(onMsg);
+    onMsg && onMsg('Speaking: ' + e.text.slice(0, 40));
+    const a = await tts.generate(e.text, { voice: e.voiceName || 'af_heart', speed: e.speed || 1 });
+    const buf = audioCtx().createBuffer(1, a.audio.length, a.sampling_rate);
+    buf.copyToChannel(a.audio, 0);
+    cache.set(k, { buffer: buf, env: envelope(buf), dur: buf.duration });
+  }
+}
+
+export async function prepareAll(project, onMsg) {
+  const errs = [];
+  for (const id of Object.keys(project.speech || {})) {
+    for (const e of project.speech[id]) {
+      try { await prepareEntry(e, onMsg); } catch (err) { errs.push(`${e.text || e.file}: ${err.message}`); }
+    }
+  }
+  return errs;
+}
+
+export function browserVoices() {
+  try { return (speechSynthesis.getVoices() || []).map((v) => ({ name: v.name, lang: v.lang })); } catch (e) { return []; }
+}
+
+// ---------------------------------------------------------------- playback engine
+const live = { sources: [], timers: [], token: 0 };
+export const pathOf = (a) => a.path || (kit.catalog && (kit.catalog.audio.find((x) => x.id === a.id) || {}).file) || null;
+
+export function stopAudio() {
+  live.token++;
+  for (const s of live.sources) { try { s.stop(); } catch (e) { /* ignore */ } }
+  live.sources = [];
+  for (const t of live.timers) clearTimeout(t);
+  live.timers = [];
+  try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+}
+
+function playBuffer(buf, when, offset, vol = 1, loop = false, dur = 0) {
+  const c = audioCtx(), src = c.createBufferSource(), g = c.createGain();
+  src.buffer = buf; src.loop = loop; g.gain.value = vol;
+  src.connect(g); g.connect(c.destination);
+  const st = c.currentTime + Math.max(0, when);
+  src.start(st, Math.max(0, offset));
+  if (dur) { const end = st + Math.max(0.05, dur - Math.max(0, offset)); g.gain.setValueAtTime(vol, Math.max(st, end - 0.12)); g.gain.linearRampToValueAtTime(0, end); src.stop(end + 0.02); }
+  live.sources.push(src);
+}
+
+// Start every sound that should be heard from time t onward (call when playback starts or restarts).
+export async function startAudio(project, t) {
+  stopAudio();
+  if (ctx && ctx.state === 'suspended') ctx.resume();
+  for (const id of Object.keys(project.speech || {})) {
+    const o = project.objects.find((x) => x.id === id);
+    for (const e of project.speech[id]) {
+      const dur = entryDur(e);
+      if (e.t + dur < t) continue;
+      const c = cache.get(skey(e));
+      if (c) playBuffer(c.buffer, e.t - t, t - e.t, e.volume ?? 1);
+      else if ((e.voice || 'browser') === 'browser' && !e.file && 'speechSynthesis' in window) {
+        const delay = Math.max(0, e.t - t) * 1000;
+        live.timers.push(setTimeout(() => {
+          const u = new SpeechSynthesisUtterance(e.text);
+          const v = speechSynthesis.getVoices().find((x) => x.name === e.voiceName);
+          if (v) { u.voice = v; u.lang = v.lang; }
+          u.rate = e.speed || 1; u.volume = e.volume ?? 1;
+          speechSynthesis.speak(u);
+        }, delay));
+      }
+    }
+  }
+  const tok = live.token;
+  for (const a of project.audio || []) {
+    const path = pathOf(a); if (!path) continue;
+    const go = (buf) => { if (tok === live.token && a.t + (a.dur ? a.dur : a.loop ? 1e9 : buf.duration) >= t) playBuffer(buf, a.t - t, t - a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0); };
+    const buf = decoded.get(path);
+    if (buf) go(buf); else loadKitAudio(path).then(go).catch(() => {});
+  }
+}
+
+export async function prepareSceneAudio(project) {
+  for (const a of project.audio || []) { try { await loadKitAudio(pathOf(a)); } catch (e) { /* reported at export */ } }
+}
+
+// ---------------------------------------------------------------- mix to WAV
+export async function mixToBuffer(project) {
+  const sr = 44100, len = Math.ceil(project.duration * sr);
+  const oc = new OfflineAudioContext(2, len, sr);
+  let n = 0;
+  const add = (buf, t, vol, loop, dur = 0) => {
+    const s = oc.createBufferSource(), g = oc.createGain();
+    s.buffer = buf; s.loop = loop; g.gain.value = vol; s.connect(g); g.connect(oc.destination);
+    s.start(Math.max(0, t), t < 0 ? -t : 0);
+    if (dur) { const end = Math.min(project.duration, t + dur); g.gain.setValueAtTime(vol, Math.max(0, end - 0.12)); g.gain.linearRampToValueAtTime(0, end); s.stop(end + 0.02); }
+    else if (loop) s.stop(project.duration);
+    n++;
+  };
+  for (const id of Object.keys(project.speech || {})) for (const e of project.speech[id]) {
+    const c = cache.get(skey(e)); if (c) add(c.buffer, e.t, e.volume ?? 1, false);
+  }
+  for (const a of project.audio || []) {
+    const path = pathOf(a); if (!path) continue;
+    let b = decoded.get(path);
+    if (!b) { try { b = await loadKitAudio(path); } catch (e) { continue; } }
+    add(b, a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0);
+  }
+  if (!n) return null;
+  return oc.startRendering();
+}
+export async function mixToWav(project) { const b = await mixToBuffer(project); return b ? encodeWav(b) : null; }
+export const hasBrowserVoices = (project) => Object.values(project.speech || {}).some((l) => l.some((e) => e.text && (e.voice === undefined || e.voice === 'browser')));
+
+function encodeWav(buf) {
+  const ch = buf.numberOfChannels, n = buf.length, ab = new ArrayBuffer(44 + n * ch * 2), v = new DataView(ab);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * ch * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, ch, true); v.setUint32(24, buf.sampleRate, true); v.setUint32(28, buf.sampleRate * ch * 2, true);
+  v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * ch * 2, true);
+  const d = []; for (let c = 0; c < ch; c++) d.push(buf.getChannelData(c));
+  let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const s = Math.max(-1, Math.min(1, d[c][i])); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); o += 2; }
+  return new Blob([ab], { type: 'audio/wav' });
+}

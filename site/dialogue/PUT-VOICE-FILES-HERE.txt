@@ -1,0 +1,1 @@
+Put your voice-over WAV/MP3 files here, then use voice "file" in scenes or Import voice file.

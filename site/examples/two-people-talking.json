@@ -1,0 +1,8 @@
+{"name":"Two people talking","set":"stage","fps":24,
+ "cast":[{"id":"ada","avatar":"business_female_01","at":[-2.2,1.5],"face":35},{"id":"emeka","avatar":"male_adult_12","at":[2.2,1.5],"face":-35}],
+ "timeline":[
+  {"who":"ada","do":"say","text":"Good morning, how was your night?","mood":"happy"},
+  {"who":"emeka","do":"say","text":"Fine, thank God. Let us start the work.","after":"ada"},
+  {"who":"emeka","do":"shrug"},
+  {"who":"ada","do":"say","text":"Okay, I am ready.","voice":"kokoro","voiceName":"af_heart","gap":0.3}],
+ "camera":[{"t":0,"pos":[0,3,8.5],"look":[0,2.3,0],"fov":34}]}

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: toonstudio
+    runtime: node
+    plan: free
+    buildCommand: echo "nothing to build"
+    startCommand: node server/toonstudio-live.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: TOONSTUDIO_SECRET
+        generateValue: true        # Render makes a random secret; copy it from the Environment tab
+      - key: TOONSTUDIO_PUBLIC
+        value: site
+      - key: TOONSTUDIO_ALLOWED_ORIGINS
+        value: ""                  # add https://YOURNAME.github.io here if you also host the site on GitHub Pages

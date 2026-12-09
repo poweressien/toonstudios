@@ -1,0 +1,82 @@
+// Builds the instructions that teach any Claude chat to write REALISTIC scenes (GLB actors, mocap clips, voices, sound).
+import { kit } from './kit.js';
+import { ALIAS } from './amotions.js';
+import { MOOD_NAMES } from './actor.js';
+import { SKIN, HAIR, FABRIC_NAMES, ACCESSORIES } from './wardrobe.js';
+
+export function realBrief() {
+  const c = kit.catalog;
+  const people = c ? c.avatars.map((a) => `  ${a.id} - ${a.appearance}`).join('\n') : '  (load the asset kit in ToonStudio and copy these instructions again to get the real list)';
+  const clips = c ? [...new Set(c.animations.m.clips.map((x) => x.name))].join(' ') : '(see catalog.json)';
+  const props = c ? c.props.map((p) => `${p.id}${p.style === 'realistic' ? '*' : ''}`).join(' ') + '   (* = realistic style)' : '';
+  const sfx = c ? c.audio.filter((a) => a.kind === 'sfx').map((a) => a.id).join(' ') : '';
+  const music = c ? c.audio.filter((a) => a.kind === 'music').map((a) => `${a.id} (${a.mood})`).join(', ') : '';
+  return `You are writing a REALISTIC scene for ToonStudio (3D, realistic people with motion-capture animation and voices).
+Reply with ONE JSON object only (no commentary, no markdown fences). I will paste it into ToonStudio > Scene Script.
+
+{ "name":"Market talk", "set":"stage", "fps":24, "width":1280, "height":720,
+  "cast":[ {"id":"ada","avatar":"business_female_01","at":[-2,1],"face":0},
+           {"id":"emeka","avatar":"male_adult_12","at":[3,1],"face":-90} ],
+  "props":[ {"id":"house","glb":"city-building-small-a","at":[0,-6],"gscale":4} ],
+  "audio":[ {"t":0,"id":"daybreak","vol":0.25,"loop":true} ],
+  "timeline":[
+    {"who":"ada","do":"walk","to":[0,1.5]},
+    {"who":"ada","do":"say","text":"Good morning, how was your night?","voice":"kokoro","voiceName":"af_heart","mood":"happy"},
+    {"who":"emeka","do":"say","text":"Fine, thank God. Let us start.","voice":"kokoro","voiceName":"am_adam","after":"ada"},
+    {"who":"emeka","do":"wave"},
+    {"t":2,"do":"sound","id":"coin"} ],
+  "camera":[ {"t":0,"pos":[0,3.2,9],"look":[0,2,0],"fov":35}, {"t":4,"dur":2,"pos":[1,2.8,6],"look":[0,2.4,0],"fov":30} ] }
+
+RULES
+- Floor positions are [x, z] (x = left/right, z = toward the camera). "face": 0 = looking at the camera, 90 = facing right, -90 = facing left. A person is about 3 units tall.
+- Good camera for two people talking: pos [0,3.2,9] look [0,2,0] fov 35. Close-up on one person: pos [x,2.8,5] look [x,2.6,0] fov 28.
+- Commands run in listed order. A command starts at its "t", or "after":"<id>" (+ optional "gap" seconds), or right after that same actor's previous action ends. "say" lines take as long as the speech lasts, so dialogue can simply be listed one line after another.
+- Sets: stage (plain), street, living, kitchen, backyard.
+
+ACTOR COMMANDS ("who" = actor id)
+  walk, run, sneak  with "to":[x,z] (optional "clip" to change style, e.g. walk_cool_01, run_fast_01)
+  face  with "to":[x,z]
+  say   with "text", "voice" ("browser" | "kokoro"), "voiceName", optional "mood", "gesture" ("none" or a clip name)
+        voice "file": use "file":"line1.wav" for a recorded or generated voice file (e.g. Nigerian-accent voices; put it in the kit's dialogue folder)
+  play  with "clip" (any clip below), optional "dur" seconds, "loop", "speed", "mood"
+  Shortcuts: ${Object.keys(ALIAS).join(' ')}
+  Moods (face expression): ${MOOD_NAMES.join(' ')}
+  Kokoro voiceName values: af_heart af_bella af_nicole af_sky (US women), am_adam am_michael am_fenrir am_puck (US men), bf_emma bf_isabella (UK women), bm_george bm_daniel bm_fable (UK men)
+  Browser voices use "voiceName" = the exact name of a voice installed on the viewer's device (leave empty for the default).
+  Camera: {"who":"camera","do":"cut"|"move"|"shake","pos":[x,y,z],"look":[x,y,z],"fov":35,"dur":1}
+  Sound: {"do":"sound","t":2,"id":"coin","vol":0.8}  or in the "audio" list (add "loop":true for music)
+
+PEOPLE (use as "avatar")
+${people}
+
+MOTION CLIPS (for "play" or "clip")
+  ${clips}
+  (idle_*, gestic_talk_* are loops; wave, gestic_shrug, cheer... are short gestures. Sit clips only look right if the actor is in front of a chair-height prop.)
+
+WARDROBE (optional on any cast member whose person supports it; makes Nigerian / elder / any look)
+  "skin": ${Object.keys(SKIN).join(' | ')}
+  "hair": ${Object.keys(HAIR).join(' | ')}   (changes hair, beard and headscarf colour)
+  "outfit": fabric for the TOP, "lower": fabric for trousers/skirt. Fabrics: ${FABRIC_NAMES.join(' ')}
+  "elder": true  (grey hair and beard unless "hair" is set; also give them walk_slow_01 / walk_injured, and the cane accessory)
+  "acc": list of accessories: ${ACCESSORIES.join(', ')}. Give a fabric with a colon, e.g. "gele:ankara-red", "fila:asooke-wine", "agbada:asooke-blue", "agbada:kente-gold".
+  Example: {"id":"baba","avatar":"male_adult_05","at":[0,1],"face":0,"skin":"dark","elder":true,"outfit":"white","acc":["agbada:asooke-blue","fila:asooke-wine","cane"]}
+  Example: {"id":"mama","avatar":"female_adult_14","at":[2,1],"skin":"brown","outfit":"ankara-red","lower":"adire-indigo","acc":["gele:ankara-orange","beads"]}
+  Honest limits: the faces and bodies are the kit's people with re-painted skin/hair/clothes; gele, fila, agbada are simple 3D shapes on the skeleton (not cloth simulation), so very wide arm motions can poke through the robe.
+
+KIT PROPS. "style":"realistic" props are real-world metre scale and match the people (use "gscale" 1, or 0.8-1.5 to resize). "style":"stylized" (Kenney, low-poly) props need "gscale" 3-5 for buildings. Prop ids: ${props}
+SOUND EFFECTS (use as "id"): ${sfx}
+MUSIC (use as "id"): ${music}
+Cartoon characters (preset/species/design) from the cartoon mode can be mixed into the same cast.
+
+FILM, EFFECTS AND DIRECTING TOOLS (all optional; use them to make scenes feel directed)
+- MULTIPLE SCENES: instead of one scene, send {"fps":24,"width":1280,"height":720,"scenes":[ {scene}, {scene} ]}. Each scene has its own set, cast, timeline, camera. Top-level fps/width/height are shared. Export joins them into ONE video. Per scene: "fade":[0.4,0.4] = fade in / out of black seconds (shows in exports).
+- CAPTIONS: "captions":[{"t":1,"dur":2.5,"text":"Tunde! You are back.","pos":"bottom"}]  (pos: bottom | top). Burned into exports.
+- FOOTSTEPS: "footsteps":true (or "wood" | "gravel" | "concrete") adds automatic footstep sounds under every walk/run.
+- LOOK AT: {"who":"baba","do":"look","target":"tunde","t":1,"dur":0.4} head turns to a person/prop id or a point [x,y,z]; {"do":"look","target":null,"t":4} ends it.
+- REACH / POINT: {"who":"tunde","do":"reach","hand":"r","target":"baba","t":2,"dur":0.5} arm reaches that person/prop or point [x,y,z] (hand "r" | "l"); target:null lowers it. Good for handshakes, pointing, grabbing.
+- PHYSICS PROPS: add "phys":{"mode":"dynamic","mass":8} to a prop (crate, barrel, ball, kit props) and it falls, stacks and tumbles for real. "mode":"static" makes it a solid obstacle. Optional: "release":2 (seconds it floats before dropping), "velocity":[x,y,z] (throw it), "restitution" (bounce 0-1), "shape":"box|ball|cylinder". Stack by giving a bigger "y" (height in metres, e.g. 1.2).
+- EFFECTS: {"do":"fx","type":"explosion","at":[4,0.4],"t":2} types: explosion (also throws physics props away and shakes the camera), muzzle (gun flash), smoke, dust. Use "on":"<id>" instead of "at" to place it on a person/prop. Same thing as a top-level "fx":[{"type":"explosion","t":2,"at":[4,0.4]}].
+- Export in ToonStudio: Export > Video (MP4) renders every frame offline with sound (exact timing, upload-ready); WebM and PNG still exist.
+
+My story: `;
+}

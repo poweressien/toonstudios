@@ -1,0 +1,11 @@
+{"name":"Street meeting","set":"street","fps":24,
+ "cast":[{"id":"ada","avatar":"business_female_01","at":[-3,2],"face":60},{"id":"boy","avatar":"male_child_02","at":[3,2.5],"face":-60},{"id":"chef","avatar":"chef_female_01","at":[5,0],"face":-90}],
+ "props":[{"id":"h1","glb":"city-building-small-b","at":[-5,-7],"gscale":5},{"id":"h2","glb":"city-building-small-c","at":[4,-7],"gscale":5},{"id":"truck","glb":"race-vehicle-truck-yellow","at":[0,-3],"gscale":2.2,"face":90}],
+ "audio":[{"t":0,"id":"daybreak","vol":0.2,"loop":true}],
+ "timeline":[
+  {"who":"ada","do":"say","text":"Come here, my boy! Look who came to see you.","mood":"happy"},
+  {"who":"boy","do":"run","to":[-1.5,2.2]},
+  {"who":"boy","do":"cheer"},
+  {"who":"chef","do":"clap","t":1.5},
+  {"who":"ada","do":"say","text":"Now say hello to everybody.","after":"boy"}],
+ "camera":[{"t":0,"pos":[0,3.4,11],"look":[0,2,0],"fov":35},{"t":4,"dur":2,"pos":[-1,2.8,6.5],"look":[-1.5,2.4,0],"fov":30}]}

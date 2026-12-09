@@ -1,0 +1,6 @@
+{ "browser": {"note": "uses the voices installed on the viewer's device; preview only"},
+  "kokoro": {"license": "Apache-2.0", "voices": ["af_heart","af_bella","af_nicole","af_sky","am_adam","am_michael","am_fenrir","am_puck","bf_emma","bf_isabella","bm_george","bm_daniel","bm_fable"]},
+  "nigerian_file_voices": {"YarnGPT2": {"license": "Apache-2.0 (model card)", "languages": ["english","yoruba","igbo","hausa"], "tested_here": false},
+                           "9jaLingo-TTS": {"license": "Apache-2.0 (model card)", "languages": ["english","yoruba","igbo","hausa","pidgin"], "tested_here": false},
+                           "AzureNeural": {"voices": ["en-NG-AbeoNeural","en-NG-EzinneNeural"], "license": "paid service terms"}},
+  "avoid_for_monetized": ["Meta MMS-TTS (CC-BY-NC)"] }

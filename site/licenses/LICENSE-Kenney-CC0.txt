@@ -1,0 +1,5 @@
+Kenney models and sounds (props/*.glb and audio/sfx/*.ogg)
+Source: github.com/KenneyNL Starter Kits (City Builder, Racing, 3D Platformer, FPS).
+The assets (3D models and sound effects) are released by Kenney under CC0 1.0 Universal (public domain):
+https://creativecommons.org/publicdomain/zero/1.0/
+No attribution required (but "Kenney.nl" is appreciated). The starter kits' source code is MIT; no code is included here.
