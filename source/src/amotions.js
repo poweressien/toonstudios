@@ -62,10 +62,11 @@ function locomotion(p, id, t0, o, def) {
   const dx = tx - pose.px, dz = tz - pose.pz, dist = Math.hypot(dx, dz);
   if (dist < 0.05) return t0 + 0.1;
   const clip = o.clip || def.clip;
-  const nat = (NAT[clip] || 1.3) * ACTOR_SCALE;
+  const ci = clipInfo(clip, setOf(p, id));
+  const nat = ((ci && ci.speed_mps) || NAT[clip] || 1.3) * ACTOR_SCALE;   // measured from the clip's foot travel (catalog), else table
   const speed = o.speed || nat;
   const turn = turnKeys(p, id, t0, null, dx, dz);
-  const ts = t0 + turn * 0.6, te = ts + dist / speed;
+  const ts = t0 + turn, te = ts + dist / speed;   // start moving only after the body has turned to face the way it walks (no sideways sliding)
   removeKeysInRange(getKeys(p, id, 'px', true), ts, te); removeKeysInRange(getKeys(p, id, 'pz', true), ts, te);
   setKey(p, id, 'px', ts, pose.px, 'linear'); setKey(p, id, 'pz', ts, pose.pz, 'linear');
   setKey(p, id, 'px', te, tx, 'linear'); setKey(p, id, 'pz', te, tz, 'linear');

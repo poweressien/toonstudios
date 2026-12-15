@@ -71,7 +71,7 @@ export function addObject(p, spec) {
   const T = PROP_TYPES[spec.type] || PROP_TYPES.crate;
   const id = spec.id || uid('p');
   const o = { id, kind: 'prop', type: spec.glb ? 'glb' : spec.design ? 'custom' : spec.type || 'crate', name: spec.name || spec.design?.name || (spec.glb ? spec.glb.replace(/-/g, ' ') : T.label) };
-  if (spec.glb) { o.glb = spec.glb; if (spec.gscale) o.gscale = spec.gscale; }
+  if (spec.glb) { o.glb = spec.glb; if (spec.gscale) o.gscale = spec.gscale; if (spec.anim) o.anim = spec.anim; if (spec.animSpeed) o.animSpeed = spec.animSpeed; if (spec.animOffset) o.animOffset = spec.animOffset; }
   if (spec.design) o.design = JSON.parse(JSON.stringify(spec.design));
   if (spec.type === 'text') o.text = spec.text || 'BONK!';
   if (spec.color) o.color = spec.color;

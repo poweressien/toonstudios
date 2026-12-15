@@ -110,4 +110,10 @@ kit.propSync = (id) => {
   return SkeletonUtils.clone(g.scene);
 };
 
+// Animation clips of an animated prop GLB (animals, creatures), or [] while loading.
+kit.propClips = (id) => {
+  const info = kit.catalog && kit.catalog.props.find((p) => p.id === id); if (!info) return [];
+  const g = kit.loaded.get(norm(info.file)); return g ? g.animations : [];
+};
+
 export { THREE };

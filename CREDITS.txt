@@ -13,3 +13,6 @@ Neural voices (optional, downloaded in your browser): Kokoro-82M, Apache-2.0.
 mp4-muxer (Vanilagy), MIT licence: MP4 writing. Licence text: source/src/vendor/mp4-muxer.LICENSE
 Rapier physics (Dimforge), Apache License 2.0: prop physics. Licence text: source/src/vendor/rapier.LICENSE
 The MP4 export approach, prop-physics and effects design follow the MotionForge prototype by the same author (EKPE), adapted from the MotionForge prototype you provided.
+
+v4 additions: 70 more Microsoft Rocketbox avatars (MIT); 143 more props and 65 more sound effects generated for this kit (CC0, scripts/make_props.py, props_more*.py, gen_sfx2.py);
+music added: Assault on Mist Castle, Cyaron's Gate, Defiance, Carol of the Bells by Tanner Helland (tannerhelland.com/music) - CC BY 4.0: credit him in your video description.

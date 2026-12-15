@@ -4,6 +4,7 @@ import { newProject, addObject, findObject, cameraCut, cameraMove, resetCamera }
 import { applyMotion, MOTIONS, PROP_MOTIONS } from './motions.js';
 import { setKey, evalPose, defsFor, getKeys } from './anim.js';
 import { SETS } from './sets.js';
+import { PREFABS, expandPrefab } from './prefabs.js';
 import { ACTOR_MOTIONS } from './amotions.js';
 
 function camVals(c) {
@@ -30,10 +31,16 @@ export function runScript(script) {
 
   for (const c of script.cast || []) addObject(p, { ...c, kind: 'critter' });
   for (const o of script.props || []) addObject(p, { ...o, kind: 'prop' });
+  const prefabWarn = [];
+  for (const f of script.prefabs || []) {      // ready-made set layouts, see prefabs.js
+    const items = expandPrefab(f);
+    if (!items) { prefabWarn.push(`unknown prefab "${f.id || f.prefab}" (known: ${Object.keys(PREFABS).join(', ')})`); continue; }
+    for (const o of items) addObject(p, { ...o, kind: 'prop' });
+  }
   // sound: [{ "t":0, "id":"daybreak", "vol":0.4, "loop":true }]  (id from the asset kit catalog, or "file":"music/x.ogg")
   p.audio = (script.audio || []).map((a) => ({ t: a.t || 0, id: a.id || a.sfx || a.music, path: a.file || a.path, vol: a.vol ?? a.volume, loop: !!a.loop, dur: a.dur || undefined }));
 
-  const warnings = [];
+  const warnings = [...prefabWarn];
   // Commands run in listed order. Start time: explicit "t", or "after":"<id>" (+ optional "gap"),
   // or by default right after that same object's previous motion ends.
   const cursor = {};
@@ -75,6 +82,23 @@ export function runScript(script) {
           if (!defs.find((x) => x.id === ch)) { warnings.push(`unknown channel "${ch}"`); continue; }
           if (d > 0) setKey(p, o.id, ch, t, pose[ch], cmd.ease || 'ease');
           setKey(p, o.id, ch, t + d, cmd.ch[ch], cmd.ease || 'ease');
+        }
+        cursor[o.id] = t + d;
+        continue;
+      }
+      if (cmd.do === 'anim' && o.glb) {          // switch an animated prop's clip: {"who":"horse","do":"anim","clip":"Gallop"}
+        (o.animTrack = o.animTrack || []).push({ t, clip: cmd.clip }); o.animTrack.sort((a, b) => a.t - b.t);
+        continue;
+      }
+      if (cmd.do === 'travel' && o.glb) {        // animated prop walks to a point, facing it: {"who":"horse","do":"travel","to":[x,z],"speed":2,"clip":"Walk","end":"Idle"}
+        const pose = evalPose(p, o.id, o.kind, t), to = cmd.to || [pose.px, pose.pz];
+        const dx = to[0] - pose.px, dz = to[1] - pose.pz, dist = Math.hypot(dx, dz), sp = cmd.speed || 2.5;
+        const d = dist > 0.01 ? dist / sp : 0;
+        if (d > 0) {
+          setKey(p, o.id, 'ry', t, Math.atan2(dx, dz) * 180 / Math.PI, 'linear');
+          setKey(p, o.id, 'px', t, pose.px, 'linear'); setKey(p, o.id, 'pz', t, pose.pz, 'linear');
+          setKey(p, o.id, 'px', t + d, to[0], 'linear'); setKey(p, o.id, 'pz', t + d, to[1], 'linear');
+          (o.animTrack = o.animTrack || []).push({ t, clip: cmd.clip || 'Walk' }, { t: t + d, clip: cmd.end || 'Idle' }); o.animTrack.sort((a, b) => a.t - b.t);
         }
         cursor[o.id] = t + d;
         continue;

@@ -32,5 +32,3 @@ Optional: GitHub Pages also hosts `site/` (Settings > Pages > Source: GitHub Act
 - The scene is built in YOUR browser tab, so keep it open and visible. Video export is also made in that tab and lands in your downloads.
 - Custom connectors on claude.ai may not be available on every plan; if yours is not, use the paste workflow with `site/CLAUDE_BRIEF.md`.
 - Licences: see CREDITS.txt (Rocketbox MIT, Kenney CC0, music CC BY 4.0 needs credit).
-# toonstudios
-# toonstudios

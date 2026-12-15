@@ -121,8 +121,12 @@ async function ensureFile(e) {
 // ---------------------------------------------------------------- voices
 export const KOKORO_VOICES = [
   ['af_heart', 'Heart (US woman)'], ['af_bella', 'Bella (US woman)'], ['af_nicole', 'Nicole (US woman)'], ['af_sky', 'Sky (US woman)'],
+  ['af_alloy', 'Alloy (US woman)'], ['af_aoede', 'Aoede (US woman)'], ['af_jessica', 'Jessica (US woman)'], ['af_kore', 'Kore (US woman)'],
+  ['af_nova', 'Nova (US woman)'], ['af_river', 'River (US woman)'], ['af_sarah', 'Sarah (US woman)'],
   ['am_adam', 'Adam (US man)'], ['am_michael', 'Michael (US man)'], ['am_fenrir', 'Fenrir (US man)'], ['am_puck', 'Puck (US man)'],
-  ['bf_emma', 'Emma (UK woman)'], ['bf_isabella', 'Isabella (UK woman)'], ['bm_george', 'George (UK man)'], ['bm_daniel', 'Daniel (UK man)'], ['bm_fable', 'Fable (UK man)'],
+  ['am_echo', 'Echo (US man)'], ['am_eric', 'Eric (US man)'], ['am_liam', 'Liam (US man)'], ['am_onyx', 'Onyx (US man)'], ['am_santa', 'Santa (US man, deep)'],
+  ['bf_emma', 'Emma (UK woman)'], ['bf_isabella', 'Isabella (UK woman)'], ['bf_alice', 'Alice (UK woman)'], ['bf_lily', 'Lily (UK woman)'],
+  ['bm_george', 'George (UK man)'], ['bm_daniel', 'Daniel (UK man)'], ['bm_fable', 'Fable (UK man)'], ['bm_lewis', 'Lewis (UK man)'],
 ];
 let kokoro = null, kokoroLoading = null;
 export function kokoroStatus() { return kokoro ? 'ready' : kokoroLoading ? 'loading' : 'not loaded'; }

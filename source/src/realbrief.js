@@ -3,12 +3,14 @@ import { kit } from './kit.js';
 import { ALIAS } from './amotions.js';
 import { MOOD_NAMES } from './actor.js';
 import { SKIN, HAIR, FABRIC_NAMES, ACCESSORIES } from './wardrobe.js';
+import { PREFABS } from './prefabs.js';
+import { KOKORO_VOICES } from './speech.js';
 
 export function realBrief() {
   const c = kit.catalog;
   const people = c ? c.avatars.map((a) => `  ${a.id} - ${a.appearance}`).join('\n') : '  (load the asset kit in ToonStudio and copy these instructions again to get the real list)';
   const clips = c ? [...new Set(c.animations.m.clips.map((x) => x.name))].join(' ') : '(see catalog.json)';
-  const props = c ? c.props.map((p) => `${p.id}${p.style === 'realistic' ? '*' : ''}`).join(' ') + '   (* = realistic style)' : '';
+  const props = c ? c.props.map((p) => `${p.id}${p.style === 'realistic' ? '*' : ''}${p.animated ? '~' : ''}`).join(' ') + '   (* = realistic style, ~ = animated creature/vehicle: has clips, see ANIMATED PROPS)' : '';
   const sfx = c ? c.audio.filter((a) => a.kind === 'sfx').map((a) => a.id).join(' ') : '';
   const music = c ? c.audio.filter((a) => a.kind === 'music').map((a) => `${a.id} (${a.mood})`).join(', ') : '';
   return `You are writing a REALISTIC scene for ToonStudio (3D, realistic people with motion-capture animation and voices).
@@ -41,7 +43,7 @@ ACTOR COMMANDS ("who" = actor id)
   play  with "clip" (any clip below), optional "dur" seconds, "loop", "speed", "mood"
   Shortcuts: ${Object.keys(ALIAS).join(' ')}
   Moods (face expression): ${MOOD_NAMES.join(' ')}
-  Kokoro voiceName values: af_heart af_bella af_nicole af_sky (US women), am_adam am_michael am_fenrir am_puck (US men), bf_emma bf_isabella (UK women), bm_george bm_daniel bm_fable (UK men)
+  Kokoro voiceName values: ${KOKORO_VOICES.map((v) => v[0]).join(' ')}  (af_/am_ = US woman/man, bf_/bm_ = UK woman/man)
   Browser voices use "voiceName" = the exact name of a voice installed on the viewer's device (leave empty for the default).
   Camera: {"who":"camera","do":"cut"|"move"|"shake","pos":[x,y,z],"look":[x,y,z],"fov":35,"dur":1}
   Sound: {"do":"sound","t":2,"id":"coin","vol":0.8}  or in the "audio" list (add "loop":true for music)
@@ -71,6 +73,11 @@ Cartoon characters (preset/species/design) from the cartoon mode can be mixed in
 FILM, EFFECTS AND DIRECTING TOOLS (all optional; use them to make scenes feel directed)
 - MULTIPLE SCENES: instead of one scene, send {"fps":24,"width":1280,"height":720,"scenes":[ {scene}, {scene} ]}. Each scene has its own set, cast, timeline, camera. Top-level fps/width/height are shared. Export joins them into ONE video. Per scene: "fade":[0.4,0.4] = fade in / out of black seconds (shows in exports).
 - CAPTIONS: "captions":[{"t":1,"dur":2.5,"text":"Tunde! You are back.","pos":"bottom"}]  (pos: bottom | top). Burned into exports.
+- PREFABS (ready-made sets, use these first to dress a location fast): "prefabs":[{"id":"classroom","at":[0,0],"face":0}] places a whole layout in one line (face rotates it, scale resizes). Available: ${Object.entries(PREFABS).map(([k, v]) => `${k} (${v.about})`).join('; ')}. People are NOT included: add your cast on top (cast "at" is in ToonStudio units, a prefab spans roughly 10-20 units). Add extra "props" for anything else.
+- VOICE ACCENTS: Kokoro gives American and British voices that work immediately and export (see voiceName list). For a Nigerian accent the user must first run voices/make_dialogue.py on the script, which turns each say line into a voice file; set "defaultAccent":"nigerian" at the top and "accent":"american" or "british" on lines that should use Kokoro instead.
+- ANIMATED PROPS (~ in the prop list: animals, fish, a fox, creatures): "props":[{"id":"cow1","glb":"qt-animals-cow","at":[0,3],"face":90,"anim":"Idle"}]. "anim" picks the clip (Idle, Walk, Gallop, Eating, Attack, Death... the catalog lists each prop's "clips"). Change clips on the timeline with {"who":"cow1","do":"anim","clip":"Eating","t":4}. Make one walk somewhere (it turns to face the target, plays the clip while moving, then switches to "end"): {"who":"cow1","do":"travel","to":[-4,2],"speed":1.5,"clip":"Walk","end":"Idle","t":2}. Use speed about 1.2 for Walk and 4 for Gallop/Run clips. Prop "scale" in the catalog already gives real-world size; use "gscale" to enlarge or shrink for comedy.
+- CMU MOCAP CLIPS: clips named cmu_<category>_<what>_<NN_MM> (categories: walk, run, sneak_limp, jump, sport, fight, sit, chores, gesture, dance, climb) are extra motion-capture actions: drinking, sweeping, mopping, bending to lift, boxing, kicks, basketball, dancing, climbing a ladder, laughing, directing traffic. Use them like any clip: {"who":"tunde","do":"play","clip":"cmu_chores_sweep_floor_13_23","dur":4}. They play in place; walk and run ones are straight cycles (the engine moves the person). Sitting clips need a chair or stool placed under the person. Credit CMU in the video description: "Motion data: Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)".
+- ATTRIBUTION: catalog items with "credit" need it written in the video description (Oculus sounds, the fox, Tanner Helland music). Everything else is CC0 or MIT.
 - FOOTSTEPS: "footsteps":true (or "wood" | "gravel" | "concrete") adds automatic footstep sounds under every walk/run.
 - LOOK AT: {"who":"baba","do":"look","target":"tunde","t":1,"dur":0.4} head turns to a person/prop id or a point [x,y,z]; {"do":"look","target":null,"t":4} ends it.
 - REACH / POINT: {"who":"tunde","do":"reach","hand":"r","target":"baba","t":2,"dur":0.5} arm reaches that person/prop or point [x,y,z] (hand "r" | "l"); target:null lowers it. Good for handshakes, pointing, grabbing.

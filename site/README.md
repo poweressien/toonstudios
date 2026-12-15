@@ -77,3 +77,27 @@ Everything is standard glTF 2.0 (.glb, meshopt-compressed: Blender 4+ needs the 
 - **Voices:** Kokoro (neural) and Nigerian-accent voices could not be tested in my build environment (no access to model downloads). The in-browser Kokoro path and `yarngpt_generate.py` follow their documentation but are untested; lip-sync from audio files, imports, mixing and browser voices are tested.
 - **Music**: I left out every track in that library that is a remix of copyrighted game music. YouTube Content ID can still wrongly flag any music; keep the credits and the licence link ready. Moods in `catalog.json` are guesses from the titles, so preview before using.
 - **Rocketbox licence history:** announced for research and academic use, relicensed to MIT in December 2020. The MIT licence text is in `licenses/`.
+
+## What's new in v5 - real assets and the walking fix
+
+- **Walking fixed.** The motion-capture clips carried a baked backward tilt on the root bone, so people walked leaning back. Every walk, run, sneak and standing-gesture clip is now upright. People turn to face their destination first, then move at each clip's measured natural speed, so feet no longer slide.
+- **198 real 3D models from GitHub (Kenney + Quaternius, CC0)**: animals (cow, horse, deer, wolf, fox, dog...), cartoon pets, fish, dolphin, whale, 15 cars/trucks/ambulance/fire truck, boats, ships, trains, motorbike, buildings, roads, street signs, trees, crops, furniture, food, survival tools. 60 of them are animated: use `"anim":"Walk"`, or `{"do":"travel","to":[x,z],"clip":"Gallop"}` to make one run across the scene.
+- **287 real sound recordings**: 172 Oculus Audio Pack (CC BY 4.0, credit needed), 57 Kenney, 58 Ben Burnes: doors, footsteps on many surfaces, impacts, machines, household, weather, water, animals, ambience loops.
+- **117 extra motion-capture clips from Carnegie Mellon (cmu_ ...)** retargeted to both male and female sets: drinking, sweeping, mopping, lifting, boxing, kicks, basketball, dancing, climbing, laughing, directing traffic, careful sneaking, limping.
+- The kit now has 426 props, 413 sound effects, 22 music tracks, 281 male / 268 female clips, 115 people. Nothing from v4 was removed.
+
+## What's new in v4 - the "x2 assets" release (everything above is still here)
+| | v3 | v4 |
+|---|---|---|
+| People (rigged, lip-sync, wardrobe) | 45 | **115** (all Rocketbox avatars: more adults, firefighters, soldiers, pilots, police, medical staff, builders, children) |
+| Realistic props and places | 47 | **190** (+ the 38 stylized props = 228) |
+| Sound effects | 61 | **126** |
+| Music | 18 | **22** |
+| Ready-made set layouts ("prefabs") | 0 | **15** |
+| Kokoro voices (American + UK) | 13 | **28** |
+
+- **Prefabs**: `"prefabs":[{"id":"classroom","at":[0,0],"face":0}]` places a whole classroom, market, church, hospital ward, street junction, village compound, living room, bedroom, football pitch, wedding event, office, construction site, petrol station, village road, mosque yard or tailor shop in one line. List: see CLAUDE_BRIEF.md.
+- **New props**: schools (desks, blackboard, goalposts), church and mosque items, household items, 10 buildings (two-storey house, bungalow, duplex, huts, shops, school block, church, mosque), roads and street furniture, nature (baobab, palm, crops), vehicles (pickup, ambulance, police car, coach, trucks, canoe, bicycle), market goods, hospital and office items.
+- **New sounds**: animals (dog, cat, rooster, owl, frogs), crowds (cheer, laugh, gasp, market, stadium, children), traffic and vehicles (crash, screech, motorbike, helicopter), household (kettle, frying, tap, plates, locks), impacts (punch, gunshot, explosion, glass), comedy (boing, sad trombone), tools, weather and places (rain on a zinc roof, river, ocean, jungle), church choir pad, danfo horn, market hawker calls.
+- **Voices**: 28 Kokoro voices (American and British). **voices/make_dialogue.py** turns every "say" line into a voice file, with Nigerian-accent voices (YarnGPT2) or American/UK (Kokoro); it picks a voice by the person's gender and keeps it fixed per person. Untested here because model downloads were blocked: see voices/VOICES.md.
+- **Known limits**: the swimwear and military avatars are included as-is; the burqa avatar has no wardrobe recolour; a few new props are simple shapes (kettle, campfire flame, fabric rolls, basin, handbag).

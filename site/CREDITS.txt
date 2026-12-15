@@ -13,3 +13,15 @@ Neural voices (optional, downloaded in your browser): Kokoro-82M, Apache-2.0.
 mp4-muxer (Vanilagy), MIT licence: MP4 writing. Licence text: source/src/vendor/mp4-muxer.LICENSE
 Rapier physics (Dimforge), Apache License 2.0: prop physics. Licence text: source/src/vendor/rapier.LICENSE
 The MP4 export approach, prop-physics and effects design follow the MotionForge prototype by the same author (EKPE), adapted from the MotionForge prototype you provided.
+
+v4 additions: 70 more Microsoft Rocketbox avatars (MIT); 143 more props and 65 more sound effects generated for this kit (CC0, scripts/make_props.py, props_more*.py, gen_sfx2.py);
+music added: Assault on Mist Castle, Cyaron's Gate, Defiance, Carol of the Bells by Tanner Helland (tannerhelland.com/music) - CC BY 4.0: credit him in your video description.
+
+
+--- Added in v5 ---
+Real downloaded assets (not generated for this kit), all from public GitHub repositories; per-item licence and source are in catalog.json:
+- 124 Kenney 3D models, 57 Kenney sound effects: CC0 (kenney.nl). 73 Quaternius models: CC0 (quaternius.com). 58 sound recordings by Ben Burnes: CC0.
+- Fox model: mesh by PixelMannen (CC0), rigging and animation by tomkranis (CC BY 4.0) - credit both if you use "kh-fox".
+- 172 Oculus Audio Pack 01 sounds: CC BY 4.0, credit REQUIRED: "Oculus Audio Pack 01" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under CC BY 4.0.
+- 117 motion-capture clips (names start with cmu_): Carnegie Mellon University Graphics Lab Motion Capture Database, free for any use; credit CMU (see licenses/CMU-mocap-NOTICE.txt).
+Licence texts are in the licenses folder. Items that need credit carry "credit" in catalog.json.

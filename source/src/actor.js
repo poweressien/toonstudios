@@ -120,13 +120,21 @@ export function buildActor(o) {
 export function buildGlbProp(o) {
   const root = new THREE.Group();
   const scene = kit.propSync(o.glb);
-  const warnings = [];
+  const warnings = []; let mixer = null, action = null, pickClip = null, curClip = null, t0 = 0;
   const pinfo = kit.catalog && kit.catalog.props.find((p) => p.id === o.glb);
   const gs = (o.gscale || 1) * (pinfo && pinfo.scale ? pinfo.scale : (o.gscale ? 1 : 2));
   if (scene) {
     const box = new THREE.Box3().setFromObject(scene), c = box.getCenter(new THREE.Vector3());
     scene.position.set(-c.x, -box.min.y, -c.z);
     const inner = new THREE.Group(); inner.add(scene); inner.scale.setScalar(gs); root.add(inner);
+    const clips = kit.propClips(o.glb);
+    if (clips.length) {
+      mixer = new THREE.AnimationMixer(scene);
+      const find = (name) => { const w = String(name || 'idle').toLowerCase(); return clips.find((c) => c.name.toLowerCase() === w) || clips.find((c) => c.name.toLowerCase().split('|').pop() === w) || clips.find((c) => c.name.toLowerCase().includes(w)) || null; };
+      pickClip = find;
+      const first = find(o.anim) || (o.anim ? null : clips[0]);
+      if (first) { action = mixer.clipAction(first); action.play(); curClip = first; } else warnings.push(`prop "${o.glb}" has no animation "${o.anim}" (have: ${clips.map((c) => c.name.split('|').pop()).join(', ')})`);
+    }
   } else {
     const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x8890a8, transparent: true, opacity: 0.5 }));
     m.position.y = 0.5; root.add(m);
@@ -134,10 +142,18 @@ export function buildGlbProp(o) {
   }
   return {
     root, radius: 1, height: 2, warnings,
-    apply(pose) {
+    apply(pose, time) {
       root.position.set(pose.px, pose.py, pose.pz);
       root.rotation.set(0, pose.ry * D, (pose.rz || 0) * D);
       root.scale.set(pose.s, pose.s * (pose.sy ?? 1), pose.s);
+      if (mixer && time != null) {
+        if (o.animTrack && o.animTrack.length) {
+          let cur = null; for (const e of o.animTrack) { if (e.t <= time + 1e-6) cur = e; else break; }
+          if (cur) { const c = pickClip(cur.clip); if (c && c !== curClip) { mixer.stopAllAction(); action = mixer.clipAction(c); action.play(); curClip = c; } t0 = cur.t; }
+          else t0 = 0;
+        }
+        mixer.setTime(((time - t0) + (o.animOffset || 0)) * (o.animSpeed || 1));
+      }
     },
   };
 }
