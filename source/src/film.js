@@ -19,7 +19,7 @@ export function initFilm(api) {
     async go(i) {
       commit(); i = Math.max(0, Math.min(S.scenes.length - 1, i));
       S.sceneIdx = i; S.project = S.scenes[i]; S.selected = null; S.t = 0; S.playing = false; S.history.length = 0;
-      api.stopAudio(); api.afterProjectChange(true); render(); await api.prepareVoices(false);
+      api.stopAudio(); api.afterProjectChange(true); render(); api.prepareVoices(false);   // not awaited: a voice download must not block scene switching
     },
     async add(p, at) {
       commit(); const cur = S.project;

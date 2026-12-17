@@ -50,6 +50,16 @@ kit.tryServer = async () => {
   } catch (e) { return false; }
 };
 
+// fetch with a timeout and one retry, so one stalled download can never hang the whole page
+async function fetchRetry(url, tries = 2, ms = 60000) {
+  let err;
+  for (let i = 0; i < tries; i++) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+    try { const r = await fetch(url, { signal: ac.signal }); clearTimeout(t); return r; } catch (e) { clearTimeout(t); err = e.name === 'AbortError' ? new Error('timed out downloading ' + url) : e; }
+  }
+  throw err;
+}
+
 kit.bytes = (path) => {
   path = norm(path);
   if (kit.audioBuf.has(path)) return kit.audioBuf.get(path);
@@ -57,7 +67,7 @@ kit.bytes = (path) => {
   if (kit.files.size) {
     const f = kit.files.get(path);
     p = f ? f.arrayBuffer() : Promise.reject(new Error('Not in kit folder: ' + path));
-  } else if (kit.base !== null) p = fetch(kit.base + path).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + path); return r.arrayBuffer(); });
+  } else if (kit.base !== null) p = fetchRetry(kit.base + path).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + path); return r.arrayBuffer(); });
   else p = Promise.reject(new Error('Asset kit not loaded'));
   kit.audioBuf.set(path, p);
   p.catch(() => kit.audioBuf.delete(path));

@@ -29269,6 +29269,27 @@ var require_buffer_util = __commonJS({
       }
       return target;
     }
+    function concatSlow(list, totalLength) {
+      if (list.length === 0) return EMPTY_BUFFER;
+      if (list.length === 1) {
+        const buf = list[0];
+        if (buf.length === buf.buffer.byteLength) return buf;
+        const target2 = Buffer.allocUnsafeSlow(buf.length);
+        target2.set(buf);
+        return target2;
+      }
+      const target = Buffer.allocUnsafeSlow(totalLength);
+      let offset = 0;
+      for (let i = 0; i < list.length; i++) {
+        const buf = list[i];
+        target.set(buf, offset);
+        offset += buf.length;
+      }
+      if (offset < totalLength) {
+        return new FastBuffer(target.buffer, target.byteOffset, offset);
+      }
+      return target;
+    }
     function _mask(source, mask, output2, offset, length) {
       for (let i = 0; i < length; i++) {
         output2[offset + i] = source[i] ^ mask[i & 3];
@@ -29301,6 +29322,7 @@ var require_buffer_util = __commonJS({
     }
     module.exports = {
       concat,
+      concatSlow,
       mask: _mask,
       toArrayBuffer: toArrayBuffer2,
       toBuffer,
@@ -29544,9 +29566,19 @@ var require_permessage_deflate = __commonJS({
        * @private
        */
       acceptAsClient(response) {
+        if (response.length > 1) {
+          throw new Error("Multiple extension negotiation responses");
+        }
         const params = response[0];
-        if (this._options.clientNoContextTakeover === false && params.client_no_context_takeover) {
+        if (!params.client_no_context_takeover) {
+          if (this._options.clientNoContextTakeover) {
+            params.client_no_context_takeover = true;
+          }
+        } else if (this._options.clientNoContextTakeover === false) {
           throw new Error('Unexpected parameter "client_no_context_takeover"');
+        }
+        if (this._options.serverNoContextTakeover && !params.server_no_context_takeover) {
+          throw new Error('Missing parameter "server_no_context_takeover"');
         }
         if (!params.client_max_window_bits) {
           if (typeof this._options.clientMaxWindowBits === "number") {
@@ -29556,6 +29588,9 @@ var require_permessage_deflate = __commonJS({
           throw new Error(
             'Unexpected or invalid parameter "client_max_window_bits"'
           );
+        }
+        if (typeof this._options.serverMaxWindowBits === "number" && (!params.server_max_window_bits || params.server_max_window_bits > this._options.serverMaxWindowBits)) {
+          throw new Error('Missing or invalid parameter "server_max_window_bits"');
         }
         return params;
       }
@@ -29674,10 +29709,8 @@ var require_permessage_deflate = __commonJS({
             callback(err);
             return;
           }
-          const data2 = bufferUtil.concat(
-            this._inflate[kBuffers],
-            this._inflate[kTotalLength]
-          );
+          const concat = fin ? bufferUtil.concat : bufferUtil.concatSlow;
+          const data2 = concat(this._inflate[kBuffers], this._inflate[kTotalLength]);
           if (this._inflate._readableState.endEmitted) {
             this._inflate.close();
             this._inflate = null;
@@ -30045,7 +30078,10 @@ var require_receiver = __commonJS({
        * @private
        */
       _write(chunk, encoding, cb) {
-        if (this._opcode === 8 && this._state == GET_INFO) return cb();
+        if (this._errored || this._opcode === 8 && this._state === GET_INFO) {
+          cb();
+          return;
+        }
         if (this._maxBufferedChunks > 0 && this._buffers.length >= this._maxBufferedChunks) {
           cb(
             this.createError(
@@ -30071,7 +30107,15 @@ var require_receiver = __commonJS({
        */
       consume(n) {
         this._bufferedBytes -= n;
-        if (n === this._buffers[0].length) return this._buffers.shift();
+        if (n === this._buffers[0].length) {
+          const buf = this._buffers.shift();
+          if (!this._fin && !this._compressed && this._state === GET_DATA && buf.length !== buf.buffer.byteLength) {
+            const dst2 = Buffer.allocUnsafeSlow(n);
+            dst2.set(buf);
+            return dst2;
+          }
+          return buf;
+        }
         if (n < this._buffers[0].length) {
           const buf = this._buffers[0];
           this._buffers[0] = new FastBuffer(
@@ -30079,9 +30123,19 @@ var require_receiver = __commonJS({
             buf.byteOffset + n,
             buf.length - n
           );
+          if (!this._fin && !this._compressed && this._state === GET_DATA) {
+            const dst2 = Buffer.allocUnsafeSlow(n);
+            dst2.set(new Uint8Array(buf.buffer, buf.byteOffset, n));
+            return dst2;
+          }
           return new FastBuffer(buf.buffer, buf.byteOffset, n);
         }
-        const dst = Buffer.allocUnsafe(n);
+        let dst;
+        if (!this._fin && !this._compressed && this._state === GET_DATA) {
+          dst = Buffer.allocUnsafeSlow(n);
+        } else {
+          dst = Buffer.allocUnsafe(n);
+        }
         do {
           const buf = this._buffers[0];
           const offset = dst.length - n;
@@ -32149,7 +32203,16 @@ var require_websocket = __commonJS({
         req = websocket._req = null;
         emitErrorAndClose(websocket, err);
       });
+      req.on("information", (info) => {
+        if (req[kAborted]) return;
+        abortHandshake(
+          websocket,
+          req,
+          `Unexpected server response: ${info.statusCode}`
+        );
+      });
       req.on("response", (res) => {
+        if (req[kAborted]) return;
         const location = res.headers.location;
         const statusCode = res.statusCode;
         if (location && opts.followRedirects && statusCode >= 300 && statusCode < 400) {
@@ -32176,6 +32239,7 @@ var require_websocket = __commonJS({
         }
       });
       req.on("upgrade", (res, socket, head) => {
+        if (req[kAborted]) return;
         websocket.emit("upgrade", res);
         if (websocket.readyState !== WebSocket2.CONNECTING) return;
         req = websocket._req = null;
@@ -32654,8 +32718,10 @@ var require_websocket_server = __commonJS({
           this._server = http.createServer((req, res) => {
             const body = http.STATUS_CODES[426];
             res.writeHead(426, {
+              Connection: "Upgrade",
               "Content-Length": body.length,
-              "Content-Type": "text/plain"
+              "Content-Type": "text/plain",
+              Upgrade: "websocket"
             });
             res.end(body);
           });
@@ -32776,7 +32842,9 @@ var require_websocket_server = __commonJS({
         const version2 = req.headers["sec-websocket-version"];
         if (req.method !== "GET") {
           const message = "Invalid HTTP method";
-          abortHandshakeOrEmitwsClientError(this, req, socket, 405, message);
+          abortHandshakeOrEmitwsClientError(this, req, socket, 405, message, {
+            Allow: "GET"
+          });
           return;
         }
         if (upgrade === void 0 || upgrade.toLowerCase() !== "websocket") {
@@ -33049,7 +33117,7 @@ function writeFromReadableStream(stream, writable) {
   }
   return writeFromReadableStreamDefaultReader(stream.getReader(), writable);
 }
-var RequestError, nonJoinedHeaders, validHeaderName, isHttpWhitespace, normalizeHeaderValue, forbiddenHeaderValue, GlobalHeaders, materializeHeaders, RequestHeaders, newHeadersFromIncoming, reValidRequestUrl, reDotSegment, reValidHost, validateRequestTarget, buildUrl, toRequestError, GlobalRequest, Request$1, wrapBodyStream, byteExactEncodings, isByteExactEncoding, bodyBufferedBeforeDisconnectKey, bodyBufferedLengthBeforeDisconnectKey, toBufferChunk, isRecoverableDisconnectedIncoming, recordBodyBufferedBeforeDisconnect, readBodyBufferedBeforeDisconnect, enqueueBufferedBody, newRequestFromIncoming, getRequestCache, requestCache, incomingKey, urlKey, methodKey, headersKey, abortControllerKey, getAbortController, abortRequest, bodyBufferKey, bodyReadPromiseKey, bodyConsumedDirectlyKey, bodyLockReaderKey, abortReasonKey, newBodyUnusableError, rejectBodyUnusable, textDecoder, consumeBodyDirectOnce, toArrayBuffer, contentType, methodTokenRegExp, normalizeIncomingMethod, validateDirectReadMethod, readBodyWithFastPath, readRawBodyIfAvailable, normalizeAbortError, readBodyDirect, requestPrototype, newRequest, defaultContentType, responseCache, getResponseCache, cacheKey, GlobalResponse, Response$1, validRedirectUrl, parseRedirectUrl, validRedirectStatuses, buildOutgoingHttpHeaders, outgoingEnded, incomingDraining, DRAIN_TIMEOUT_MS, MAX_DRAIN_BYTES, drainIncoming, makeCloseHandler, isImmediateCacheableResponse, handleRequestError, handleFetchError, handleResponseError, flushHeaders, trySetContentLength, writeDefaultHeaders, responseViaCache, isPromise, responseViaResponseObject, getRequestListener, CloseEvent, ErrorEvent, generateConnectionSymbol, CONNECTION_SYMBOL_KEY, WAIT_FOR_WEBSOCKET_SYMBOL, upgradeWebSocket;
+var RequestError, nonJoinedHeaders, validHeaderName, isHttpWhitespace, normalizeHeaderValue, forbiddenHeaderValue, GlobalHeaders, materializeHeaders, RequestHeaders, newHeadersFromIncoming, reValidRequestUrl, reDotSegment, reValidHost, reEncodedDotSegment, validateRequestTarget, buildUrl, toRequestError, GlobalRequest, Request$1, wrapBodyStream, byteExactEncodings, isByteExactEncoding, bodyBufferedBeforeDisconnectKey, bodyBufferedLengthBeforeDisconnectKey, toBufferChunk, isRecoverableDisconnectedIncoming, recordBodyBufferedBeforeDisconnect, readBodyBufferedBeforeDisconnect, enqueueBufferedBody, newRequestFromIncoming, getRequestCache, requestCache, incomingKey, urlKey, methodKey, headersKey, abortControllerKey, signalControllerKey, getAbortController, abortRequest, bodyBufferKey, bodyReadPromiseKey, bodyConsumedDirectlyKey, bodyLockReaderKey, abortReasonKey, newBodyUnusableError, rejectBodyUnusable, textDecoder, consumeBodyDirectOnce, toArrayBuffer, contentType, methodTokenRegExp, normalizeIncomingMethod, validateDirectReadMethod, readBodyWithFastPath, readRawBodyIfAvailable, normalizeAbortError, readBodyDirect, requestPrototype, newRequest, defaultContentType, responseCache, getResponseCache, cacheKey, GlobalResponse, Response$1, validRedirectUrl, parseRedirectUrl, validRedirectStatuses, buildOutgoingHttpHeaders, outgoingEnded, incomingDraining, DRAIN_TIMEOUT_MS, MAX_DRAIN_BYTES, drainIncoming, makeCloseHandler, isImmediateCacheableResponse, handleRequestError, handleFetchError, handleResponseError, flushHeaders, trySetContentLength, writeDefaultHeaders, responseViaCache, isPromise, responseViaResponseObject, getRequestListener, CloseEvent, ErrorEvent, generateConnectionSymbol, CONNECTION_SYMBOL_KEY, WAIT_FOR_WEBSOCKET_SYMBOL, upgradeWebSocket;
 var init_dist = __esm({
   "node_modules/@hono/node-server/dist/index.mjs"() {
     init_constants_BLSFu_RU();
@@ -33211,19 +33279,20 @@ var init_dist = __esm({
     reValidRequestUrl = /^\/[!#$&-;=?-\[\]_a-z~]*$/;
     reDotSegment = /\/\.\.?(?:[/?#]|$)/;
     reValidHost = /^[a-z0-9._-]+(?::(?:[1-5]\d{3,4}|[6-9]\d{3}))?$/;
+    reEncodedDotSegment = /\/(?:%2e(?:\.|%2e)?|\.%2e)(?=[/?#]|$)/i;
     validateRequestTarget = (target) => {
+      const query = target.indexOf("?");
       const backslash = target.indexOf("\\");
-      if (backslash !== -1) {
-        const query = target.indexOf("?");
-        if (query === -1 || backslash < query) throw new RequestError("Backslash in request path");
-      }
+      if (backslash !== -1 && (query === -1 || backslash < query)) throw new RequestError("Backslash in request path");
+      const path = query === -1 ? target : target.slice(0, query);
+      if (path.includes("%") && reEncodedDotSegment.test(path)) throw new RequestError("Encoded dot segment in request path");
     };
     buildUrl = (scheme, host, incomingUrl) => {
       const url2 = `${scheme}://${host}${incomingUrl}`;
       if (!reValidHost.test(host)) {
         validateRequestTarget(incomingUrl);
         const urlObj = new URL(url2);
-        if (urlObj.hostname.length !== host.length && urlObj.hostname !== (host.includes(":") ? host.replace(/:\d+$/, "") : host).toLowerCase()) throw new RequestError("Invalid host header");
+        if (urlObj.hostname !== (host.includes(":") ? host.replace(/:\d+$/, "") : host).toLowerCase()) throw new RequestError("Invalid host header");
         return urlObj.href;
       } else if (incomingUrl.length === 0) return url2 + "/";
       else {
@@ -33357,6 +33426,7 @@ var init_dist = __esm({
     methodKey = /* @__PURE__ */ Symbol("methodKey");
     headersKey = /* @__PURE__ */ Symbol("headersKey");
     abortControllerKey = /* @__PURE__ */ Symbol("abortControllerKey");
+    signalControllerKey = /* @__PURE__ */ Symbol("signalControllerKey");
     getAbortController = /* @__PURE__ */ Symbol("getAbortController");
     abortRequest = /* @__PURE__ */ Symbol("abortRequest");
     bodyBufferKey = /* @__PURE__ */ Symbol("bodyBuffer");
@@ -33539,8 +33609,10 @@ var init_dist = __esm({
       },
       [abortRequest](reason) {
         if (this[abortReasonKey] === void 0) this[abortReasonKey] = reason;
-        const abortController = this[abortControllerKey];
-        if (abortController && !abortController.signal.aborted) abortController.abort(reason);
+        for (const key of [abortControllerKey, signalControllerKey]) {
+          const abortController = this[key];
+          if (abortController && !abortController.signal.aborted) abortController.abort(reason);
+        }
       },
       [getAbortController]() {
         this[abortControllerKey] ||= new AbortController();
@@ -33585,7 +33657,9 @@ var init_dist = __esm({
       }
     };
     Object.defineProperty(requestPrototype, "signal", { get() {
-      return this[getAbortController]().signal;
+      const abortController = this[signalControllerKey] ||= new AbortController();
+      if (this[abortReasonKey] !== void 0 && !abortController.signal.aborted) abortController.abort(this[abortReasonKey]);
+      return abortController.signal;
     } });
     [
       "cache",
@@ -33709,7 +33783,7 @@ var init_dist = __esm({
           this.#init = #init in init ? init.#init : init;
           headers = new Headers(init.headers);
         } else this.#init = init;
-        if (body == null || typeof body === "string" || typeof body?.getReader !== "undefined" || body instanceof Blob || body instanceof Uint8Array) this[cacheKey] = [
+        if (body == null || typeof body === "string" || typeof body?.getReader !== "undefined" || body instanceof Blob && !body.type || body instanceof Uint8Array) this[cacheKey] = [
           init?.status || 200,
           body ?? null,
           headers || init?.headers
@@ -33895,8 +33969,8 @@ var init_dist = __esm({
         if (!outgoing.headersSent) {
           if (outgoing instanceof ServerResponse) outgoing._contentLength = null;
           outgoing.writeHead(500, { "Content-Type": "text/plain" });
+          outgoing.end("Internal Server Error");
         }
-        outgoing.end(`Error: ${err.message}`);
         outgoing.destroy(err);
       }
     };
@@ -34073,7 +34147,7 @@ var init_dist = __esm({
             if (needsBodyCleanup && !incoming.readableEnded) outgoing.once("finish", () => {
               if (!incoming.readableEnded) drainIncoming(incoming);
             });
-            return responseViaCache(res, outgoing);
+            return await responseViaCache(res, outgoing);
           }
           ensureCloseHandler();
         } catch (e) {
@@ -43459,11 +43533,16 @@ var import_subprotocol = __toESM(require_subprotocol(), 1);
 var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
-// server.mjs
+// server.src.mjs
 var PORT = +(process.env.TOONSTUDIO_PORT || 8787);
 var TOKEN = process.env.TOONSTUDIO_TOKEN || "";
 var log = (...a) => process.stderr.write("[toonstudio] " + a.join(" ") + "\n");
 var app = null;
+var seenAt = 0;
+var connectedAt = 0;
+var lastSync = null;
+var lastJob = null;
+var STARTED = Date.now();
 var seq = 0;
 var waiting = /* @__PURE__ */ new Map();
 var scene = { name: "Live scene", set: "stage", fps: 24, width: 1280, height: 720, cast: [], props: [], audio: [], timeline: [], camera: [] };
@@ -43486,6 +43565,7 @@ wss.on("connection", (ws, req) => {
   if (app && app.readyState === 1) app.close(4e3, "replaced by a newer page");
   app = ws;
   log("ToonStudio page connected");
+  connectedAt = seenAt = Date.now();
   ws.on("message", (raw) => {
     let m;
     try {
@@ -43493,11 +43573,22 @@ wss.on("connection", (ws, req) => {
     } catch {
       return;
     }
+    seenAt = Date.now();
     if (m.id && waiting.has(m.id)) {
       const w = waiting.get(m.id);
       waiting.delete(m.id);
       clearTimeout(w.t);
       m.error ? w.rej(new Error(m.error)) : w.res(m.result);
+      return;
+    }
+    if (m.event === "export") lastJob = m.job;
+    else if (m.event === "sync") {
+      lastSync = m;
+      if (m.export && m.export.state !== "none") lastJob = m.export;
+      if (m.script && isBlank(scene)) {
+        scene = m.script;
+        log("restored the film from the page: " + (m.name || ""));
+      }
     }
   });
   ws.on("close", () => {
@@ -43521,54 +43612,67 @@ function ask(cmd, args = {}, ms = 6e4) {
   });
 }
 var arr = (v) => Array.isArray(v) ? v : v == null ? [] : [v];
+var blankScene = () => ({ name: "Live scene", set: "stage", fps: 24, width: 1280, height: 720, cast: [], props: [], audio: [], timeline: [], camera: [] });
+var isBlank = (s) => !s || !(Array.isArray(s.scenes) && s.scenes.length) && !(s.cast && s.cast.length) && !(s.props && s.props.length) && !(s.timeline && s.timeline.length);
+async function adoptPageScript() {
+  if (!app || app.readyState !== 1) return;
+  try {
+    const g = await ask("get_script", {}, 15e3);
+    if (g && g.script) {
+      scene = g.script;
+      pageEdited = !!g.edited;
+    }
+  } catch (e) {
+  }
+}
+var pageEdited = false;
 function patch(a) {
   const root = scene;
-  if (Array.isArray(root.scenes)) {
-    const i = Math.max(0, Math.min(root.scenes.length - 1, a.scene_index || 0));
-    scene = root.scenes[i];
-    try {
-      return patch2(a, root);
-    } finally {
-      scene = root;
-    }
-  }
-  return patch2(a, root);
+  const multi = Array.isArray(root.scenes) && root.scenes.length > 0;
+  const i = multi ? Math.max(0, Math.min(root.scenes.length - 1, a.scene_index || 0)) : 0;
+  patchOne(multi ? root.scenes[i] : root, a);
 }
-function patch2(a) {
-  const s = scene;
-  if (a.reset) scene = { name: "Live scene", set: "stage", fps: 24, width: 1280, height: 720, cast: [], props: [], audio: [], timeline: [], camera: [] };
-  Object.assign(scene, a.set || {});
+function patchOne(sc, a) {
+  if (a.reset) {
+    const keep = { name: sc.name, set: sc.set, fps: sc.fps, width: sc.width, height: sc.height };
+    for (const k of Object.keys(sc)) delete sc[k];
+    Object.assign(sc, blankScene(), keep);
+  }
+  for (const k of ["cast", "props", "audio", "timeline", "camera"]) if (!Array.isArray(sc[k])) sc[k] = [];
+  Object.assign(sc, a.set || {});
   if (a.clear_timeline) {
-    scene.timeline = [];
-    scene.camera = [];
+    sc.timeline = [];
+    sc.camera = [];
   }
   for (const id of arr(a.remove_ids)) {
-    scene.cast = scene.cast.filter((c) => c.id !== id);
-    scene.props = scene.props.filter((c) => c.id !== id);
-    scene.timeline = scene.timeline.filter((c) => c.who !== id);
+    sc.cast = sc.cast.filter((c) => c.id !== id);
+    sc.props = sc.props.filter((c) => c.id !== id);
+    sc.timeline = sc.timeline.filter((c) => c.who !== id);
   }
   for (const c of arr(a.add_cast)) {
-    scene.cast = scene.cast.filter((x) => x.id !== c.id);
-    scene.cast.push(c);
+    sc.cast = sc.cast.filter((x) => x.id !== c.id);
+    sc.cast.push(c);
   }
   for (const c of arr(a.add_props)) {
-    scene.props = scene.props.filter((x) => x.id !== c.id);
-    scene.props.push(c);
+    sc.props = sc.props.filter((x) => x.id !== c.id);
+    sc.props.push(c);
   }
-  scene.audio.push(...arr(a.add_audio));
-  scene.timeline.push(...arr(a.add_timeline));
-  scene.camera.push(...arr(a.add_camera));
-  void s;
+  sc.audio.push(...arr(a.add_audio));
+  sc.timeline.push(...arr(a.add_timeline));
+  sc.camera.push(...arr(a.add_camera));
 }
 var text = (t) => ({ content: [{ type: "text", text: typeof t === "string" ? t : JSON.stringify(t, null, 1) }] });
 var fail = (e) => ({ isError: true, content: [{ type: "text", text: e.message || String(e) }] });
 async function build() {
-  lastBuild = await ask("load", { script: scene }, 12e4);
+  lastBuild = await ask("load", { script: scene }, 1e5);
   return lastBuild;
 }
+var voiceNote = (v) => !v || v.state === "ready" || v.state === "idle" ? "" : v.state === "preparing" ? `
+Voices are still being prepared in the browser (${v.engine || "voice engine"}: ${v.msg || "..."}). The scene is built; timing of spoken lines is estimated until they finish. Check toonstudio_status (voices) before exporting.` : `
+Voice problem: ${v.msg}`;
 var summary = (b) => `Built "${b.name}": ${b.duration.toFixed(1)} s, ${b.objects.map((o) => o.id).join(", ")}.` + (b.warnings.length ? `
 WARNINGS (fix these):
-- ${b.warnings.join("\n- ")}` : "\nNo warnings.");
+- ${b.warnings.join("\n- ")}` : "\nNo warnings.") + voiceNote(b.voices);
 function makeServer() {
   const server = new McpServer({ name: "toonstudio", version: "1.0.0" }, {
     instructions: `ToonStudio is the user's 3D animation tool (realistic people with motion capture, wardrobe, voices, props, sound). You drive it live.
@@ -43582,9 +43686,10 @@ Workflow: 1) toonstudio_status (is the page connected?). 2) toonstudio_brief onc
       return fail(e);
     }
   });
-  tool("toonstudio_status", "Is the ToonStudio page connected, and what is loaded (kit, project name, duration)?", {}, async () => {
-    if (!app) return text(`NOT CONNECTED. Ask the user to open ToonStudio.html, load the asset kit, press the "Live link" button (top bar) and keep the tab open.${CLOUD ? " (Cloud relay: the page must use this server's address and the secret key.)" : " Relay is listening on 127.0.0.1:" + PORT + "."}`);
-    return text(await ask("state", {}, 15e3));
+  tool("toonstudio_status", "Is the ToonStudio page connected, and what is loaded (kit, project name, duration, scenes, voices, export job)?", {}, async () => {
+    if (!app) return text(`NOT CONNECTED. Ask the user to open ToonStudio.html, load the asset kit, press the "Live link" button (top bar) and keep the tab open.${CLOUD ? " (Cloud relay: the page must use this server's address and the secret key.)" : " Relay is listening on 127.0.0.1:" + PORT + "."}` + (seenAt ? ` The page was last seen ${Math.round((Date.now() - seenAt) / 1e3)} s ago.` : "") + (CLOUD ? ` Server up ${Math.round((Date.now() - STARTED) / 1e3)} s (a short uptime means the free host just woke up or restarted).` : "") + (lastJob ? ` Last export job: ${lastJob.state} ${lastJob.percent ?? ""}%.` : ""));
+    const st = await ask("state", {}, 15e3);
+    return text({ ...st, connectedSeconds: Math.round((Date.now() - connectedAt) / 1e3) });
   });
   tool("toonstudio_brief", "Get the full instructions: scene JSON format, every person/clip/prop/sound/fabric id, camera tips. Read this before writing a scene.", {}, async () => text((await ask("brief", {}, 2e4)).text));
   tool("toonstudio_catalog", "Search the asset kit. kind: people | clips | props | sfx | music. Optional text filter on id/appearance.", { kind: external_exports.enum(["people", "clips", "props", "sfx", "music"]), filter: external_exports.string().optional() }, async (a) => text(await ask("catalog", a, 2e4)));
@@ -43602,13 +43707,20 @@ Workflow: 1) toonstudio_status (is the page connected?). 2) toonstudio_brief onc
     scene_index: external_exports.number().optional(),
     remove_ids: external_exports.array(external_exports.string()).optional(),
     clear_timeline: external_exports.boolean().optional(),
-    reset: external_exports.boolean().optional()
+    reset: external_exports.boolean().optional(),
+    discard_hand_edits: external_exports.boolean().optional()
   }, async (a) => {
+    await adoptPageScript();
+    if (pageEdited && !a.discard_hand_edits) throw new Error("The user edited this film by hand in ToonStudio since it was built. Patching rebuilds from the script and would discard those edits, so nothing was changed. Ask the user; if they agree, call again with discard_hand_edits:true.");
+    pageEdited = false;
     patch(a);
     return text(summary(await build()));
   });
-  tool("toonstudio_scenes", 'Films: list or change the scenes of the film open in ToonStudio. action: list | select | add | duplicate | remove (index = scene number from 0). A film is built with toonstudio_set_scene using {"scenes":[...]}; patch_scene then takes scene_index.', { action: external_exports.enum(["list", "select", "add", "duplicate", "remove"]), index: external_exports.number().optional() }, async (a) => text(await ask("scenes", a, 6e4)));
-  tool("toonstudio_get_scene", "Return the current Scene Script as the relay holds it.", {}, async () => text(scene));
+  tool("toonstudio_scenes", 'Films: list or change the scenes of the film open in ToonStudio. action: list | select | add | duplicate | remove (index = scene number from 0). A film is built with toonstudio_set_scene using {"scenes":[...]}; patch_scene then takes scene_index.', { action: external_exports.enum(["list", "select", "add", "duplicate", "remove"]), index: external_exports.number().optional() }, async (a) => text(await ask("scenes", a, 9e4)));
+  tool("toonstudio_get_scene", "Return the current Scene Script (the film JSON) exactly as the open ToonStudio page holds it. Use it to see what is loaded before editing.", {}, async () => {
+    await adoptPageScript();
+    return text(pageEdited ? { edited_by_hand: true, note: "The user changed the film by hand since it was built; this script no longer matches what is on screen.", script: scene } : scene);
+  });
   tool("toonstudio_screenshot", "Render the scene at one or more times (seconds) and return the pictures. Use this to check framing, wardrobe, props and timing. Default width 960.", { times: external_exports.array(external_exports.number()).min(1).max(6), width: external_exports.number().optional() }, async ({ times, width }) => {
     const content = [];
     for (const t of times) {
@@ -43618,7 +43730,40 @@ Workflow: 1) toonstudio_status (is the page connected?). 2) toonstudio_brief onc
     return { content };
   });
   tool("toonstudio_control", "Playback in the page: action play | pause | seek (with t seconds).", { action: external_exports.enum(["play", "pause", "seek"]), t: external_exports.number().optional() }, async (a) => text(await ask("control", a, 15e3)));
-  tool("toonstudio_export", "Start an export in the page. kind: mp4 (best: rendered frame by frame, exact timing, with sound, works with the tab in the background), webm (real-time recording with sound; keep the tab visible; Chrome may ask the user to share tab audio if the scene uses browser voices), png (PNG sequence zip + audio wav), still (current frame). The file lands in the user's downloads. Returns when finished.", { kind: external_exports.enum(["mp4", "webm", "png", "still"]) }, async ({ kind }) => text(await ask("export", { kind }, 30 * 6e4)));
+  const fmtJob = (j) => !j || j.state === "none" ? "No export has been started." : j.state === "running" ? `Export ${j.kind} (job ${j.id}) RUNNING: ${j.percent}% - ${j.message} (${j.seconds}s so far).${j.tabHidden ? " The ToonStudio tab is hidden, which slows rendering: ask the user to keep it visible." : ""} Call toonstudio_export with action "status" to check again; it does not need to be repeated or restarted.` : j.state === "done" ? `Export ${j.kind} (job ${j.id}) DONE in ${j.seconds}s: ${j.message}. Tell the user to look in their computer's Downloads folder.` : j.state === "cancelled" ? `Export (job ${j.id}) was CANCELLED.` : `Export (job ${j.id}) FAILED: ${j.message}`;
+  async function pollJob(maxSeconds, first) {
+    let j = first, end = Date.now() + Math.min(50, Math.max(0, maxSeconds)) * 1e3;
+    while (j && j.state === "running" && Date.now() < end) {
+      await new Promise((r) => setTimeout(r, 1500));
+      if (lastJob && lastJob.id === j.id) j = lastJob;
+      if (!app) break;
+    }
+    if (j && j.state === "running" && app) {
+      try {
+        j = await ask("export_status", {}, 1e4);
+      } catch (e) {
+      }
+    }
+    return j;
+  }
+  tool("toonstudio_export", `Export the film in the ToonStudio page (a background job; it never blocks). action "start" (default; needs kind): mp4 (best: rendered frame by frame with sound, tab may stay in the background), webm (real-time recording, tab must stay visible), png (PNG sequence zip + wav), still (current frame); waits up to wait_seconds (default 40) and returns progress. action "status": progress of the current/last export. action "cancel": stop it. The finished file lands in the user's Downloads folder. Long films take minutes: poll with action "status" every ~30 s rather than starting again.`, {
+    kind: external_exports.enum(["mp4", "webm", "png", "still"]).optional(),
+    action: external_exports.enum(["start", "status", "cancel"]).optional(),
+    wait_seconds: external_exports.number().optional()
+  }, async ({ kind, action, wait_seconds }) => {
+    if (action === "status") {
+      const j = app ? await ask("export_status", {}, 15e3) : lastJob;
+      return text(fmtJob(await pollJob(wait_seconds || 0, j)) + (app ? "" : " (page is not connected; this is the last known state)"));
+    }
+    if (action === "cancel") {
+      const r = await ask("export_cancel", {}, 25e3);
+      return text(r.cancelled ? "Export cancelled." : "Nothing was running. " + fmtJob(r));
+    }
+    if (!kind) throw new Error("kind is required to start an export (mp4 is recommended)");
+    const first = await ask("export_start", { kind }, 3e4);
+    lastJob = first;
+    return text(fmtJob(await pollJob(wait_seconds ?? 40, first)));
+  });
   return server;
 }
 if (!CLOUD) {

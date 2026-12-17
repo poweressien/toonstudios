@@ -32,3 +32,13 @@ Optional: GitHub Pages also hosts `site/` (Settings > Pages > Source: GitHub Act
 - The scene is built in YOUR browser tab, so keep it open and visible. Video export is also made in that tab and lands in your downloads.
 - Custom connectors on claude.ai may not be available on every plan; if yours is not, use the paste workflow with `site/CLAUDE_BRIEF.md`.
 - Licences: see CREDITS.txt (Rocketbox MIT, Kenney CC0, music CC BY 4.0 needs credit).
+
+## Reliability notes (v5.1)
+
+- `toonstudio_export` now returns immediately: `action: start | status | cancel` (poll with `status`). Cancel works even mid voice-download.
+- Only one browser tab can hold the Live link; a second tab takes over and the old one stops reconnecting. Shift-click "Live link" to re-enter settings.
+- Voices default to the small q8/wasm Kokoro model (~90 MB). Opt in to GPU/fp32 with `localStorage.setItem('toon.kokoroGpu','1')`.
+- The film and script autosave and restore on reload; the page is the source of truth for `get_scene`/`patch_scene`.
+- Multi-scene films are no longer replaced by voice retiming.
+- Hand-edit safety: the film remembers the script it was built from. If you edit it by hand, Claude's `patch_scene` refuses (unless `discard_hand_edits:true`) and voice retiming leaves it alone. Saved film files keep the script.
+- While an export runs, load/screenshot/scenes/control commands are refused with a clear message; use `toonstudio_export` status/cancel.

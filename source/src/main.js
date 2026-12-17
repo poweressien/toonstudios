@@ -76,10 +76,31 @@ function undo() {
   if (S.selected && S.selected !== 'camera' && !findObject(S.project, S.selected)) S.selected = null;
   afterProjectChange(true);
 }
-let saveTimer;
+// The Scene Script the film was built from, plus a fingerprint so we can tell whether the user edited the film by hand since.
+function fingerprint() {
+  const str = JSON.stringify(S.film ? S.film.all() : [S.project], (k, v) => (k === 'warnings' ? undefined : v));
+  let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+function setSource(script) {
+  const sc = script ? (typeof script === 'string' ? JSON.parse(script) : script) : null;
+  S.lastScript = sc; S.sourceMark = sc ? fingerprint() : null;
+}
+const sourceEdited = () => !S.lastScript || S.sourceMark !== fingerprint();
+let saveTimer, saveFailed = false;
+function writeSave() {
+  clearTimeout(saveTimer); saveTimer = null;
+  try {
+    if (S.lastScript) { localStorage.setItem('toonstudio.script', JSON.stringify(S.lastScript)); localStorage.setItem('toonstudio.mark', String(S.sourceMark)); } else { localStorage.removeItem('toonstudio.script'); localStorage.removeItem('toonstudio.mark'); }
+    localStorage.setItem('toonstudio.project', JSON.stringify(S.project));
+    if (S.film && S.scenes.length > 1) localStorage.setItem('toonstudio.film', JSON.stringify({ scenes: S.film.all(), idx: S.sceneIdx })); else localStorage.removeItem('toonstudio.film');
+    saveFailed = false;
+  } catch (e) { if (!saveFailed) toast('Autosave failed (browser storage is full or blocked). Press Save to keep your work.', 8000); saveFailed = true; }
+}
+addEventListener('pagehide', () => { if (saveTimer) writeSave(); });
 function autosave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { try { localStorage.setItem('toonstudio.project', JSON.stringify(S.project)); if (S.film && S.scenes.length > 1) localStorage.setItem('toonstudio.film', JSON.stringify({ scenes: S.film.all(), idx: S.sceneIdx })); else localStorage.removeItem('toonstudio.film'); } catch (e) { /* ignore */ } }, 600);
+  saveTimer = setTimeout(writeSave, 600);
 }
 
 // ---------------------------------------------------------------- core refresh
@@ -497,9 +518,9 @@ $('#fpsSel').onchange = (e) => { S.project.fps = +e.target.value; tl.draw(); aut
 $('#durIn').onchange = (e) => { S.project.duration = Math.max(1, Math.min(120, +e.target.value || 8)); tl.draw(); autosave(); };
 $('#sizeSel').onchange = (e) => { const [w, h] = e.target.value.split('x').map(Number); S.project.width = w; S.project.height = h; applySize(); frame(); autosave(); };
 $('#twosChk').onchange = (e) => { S.project.twos = e.target.checked; autosave(); };
-$('#btnNew').onclick = () => { if (!confirm('Start a new empty project? Unsaved changes are lost.')) return; snap(true); S.project = newProject('kitchen'); S.selected = null; S.t = 0; S.film.reset(S.project); afterProjectChange(true); };
+$('#btnNew').onclick = () => { if (!confirm('Start a new empty project? Unsaved changes are lost.')) return; snap(true); S.project = newProject('kitchen'); S.selected = null; S.t = 0; S.film.reset(S.project); setSource(null); afterProjectChange(true); };
 $('#btnDemo').onclick = () => loadScript(DEMO);
-$('#btnSave').onclick = () => (S.scenes.length > 1 ? saveFilm(S.film.all(), S.sceneIdx) : saveProject(S.project));
+$('#btnSave').onclick = () => (S.scenes.length > 1 ? saveFilm(S.film.all(), S.sceneIdx, sourceEdited() ? null : S.lastScript) : saveProject(S.project));
 $('#btnOpen').onclick = () => $('#fileOpen').click();
 $('#fileOpen').onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
@@ -507,10 +528,10 @@ $('#fileOpen').onchange = async (e) => {
     const p = JSON.parse(await f.text());
     if (p.format === 'toonfilm' && Array.isArray(p.scenes) && p.scenes.length) {
       S.scenes = p.scenes; S.sceneIdx = Math.min(p.idx || 0, p.scenes.length - 1); S.project = S.scenes[S.sceneIdx]; S.selected = null; S.t = 0; S.history.length = 0;
-      afterProjectChange(true); toast('Opened film ' + f.name + ' (' + p.scenes.length + ' scenes)'); prepareVoices(false); e.target.value = ''; return;
+      setSource(p.source); afterProjectChange(true); toast('Opened film ' + f.name + ' (' + p.scenes.length + ' scenes)'); prepareVoices(false); e.target.value = ''; return;
     }
     if (!p.objects || !p.tracks) throw new Error('Not a ToonStudio project');
-    snap(true); S.project = p; S.film.reset(p); S.selected = null; S.t = 0; afterProjectChange(true); toast('Opened ' + f.name); prepareVoices(false);
+    snap(true); S.project = p; S.film.reset(p); setSource(null); S.selected = null; S.t = 0; afterProjectChange(true); toast('Opened ' + f.name); prepareVoices(false);
   } catch (err) { toast('Could not open: ' + err.message, 4000); }
   e.target.value = '';
 };
@@ -518,11 +539,10 @@ $('#fileOpen').onchange = async (e) => {
 function loadScript(script) {
   try {
     snap(true);
-    S.lastScript = script;
     const { projects, warnings } = runAny(script);
     S.scenes = projects; S.sceneIdx = 0; S.project = projects[0]; S.selected = null; S.t = 0;
-    afterProjectChange(true);
-    prepareVoices(true);
+    setSource(script); afterProjectChange(true);
+    prepareFilmVoices();
     const all = [...warnings, ...(stage.warnings || [])];
     toast(all.length ? `Loaded with ${all.length} warning(s): ${all[0]}` : `Loaded "${S.project.name}"${S.scenes.length > 1 ? ' (' + S.scenes.length + ' scenes)' : ''}`, all.length ? 6000 : 2200);
     return true;
@@ -550,7 +570,6 @@ $('#btnScript').onclick = () => {
   $('#scBuild').onclick = () => {
     let sc;
     try { sc = JSON.parse($('#scriptTa').value); } catch (e) { return toast('That is not valid JSON: ' + e.message, 5000); }
-    S.lastScript = sc;
     if (loadScript(sc)) closeModal();
   };
 };
@@ -564,17 +583,23 @@ $('#btnExport').onclick = () => {
   <div class="opt" data-x="still"><div><b>Current frame (PNG)</b><span>One still image at the playhead.</span></div></div>
   <div class="mrow"><button id="exCancel">Close</button></div>`);
   $('#exCancel').onclick = closeModal;
-  $('#modalBox').onclick = (e) => { const o = e.target.closest('.opt'); if (o) doExport(o.dataset.x); };
+  $('#modalBox').onclick = (e) => { const o = e.target.closest('.opt'); if (o) doExport(o.dataset.x).catch(() => {}); };
 };
 
-async function doExport(kind) {
-  if (kind === 'still') { await exportStill(stage, S.project, S.t); frame(); closeModal(); return; }
-  if (kind === 'webm' && !bestWebmType()) return toast('WebM recording is not supported here. Use PNG sequence.', 4000);
-  if (kind === 'mp4' && !mp4Supported()) return toast('MP4 export needs a recent Chrome or Edge. Use WebM or PNG.', 4500);
-  const ac = new AbortController();
-  S.exporting = true; S.playing = false;
+// hooks (all optional): { progress(frac, msg), ac: AbortController }. Used by the Export dialog and by Claude's export jobs.
+async function doExport(kind, hooks = {}) {
+  if (S.exporting) throw new Error('An export is already running. Cancel it first.');
+  if (kind === 'still') { await exportStill(stage, S.project, S.t); frame(); closeModal(); return { file: 'still' }; }
+  if (kind === 'webm' && !bestWebmType()) { toast('WebM recording is not supported here. Use PNG sequence.', 4000); throw new Error('WebM recording is not supported in this browser'); }
+  if (kind === 'mp4' && !mp4Supported()) { toast('MP4 export needs a recent Chrome or Edge. Use WebM or PNG.', 4500); throw new Error('MP4 export needs a recent Chrome or Edge (WebCodecs)'); }
+  const ac = hooks.ac || new AbortController();
+  // whatever is awaited inside an export can be abandoned the moment Cancel is pressed (even a stuck download)
+  const gone = new Promise((_, rej) => { const f = () => rej(new Error('cancelled')); if (ac.signal.aborted) f(); else ac.signal.addEventListener('abort', f, { once: true }); });
+  gone.catch(() => {});
+  const guard = (pr) => Promise.race([pr, gone]);
+  S.exporting = true; S.playing = false; S.exportAC = ac;
   // Browser voices cannot be rendered to a file, so for WebM we record the tab's own sound while the video records.
-  let tabStream = null, browserVoiceNote = '';
+  let tabStream = null, browserVoiceNote = '', failure = null, mp4r = null;
   if (kind === 'webm' && hasBrowserVoices(S.project) && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
     try {
       toast('Next: choose THIS tab and tick "Share tab audio" so the browser voices are recorded', 5000);
@@ -584,15 +609,15 @@ async function doExport(kind) {
     } catch (e) { tabStream = null; browserVoiceNote = ' Browser voices were NOT recorded (tab audio capture was declined).'; }
   }
   modal(`<h2>${kind === 'webm' ? 'Recording video' : kind === 'mp4' ? 'Rendering MP4' : 'Rendering frames'}</h2><p id="exMsg">Starting…</p><div class="bar"><i id="exBar"></i></div><div class="mrow"><button id="exStop">Cancel</button></div>`);
-  $('#exStop').onclick = () => ac.abort();
+  $('#exStop').onclick = () => { $('#exStop').textContent = 'Cancelling…'; ac.abort(); };
+  const prog = (f, m) => { const b = $('#exBar'), t = $('#exMsg'); if (b) b.style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; if (t) t.textContent = m; if (hooks.progress) hooks.progress(f, m); };
   applySize(true);
   try {
-    await prepareAll(S.project, (m) => { $('#exMsg').textContent = m; });
-    await stage.ensurePhysics(S.project);
-    const prog = (f, m) => { $('#exBar').style.width = (f * 100).toFixed(1) + '%'; $('#exMsg').textContent = m; };
-    let mp4r = null;
+    if (kind === 'mp4') await guard(prepareFilmVoices((m) => prog(0, m), ac.signal));      // every scene, then re-time to the real speech lengths
+    else await guard(prepareAll(S.project, (m) => prog(0, m), ac.signal));
+    await guard(stage.ensurePhysics(S.project));
     if (kind === 'mp4') {
-      mp4r = await S.film.exportMp4(prog, ac.signal);
+      mp4r = await guard(S.film.exportMp4(prog, ac.signal));
     } else if (kind === 'webm') {
       const au = tabStream ? { tabStream, live: () => startAudio(S.project, 0) } : { buffer: await mixToBuffer(S.project) };
       try { await exportWebM(stage, S.project, prog, ac.signal, au); } finally { if (tabStream) stopAudio(); }
@@ -601,9 +626,11 @@ async function doExport(kind) {
     if (wav) { saveBlob(wav, `${S.project.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'cartoon'}_audio.wav`); toast('Export finished – video and audio (.wav) downloaded. Join them in CapCut/DaVinci, or: ffmpeg -i video.webm -i audio.wav -c:v copy -c:a aac out.mp4', 9000); }
     else if (kind === 'mp4') toast('MP4 saved to your downloads' + (mp4r && mp4r.silent ? ' (this browser could not encode audio, so it is silent)' : ' with its sound inside.') + (hasBrowserVoices(S.project) ? ' Browser voices are not in MP4 files: use Kokoro or voice files.' : ''), 7000);
     else toast(kind === 'webm' ? 'Export finished – the .webm has its sound inside.' + browserVoiceNote : 'Export finished – check your downloads', browserVoiceNote ? 9000 : 4000);
-  } catch (e) { toast(e.message === 'cancelled' ? 'Export cancelled' : 'Export failed: ' + e.message, 4500); }
-  S.exporting = false;
+  } catch (e) { failure = e; toast(e.message === 'cancelled' ? 'Export cancelled' : 'Export failed: ' + e.message, 4500); }
+  S.exporting = false; S.exportAC = null;
   applySize(false); frame(); closeModal();
+  if (failure) throw failure;
+  return { file: kind, silent: !!(mp4r && mp4r.silent), voices: S.voice };
 }
 
 // ---------------------------------------------------------------- playback + keys
@@ -651,16 +678,48 @@ const tl = new Timeline($('#tl'), {
 new ResizeObserver(() => tl.resize()).observe($('#tl'));
 
 // ---------------------------------------------------------------- realistic mode: asset kit, voices, sound
+// Re-time the whole script once real speech lengths are known. Keeps every scene of a film and the scene being viewed.
+// (The old code re-ran a film script as if it were ONE scene, which replaced the film with an empty kitchen.)
+function retimeFromScript() {
+  if (!S.lastScript || S.exporting) return false;
+  if (sourceEdited()) return false;                                            // the film was edited by hand since: leave it alone
+  const keep = S.sceneIdx || 0;
+  const { projects } = runAny(S.lastScript);
+  S.scenes = projects; S.sceneIdx = Math.min(keep, projects.length - 1); S.project = projects[S.sceneIdx];
+  S.sourceMark = fingerprint();
+  afterProjectChange(true);
+  return true;
+}
+const hasSpeech = (p) => Object.values(p.speech || {}).some((l) => l.some((e) => e.voice === 'kokoro' || e.file)) || (p.audio || []).length;
+S.voice = { state: 'idle', msg: '' };
+let voiceRun = 0;
+// Prepare the voices and sounds of EVERY scene (not only the one on screen), then re-time the script. Never throws.
+function prepareFilmVoices(onMsg, signal) {
+  const me = ++voiceRun, mine = (v) => { if (me === voiceRun) S.voice = v; };       // only the newest run reports status
+  return (async () => {
+    if (S.film) S.film.commit();
+    const scenes = S.scenes.slice();
+    if (!scenes.some(hasSpeech)) { mine({ state: 'ready', msg: 'no voices needed' }); return []; }
+    mine({ state: 'preparing', msg: 'starting' });
+    const say = (m) => { if (me === voiceRun) S.voice.msg = m; onMsg ? onMsg(m) : toast(m, 20000); };
+    const before = cache.size; const errs = [];
+    try {
+      for (const p of scenes) { errs.push(...await prepareAll(p, say, signal)); await prepareSceneAudio(p); }
+      if (cache.size !== before) retimeFromScript();
+      mine(errs.length ? { state: 'failed', msg: errs[0] } : { state: 'ready', msg: 'voices ready' });
+      if (!onMsg) toast(errs.length ? 'Voice problem: ' + errs[0] : 'Voices ready', errs.length ? 7000 : 1500);
+    } catch (e) { mine({ state: e.message === 'cancelled' ? 'idle' : 'failed', msg: e.message }); if (!onMsg && e.message !== 'cancelled') toast('Voice problem: ' + e.message, 7000); }
+    return errs;
+  })();
+}
 async function prepareVoices(rerun) {
-  const has = Object.values(S.project.speech || {}).some((l) => l.some((e) => e.voice === 'kokoro' || e.file)) || (S.project.audio || []).length;
+  const has = hasSpeech(S.project);
   if (!has) return;
   const before = cache.size;
   try {
     const errs = await prepareAll(S.project, (m) => toast(m, 20000));
     await prepareSceneAudio(S.project);
-    if (rerun && cache.size !== before && S.lastScript && !S.exporting) {
-      const r = runScript(S.lastScript); S.project = r.project; afterProjectChange(true);   // durations now known: re-time the scene
-    }
+    if (rerun && cache.size !== before) retimeFromScript();
     if (errs.length) toast('Voice problem: ' + errs[0], 7000); else toast('Voices ready', 1500);
   } catch (e) { toast('Voice problem: ' + e.message, 7000); }
 }
@@ -802,23 +861,27 @@ let booted = false;
 try {
   const saved = localStorage.getItem('toonstudio.project');
   if (saved) { const p = JSON.parse(saved); if (p && p.objects && p.tracks) { S.project = p; booted = true; } }
+  const sc = localStorage.getItem('toonstudio.script'); if (sc) { S.lastScript = JSON.parse(sc); }
   const fl = localStorage.getItem('toonstudio.film');
   if (fl && booted) { const f = JSON.parse(fl); if (f && Array.isArray(f.scenes) && f.scenes.length > 1) { S.savedFilm = f; } }
 } catch (e) { /* ignore */ }
 
 // ---------------------------------------------------------------- live link (Claude <-> this page)
-async function liveLoad(script) {
+async function liveLoad(script, budgetMs = 45000) {
   snap(true);
   const { projects, warnings } = runAny(script);      // throws a readable error that goes back to Claude
-  S.lastScript = script; S.scenes = projects; S.sceneIdx = 0; S.project = projects[0]; S.selected = null; S.t = 0; S.playing = false; stopAudio();
-  afterProjectChange(true);
-  await prepareVoices(true);
-  return { warnings };
+  S.scenes = projects; S.sceneIdx = 0; S.project = projects[0]; S.selected = null; S.t = 0; S.playing = false; stopAudio();
+  setSource(script); afterProjectChange(true);
+  // Voices can take minutes the first time (model download). Wait only a little: the scene is already built and Claude can look at it.
+  const job = prepareFilmVoices();
+  await Promise.race([job, new Promise((r) => setTimeout(r, budgetMs))]);
+  return { warnings, voices: S.voice };
 }
 if (S.savedFilm) { S.scenes = S.savedFilm.scenes; S.sceneIdx = Math.min(S.savedFilm.idx || 0, S.scenes.length - 1); S.project = S.scenes[S.sceneIdx]; }
+if (S.lastScript) { const m = Number(localStorage.getItem('toonstudio.mark')); S.sourceMark = m || null; }   // unknown mark = treated as hand-edited, so a restored film is never overwritten
 stage.onPhysics = () => frame();
 S.film = initFilm({ S, stage, afterProjectChange, prepareVoices, prepareAll, mixToBuffer, stopAudio });
-initLive({ S, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast });
+initLive({ S, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast });
 if (!booted) { const r = runScript(DEMO); S.project = r.project; }
 defaultHint();
 afterProjectChange(true);

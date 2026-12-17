@@ -154,9 +154,9 @@ export async function exportMP4(stage, project, onProgress, signal, au = {}, fil
   return { audio: audio ? audio.mux : null, silent: !audio && !!buf };
 }
 
-export function saveFilm(scenes, idx) {
+export function saveFilm(scenes, idx, source) {
   const clean = scenes.map((p) => { const c = { ...p }; delete c.warnings; return c; });
-  save(new Blob([JSON.stringify({ format: 'toonfilm', idx, scenes: clean }, null, 1)], { type: 'application/json' }), `${safeName(scenes[0].name)}_film.toon.json`);
+  save(new Blob([JSON.stringify({ format: 'toonfilm', idx, scenes: clean, ...(source ? { source } : {}) }, null, 1)], { type: 'application/json' }), `${safeName(scenes[0].name)}_film.toon.json`);
 }
 
 export function saveProject(project) {

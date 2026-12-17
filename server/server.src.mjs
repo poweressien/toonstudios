@@ -11,8 +11,10 @@ const log = (...a) => process.stderr.write('[toonstudio] ' + a.join(' ') + '\n')
 
 // ------------------------------------------------------------------ relay (browser side)
 let app = null;                       // the connected ToonStudio page
+let seenAt = 0, connectedAt = 0, lastSync = null, lastJob = null;     // when the page was last seen, what it said about itself, the newest export job
+const STARTED = Date.now();
 let seq = 0; const waiting = new Map();
-let scene = { name: 'Live scene', set: 'stage', fps: 24, width: 1280, height: 720, cast: [], props: [], audio: [], timeline: [], camera: [] };
+let scene = { name: 'Live scene', set: 'stage', fps: 24, width: 1280, height: 720, cast: [], props: [], audio: [], timeline: [], camera: [] };   // (see blankScene)
 let lastBuild = null;
 
 const SECRET = process.env.TOONSTUDIO_SECRET || '';
@@ -26,9 +28,16 @@ wss.on('connection', (ws, req) => {
   ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
   if (app && app.readyState === 1) app.close(4000, 'replaced by a newer page');
   app = ws; log('ToonStudio page connected');
+  connectedAt = seenAt = Date.now();
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw.toString()); } catch { return; }
-    if (m.id && waiting.has(m.id)) { const w = waiting.get(m.id); waiting.delete(m.id); clearTimeout(w.t); m.error ? w.rej(new Error(m.error)) : w.res(m.result); }
+    seenAt = Date.now();
+    if (m.id && waiting.has(m.id)) { const w = waiting.get(m.id); waiting.delete(m.id); clearTimeout(w.t); m.error ? w.rej(new Error(m.error)) : w.res(m.result); return; }
+    if (m.event === 'export') lastJob = m.job;                                   // progress of the export job, pushed by the page about once a second
+    else if (m.event === 'sync') {                                              // the page says what film it holds (also after this server restarted)
+      lastSync = m; if (m.export && m.export.state !== 'none') lastJob = m.export;
+      if (m.script && isBlank(scene)) { scene = m.script; log('restored the film from the page: ' + (m.name || '')); }
+    }
   });
   ws.on('close', () => { if (app === ws) { app = null; log('ToonStudio page disconnected'); } });
   ws.send(JSON.stringify({ hello: true, port: PORT }));
@@ -43,32 +52,41 @@ function ask(cmd, args = {}, ms = 60000) {
 
 // ------------------------------------------------------------------ scene document helpers
 const arr = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
+const blankScene = () => ({ name: 'Live scene', set: 'stage', fps: 24, width: 1280, height: 720, cast: [], props: [], audio: [], timeline: [], camera: [] });
+const isBlank = (s) => !s || (!(Array.isArray(s.scenes) && s.scenes.length) && !(s.cast && s.cast.length) && !(s.props && s.props.length) && !(s.timeline && s.timeline.length));
+// the page is the source of truth for what is loaded: before changing a film, take its current script (falls back to our copy)
+async function adoptPageScript() {
+  if (!app || app.readyState !== 1) return;
+  try { const g = await ask('get_script', {}, 15000); if (g && g.script) { scene = g.script; pageEdited = !!g.edited; } } catch (e) { /* older page or busy: use our copy */ }
+}
+let pageEdited = false;
 function patch(a) {
   const root = scene;
-  if (Array.isArray(root.scenes)) { const i = Math.max(0, Math.min(root.scenes.length - 1, a.scene_index || 0)); scene = root.scenes[i]; try { return patch2(a, root); } finally { scene = root; } }
-  return patch2(a, root);
+  const multi = Array.isArray(root.scenes) && root.scenes.length > 0;
+  const i = multi ? Math.max(0, Math.min(root.scenes.length - 1, a.scene_index || 0)) : 0;
+  patchOne(multi ? root.scenes[i] : root, a);
 }
-function patch2(a) {
-  const s = scene;
-  if (a.reset) scene = { name: 'Live scene', set: 'stage', fps: 24, width: 1280, height: 720, cast: [], props: [], audio: [], timeline: [], camera: [] };
-  Object.assign(scene, a.set || {});
-  if (a.clear_timeline) { scene.timeline = []; scene.camera = []; }
+function patchOne(sc, a) {                       // changes the scene object IN PLACE (a "reset" used to be silently dropped for films)
+  if (a.reset) { const keep = { name: sc.name, set: sc.set, fps: sc.fps, width: sc.width, height: sc.height }; for (const k of Object.keys(sc)) delete sc[k]; Object.assign(sc, blankScene(), keep); }
+  for (const k of ['cast', 'props', 'audio', 'timeline', 'camera']) if (!Array.isArray(sc[k])) sc[k] = [];
+  Object.assign(sc, a.set || {});
+  if (a.clear_timeline) { sc.timeline = []; sc.camera = []; }
   for (const id of arr(a.remove_ids)) {
-    scene.cast = scene.cast.filter((c) => c.id !== id); scene.props = scene.props.filter((c) => c.id !== id);
-    scene.timeline = scene.timeline.filter((c) => c.who !== id);
+    sc.cast = sc.cast.filter((c) => c.id !== id); sc.props = sc.props.filter((c) => c.id !== id);
+    sc.timeline = sc.timeline.filter((c) => c.who !== id);
   }
-  for (const c of arr(a.add_cast)) { scene.cast = scene.cast.filter((x) => x.id !== c.id); scene.cast.push(c); }
-  for (const c of arr(a.add_props)) { scene.props = scene.props.filter((x) => x.id !== c.id); scene.props.push(c); }
-  scene.audio.push(...arr(a.add_audio)); scene.timeline.push(...arr(a.add_timeline)); scene.camera.push(...arr(a.add_camera));
-  void s;
+  for (const c of arr(a.add_cast)) { sc.cast = sc.cast.filter((x) => x.id !== c.id); sc.cast.push(c); }
+  for (const c of arr(a.add_props)) { sc.props = sc.props.filter((x) => x.id !== c.id); sc.props.push(c); }
+  sc.audio.push(...arr(a.add_audio)); sc.timeline.push(...arr(a.add_timeline)); sc.camera.push(...arr(a.add_camera));
 }
 const text = (t) => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t, null, 1) }] });
 const fail = (e) => ({ isError: true, content: [{ type: 'text', text: e.message || String(e) }] });
 async function build() {
-  lastBuild = await ask('load', { script: scene }, 120000);
+  lastBuild = await ask('load', { script: scene }, 100000);
   return lastBuild;
 }
-const summary = (b) => `Built "${b.name}": ${b.duration.toFixed(1)} s, ${b.objects.map((o) => o.id).join(', ')}.` + (b.warnings.length ? `\nWARNINGS (fix these):\n- ${b.warnings.join('\n- ')}` : '\nNo warnings.');
+const voiceNote = (v) => (!v || v.state === 'ready' || v.state === 'idle' ? '' : v.state === 'preparing' ? `\nVoices are still being prepared in the browser (${v.engine || 'voice engine'}: ${v.msg || '...'}). The scene is built; timing of spoken lines is estimated until they finish. Check toonstudio_status (voices) before exporting.` : `\nVoice problem: ${v.msg}`);
+const summary = (b) => `Built "${b.name}": ${b.duration.toFixed(1)} s, ${b.objects.map((o) => o.id).join(', ')}.` + (b.warnings.length ? `\nWARNINGS (fix these):\n- ${b.warnings.join('\n- ')}` : '\nNo warnings.') + voiceNote(b.voices);
 
 // ------------------------------------------------------------------ MCP server (Claude side)
 function makeServer() {
@@ -79,9 +97,10 @@ Workflow: 1) toonstudio_status (is the page connected?). 2) toonstudio_brief onc
 const J = z.record(z.any());
 const tool = (name, desc, shape, fn) => server.tool(name, desc, shape, async (a) => { try { return await fn(a); } catch (e) { return fail(e); } });
 
-tool('toonstudio_status', 'Is the ToonStudio page connected, and what is loaded (kit, project name, duration)?', {}, async () => {
-  if (!app) return text(`NOT CONNECTED. Ask the user to open ToonStudio.html, load the asset kit, press the "Live link" button (top bar) and keep the tab open.${CLOUD ? ' (Cloud relay: the page must use this server\'s address and the secret key.)' : ' Relay is listening on 127.0.0.1:' + PORT + '.'}`);
-  return text(await ask('state', {}, 15000));
+tool('toonstudio_status', 'Is the ToonStudio page connected, and what is loaded (kit, project name, duration, scenes, voices, export job)?', {}, async () => {
+  if (!app) return text(`NOT CONNECTED. Ask the user to open ToonStudio.html, load the asset kit, press the "Live link" button (top bar) and keep the tab open.${CLOUD ? ' (Cloud relay: the page must use this server\'s address and the secret key.)' : ' Relay is listening on 127.0.0.1:' + PORT + '.'}` + (seenAt ? ` The page was last seen ${Math.round((Date.now() - seenAt) / 1000)} s ago.` : '') + (CLOUD ? ` Server up ${Math.round((Date.now() - STARTED) / 1000)} s (a short uptime means the free host just woke up or restarted).` : '') + (lastJob ? ` Last export job: ${lastJob.state} ${lastJob.percent ?? ''}%.` : ''));
+  const st = await ask('state', {}, 15000);
+  return text({ ...st, connectedSeconds: Math.round((Date.now() - connectedAt) / 1000) });
 });
 tool('toonstudio_brief', 'Get the full instructions: scene JSON format, every person/clip/prop/sound/fabric id, camera tips. Read this before writing a scene.', {}, async () => text((await ask('brief', {}, 20000)).text));
 tool('toonstudio_catalog', 'Search the asset kit. kind: people | clips | props | sfx | music. Optional text filter on id/appearance.', { kind: z.enum(['people', 'clips', 'props', 'sfx', 'music']), filter: z.string().optional() }, async (a) => text(await ask('catalog', a, 20000)));
@@ -90,17 +109,46 @@ tool('toonstudio_set_scene', 'Replace the whole scene with a Scene Script (JSON 
 });
 tool('toonstudio_patch_scene', 'Change the current scene without resending it, then rebuild. Add or replace cast/props (by id), append timeline commands, audio, camera moves; remove ids; change settings (name, set, fps, width, height). reset:true starts empty.', {
   set: J.optional(), add_cast: z.array(J).optional(), add_props: z.array(J).optional(), add_audio: z.array(J).optional(), add_timeline: z.array(J).optional(), add_camera: z.array(J).optional(), scene_index: z.number().optional(),
-  remove_ids: z.array(z.string()).optional(), clear_timeline: z.boolean().optional(), reset: z.boolean().optional(),
-}, async (a) => { patch(a); return text(summary(await build())); });
-tool('toonstudio_scenes', 'Films: list or change the scenes of the film open in ToonStudio. action: list | select | add | duplicate | remove (index = scene number from 0). A film is built with toonstudio_set_scene using {"scenes":[...]}; patch_scene then takes scene_index.', { action: z.enum(['list', 'select', 'add', 'duplicate', 'remove']), index: z.number().optional() }, async (a) => text(await ask('scenes', a, 60000)));
-tool('toonstudio_get_scene', 'Return the current Scene Script as the relay holds it.', {}, async () => text(scene));
+  remove_ids: z.array(z.string()).optional(), clear_timeline: z.boolean().optional(), reset: z.boolean().optional(), discard_hand_edits: z.boolean().optional(),
+}, async (a) => {
+  await adoptPageScript();
+  if (pageEdited && !a.discard_hand_edits) throw new Error('The user edited this film by hand in ToonStudio since it was built. Patching rebuilds from the script and would discard those edits, so nothing was changed. Ask the user; if they agree, call again with discard_hand_edits:true.');
+  pageEdited = false; patch(a); return text(summary(await build())); });
+tool('toonstudio_scenes', 'Films: list or change the scenes of the film open in ToonStudio. action: list | select | add | duplicate | remove (index = scene number from 0). A film is built with toonstudio_set_scene using {"scenes":[...]}; patch_scene then takes scene_index.', { action: z.enum(['list', 'select', 'add', 'duplicate', 'remove']), index: z.number().optional() }, async (a) => text(await ask('scenes', a, 90000)));
+tool('toonstudio_get_scene', 'Return the current Scene Script (the film JSON) exactly as the open ToonStudio page holds it. Use it to see what is loaded before editing.', {}, async () => {
+  await adoptPageScript();
+  return text(pageEdited ? { edited_by_hand: true, note: 'The user changed the film by hand since it was built; this script no longer matches what is on screen.', script: scene } : scene);
+});
 tool('toonstudio_screenshot', 'Render the scene at one or more times (seconds) and return the pictures. Use this to check framing, wardrobe, props and timing. Default width 960.', { times: z.array(z.number()).min(1).max(6), width: z.number().optional() }, async ({ times, width }) => {
   const content = [];
   for (const t of times) { const r = await ask('shot', { t, width: width || 960 }, 60000); content.push({ type: 'text', text: `t = ${t}s` }, { type: 'image', data: r.data, mimeType: r.mime }); }
   return { content };
 });
 tool('toonstudio_control', 'Playback in the page: action play | pause | seek (with t seconds).', { action: z.enum(['play', 'pause', 'seek']), t: z.number().optional() }, async (a) => text(await ask('control', a, 15000)));
-tool('toonstudio_export', 'Start an export in the page. kind: mp4 (best: rendered frame by frame, exact timing, with sound, works with the tab in the background), webm (real-time recording with sound; keep the tab visible; Chrome may ask the user to share tab audio if the scene uses browser voices), png (PNG sequence zip + audio wav), still (current frame). The file lands in the user\'s downloads. Returns when finished.', { kind: z.enum(['mp4', 'webm', 'png', 'still']) }, async ({ kind }) => text(await ask('export', { kind }, 30 * 60000)));
+const fmtJob = (j) => !j || j.state === 'none' ? 'No export has been started.' :
+  j.state === 'running' ? `Export ${j.kind} (job ${j.id}) RUNNING: ${j.percent}% - ${j.message} (${j.seconds}s so far).${j.tabHidden ? ' The ToonStudio tab is hidden, which slows rendering: ask the user to keep it visible.' : ''} Call toonstudio_export with action "status" to check again; it does not need to be repeated or restarted.` :
+  j.state === 'done' ? `Export ${j.kind} (job ${j.id}) DONE in ${j.seconds}s: ${j.message}. Tell the user to look in their computer's Downloads folder.` :
+  j.state === 'cancelled' ? `Export (job ${j.id}) was CANCELLED.` : `Export (job ${j.id}) FAILED: ${j.message}`;
+async function pollJob(maxSeconds, first) {
+  let j = first, end = Date.now() + Math.min(50, Math.max(0, maxSeconds)) * 1000;
+  while (j && j.state === 'running' && Date.now() < end) {
+    await new Promise((r) => setTimeout(r, 1500));
+    if (lastJob && lastJob.id === j.id) j = lastJob;          // pushed by the page
+    if (!app) break;
+  }
+  if (j && j.state === 'running' && app) { try { j = await ask('export_status', {}, 10000); } catch (e) { /* keep last known */ } }
+  return j;
+}
+tool('toonstudio_export', 'Export the film in the ToonStudio page (a background job; it never blocks). action "start" (default; needs kind): mp4 (best: rendered frame by frame with sound, tab may stay in the background), webm (real-time recording, tab must stay visible), png (PNG sequence zip + wav), still (current frame); waits up to wait_seconds (default 40) and returns progress. action "status": progress of the current/last export. action "cancel": stop it. The finished file lands in the user\'s Downloads folder. Long films take minutes: poll with action "status" every ~30 s rather than starting again.', {
+  kind: z.enum(['mp4', 'webm', 'png', 'still']).optional(), action: z.enum(['start', 'status', 'cancel']).optional(), wait_seconds: z.number().optional(),
+}, async ({ kind, action, wait_seconds }) => {
+  if (action === 'status') { const j = app ? await ask('export_status', {}, 15000) : lastJob; return text(fmtJob(await pollJob(wait_seconds || 0, j)) + (app ? '' : ' (page is not connected; this is the last known state)')); }
+  if (action === 'cancel') { const r = await ask('export_cancel', {}, 25000); return text(r.cancelled ? 'Export cancelled.' : 'Nothing was running. ' + fmtJob(r)); }
+  if (!kind) throw new Error('kind is required to start an export (mp4 is recommended)');
+  const first = await ask('export_start', { kind }, 30000);
+  lastJob = first;
+  return text(fmtJob(await pollJob(wait_seconds ?? 40, first)));
+});
 
 return server;
 }

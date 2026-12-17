@@ -138,7 +138,13 @@ export function buildGlbProp(o) {
   } else {
     const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x8890a8, transparent: true, opacity: 0.5 }));
     m.position.y = 0.5; root.add(m);
-    warnings.push(kit.ready() ? `unknown kit prop "${o.glb}"` : 'Asset kit not loaded (placeholder box)');
+    // A known prop whose file is still downloading is NOT an error (it appears as soon as it loads); only a truly unknown id is.
+    if (!kit.ready()) warnings.push('Asset kit not loaded (placeholder box)');
+    else if (!pinfo) {
+      const w = String(o.glb || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2);
+      const near = kit.catalog.props.map((q) => q.id).filter((id) => w.some((x) => id.includes(x))).slice(0, 4);
+      warnings.push(`unknown kit prop "${o.glb}"` + (near.length ? ` (did you mean: ${near.join(', ')}?)` : ' (search the catalog with kind=props)'));
+    }
   }
   return {
     root, radius: 1, height: 2, warnings,

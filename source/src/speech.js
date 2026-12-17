@@ -128,20 +128,40 @@ export const KOKORO_VOICES = [
   ['bf_emma', 'Emma (UK woman)'], ['bf_isabella', 'Isabella (UK woman)'], ['bf_alice', 'Alice (UK woman)'], ['bf_lily', 'Lily (UK woman)'],
   ['bm_george', 'George (UK man)'], ['bm_daniel', 'Daniel (UK man)'], ['bm_fable', 'Fable (UK man)'], ['bm_lewis', 'Lewis (UK man)'],
 ];
-let kokoro = null, kokoroLoading = null;
-export function kokoroStatus() { return kokoro ? 'ready' : kokoroLoading ? 'loading' : 'not loaded'; }
+let kokoro = null, kokoroLoading = null, kokoroPct = 0, kokoroErr = '';
+export function kokoroStatus() { return kokoro ? 'ready' : kokoroLoading ? `loading ${kokoroPct}%` : kokoroErr ? 'failed: ' + kokoroErr : 'not loaded'; }
+// The small 8-bit model (about 90 MB, wasm) works on every device and downloads fastest. GPU mode (about 320 MB) is opt-in:
+// localStorage.setItem('toon.kokoroGpu','1')
 export async function loadKokoro(onMsg) {
   if (kokoro) return kokoro;
   if (kokoroLoading) return kokoroLoading;
   kokoroLoading = (async () => {
+    kokoroPct = 0; kokoroErr = '';
     onMsg && onMsg('Downloading the neural voice engine (about 90 MB, once)…');
     const mod = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
-    const dev = navigator.gpu ? 'webgpu' : 'wasm';
-    kokoro = await mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: dev === 'webgpu' ? 'fp32' : 'q8', device: dev });
+    let gpu = false; try { gpu = !!navigator.gpu && localStorage.getItem('toon.kokoroGpu') === '1'; } catch (e) { /* storage blocked */ }
+    const files = {};
+    const progress_callback = (p) => {
+      if (!p || p.status !== 'progress' || !p.total) return;
+      files[p.file] = [p.loaded, p.total];
+      let l = 0, t = 0; for (const [a, b] of Object.values(files)) { l += a; t += b; }
+      kokoroPct = Math.min(99, Math.round((l / t) * 100));
+      onMsg && onMsg(`Downloading voice engine ${kokoroPct}% (${(l / 1048576).toFixed(0)} of ${(t / 1048576).toFixed(0)} MB)`);
+    };
+    try {
+      kokoro = await mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', gpu ? { dtype: 'fp32', device: 'webgpu', progress_callback } : { dtype: 'q8', device: 'wasm', progress_callback });
+    } catch (e) {
+      if (!gpu) throw e;
+      kokoro = await mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm', progress_callback });
+    }
+    kokoroPct = 100;
     return kokoro;
   })();
-  try { return await kokoroLoading; } finally { kokoroLoading = null; }
+  try { return await kokoroLoading; } catch (e) { kokoroErr = e.message || String(e); throw e; } finally { kokoroLoading = null; }
 }
+
+let genChain = Promise.resolve();
+const serial = (fn) => { const r = genChain.then(fn, fn); genChain = r.catch(() => {}); return r; };
 
 export async function prepareEntry(e, onMsg) {
   const k = skey(e);
@@ -149,18 +169,22 @@ export async function prepareEntry(e, onMsg) {
   if (e.file) return ensureFile(e);
   if (e.voice === 'kokoro') {
     const tts = await loadKokoro(onMsg);
-    onMsg && onMsg('Speaking: ' + e.text.slice(0, 40));
-    const a = await tts.generate(e.text, { voice: e.voiceName || 'af_heart', speed: e.speed || 1 });
-    const buf = audioCtx().createBuffer(1, a.audio.length, a.sampling_rate);
-    buf.copyToChannel(a.audio, 0);
-    cache.set(k, { buffer: buf, env: envelope(buf), dur: buf.duration });
+    await serial(async () => {                       // one line at a time: the voice engine cannot run two at once
+      if (cache.has(k)) return;
+      onMsg && onMsg('Speaking: ' + e.text.slice(0, 40));
+      const a = await tts.generate(e.text, { voice: e.voiceName || 'af_heart', speed: e.speed || 1 });
+      const buf = audioCtx().createBuffer(1, a.audio.length, a.sampling_rate);
+      buf.copyToChannel(a.audio, 0);
+      cache.set(k, { buffer: buf, env: envelope(buf), dur: buf.duration });
+    });
   }
 }
 
-export async function prepareAll(project, onMsg) {
+export async function prepareAll(project, onMsg, signal) {
   const errs = [];
   for (const id of Object.keys(project.speech || {})) {
     for (const e of project.speech[id]) {
+      if (signal && signal.aborted) throw new Error('cancelled');
       try { await prepareEntry(e, onMsg); } catch (err) { errs.push(`${e.text || e.file}: ${err.message}`); }
     }
   }
