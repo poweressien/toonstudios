@@ -877,10 +877,11 @@ async function liveLoad(script, budgetMs = 45000) {
   await Promise.race([job, new Promise((r) => setTimeout(r, budgetMs))]);
   return { warnings, voices: S.voice };
 }
-if (S.savedFilm) { S.scenes = S.savedFilm.scenes; S.sceneIdx = Math.min(S.savedFilm.idx || 0, S.scenes.length - 1); S.project = S.scenes[S.sceneIdx]; }
 if (S.lastScript) { const m = Number(localStorage.getItem('toonstudio.mark')); S.sourceMark = m || null; }   // unknown mark = treated as hand-edited, so a restored film is never overwritten
 stage.onPhysics = () => frame();
 S.film = initFilm({ S, stage, afterProjectChange, prepareVoices, prepareAll, mixToBuffer, stopAudio });
+// must come after initFilm, which resets S.scenes to the single current scene
+if (S.savedFilm) { S.scenes = S.savedFilm.scenes; S.sceneIdx = Math.min(S.savedFilm.idx || 0, S.scenes.length - 1); S.project = S.scenes[S.sceneIdx]; }
 initLive({ S, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast });
 if (!booted) { const r = runScript(DEMO); S.project = r.project; }
 defaultHint();
