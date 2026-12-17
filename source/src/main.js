@@ -17,6 +17,8 @@ import { MOOD_NAMES } from './actor.js';
 import { startAudio, stopAudio, prepareAll, prepareSceneAudio, mixToWav, mixToBuffer, hasBrowserVoices, importAudioFile, loadKitAudio, browserVoices, KOKORO_VOICES, cache, userAudio, entryDur, audioCtx, pathOf, kokoroStatus } from './speech.js';
 import { SKIN, HAIR, FABRIC_NAMES, ACCESSORIES, wardrobe } from './wardrobe.js';
 import { initLive } from './live.js';
+import { solidsAt } from './collide.js';
+import { importVideoFile, restoreVideos, syncPreview, videoList, missingVideo } from './video.js';
 import { initFilm } from './film.js';
 import { activeCaptions } from './overlay.js';
 import { realBrief } from './realbrief.js';
@@ -119,6 +121,7 @@ function afterProjectChange(rebuild = true) {
 
 function frame() {
   stage.selected = S.selected;
+  if (!S.exporting) syncPreview(S.project, S.t, S.playing);
   stage.render(S.project, S.t);
   { const cv = $('#capView'); if (cv) { const c = activeCaptions(S.project, S.t); cv.textContent = c.map((x) => x.text).join('  '); } }
   $('#timeRead').textContent = `${S.t.toFixed(2)}s  f${Math.round(S.t * S.project.fps)}`;
@@ -769,6 +772,13 @@ $('#audioFile').onchange = async (e) => {
   catch (err) { toast('Could not read that audio file: ' + err.message, 5000); }
 };
 
+$('#btnVideoFile').onclick = () => $('#videoFile').click();
+$('#videoFile').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  toast('Reading ' + f.name + '…', 20000);
+  try { const v = await importVideoFile(f); toast(`Imported ${f.name} (${v.dur.toFixed(1)}s${v.audio ? ', with sound' : ', no sound track'}). In a script: "backdrop":{"video":"${f.name}"} or a cut-in scene "clip":{"video":"${f.name}","from":0,"to":5}`, 9000); frame(); }
+  catch (err) { toast('Could not import that video: ' + err.message, 6000); }
+};
 function extendTo(end) { if (end > S.project.duration) { S.project.duration = Math.ceil(end * 2) / 2; $('#durIn').value = S.project.duration; } }
 
 function openSay(ob) {
@@ -877,12 +887,13 @@ async function liveLoad(script, budgetMs = 45000) {
   await Promise.race([job, new Promise((r) => setTimeout(r, budgetMs))]);
   return { warnings, voices: S.voice };
 }
+if (S.savedFilm) { S.scenes = S.savedFilm.scenes; S.sceneIdx = Math.min(S.savedFilm.idx || 0, S.scenes.length - 1); S.project = S.scenes[S.sceneIdx]; }
 if (S.lastScript) { const m = Number(localStorage.getItem('toonstudio.mark')); S.sourceMark = m || null; }   // unknown mark = treated as hand-edited, so a restored film is never overwritten
 stage.onPhysics = () => frame();
+try { window.__toon = { S, stage, solidsAt }; } catch (e) { /* debug hook only */ }
+restoreVideos().then(() => { if (S.project && S.project.backdrop) frame(); });
 S.film = initFilm({ S, stage, afterProjectChange, prepareVoices, prepareAll, mixToBuffer, stopAudio });
-// must come after initFilm, which resets S.scenes to the single current scene
-if (S.savedFilm) { S.scenes = S.savedFilm.scenes; S.sceneIdx = Math.min(S.savedFilm.idx || 0, S.scenes.length - 1); S.project = S.scenes[S.sceneIdx]; }
-initLive({ S, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast });
+initLive({ S, videoList, missingVideo, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast });
 if (!booted) { const r = runScript(DEMO); S.project = r.project; }
 defaultHint();
 afterProjectChange(true);

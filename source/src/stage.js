@@ -7,6 +7,8 @@ import { buildActor, buildGlbProp } from './actor.js';
 import { evalPose, CAM_CH } from './anim.js';
 import { disposeTree } from './toon.js';
 import { createFx } from './fx.js';
+import { activeBackdrop, fitTexture } from './video.js';
+import { separate } from './collide.js';
 import { physicsReady, collectBodies, simulate, applySim } from './physics.js';
 
 export class Stage {
@@ -89,7 +91,7 @@ export class Stage {
       const s = buildSet(project.set);
       this.setGroup = s.group;
       this.scene.add(s.group);
-      this.scene.background = new THREE.Color(s.bg);
+      this.scene.background = this.bgColor = new THREE.Color(s.bg);
       this.setName = project.set;
     }
     this.warnings = [];
@@ -129,10 +131,13 @@ export class Stage {
       if (key && key !== this.simKey) { this._simBusy = true; this.ensurePhysics(project).catch((e) => { this.warnings = [...(this.warnings || []), 'physics: ' + e.message]; this.simKey = key; }).finally(() => { this._simBusy = false; if (this.onPhysics) this.onPhysics(); }); }
       else if (!key) this.sim = null;
     }
+    const poses = new Map();
+    for (const o of project.objects) if (this.rigs.get(o.id)) poses.set(o.id, evalPose(project, o.id, o.kind, time));
+    try { separate(project, poses, time); } catch (e) { /* collisions are a bonus: never break rendering */ }
     for (const o of project.objects) {
       const rig = this.rigs.get(o.id);
       if (!rig) continue;
-      const pose = evalPose(project, o.id, o.kind, time);
+      const pose = poses.get(o.id);
       rig.apply(pose, time, project);
       if (this.sim && o.phys && o.kind === 'prop' && applySim(this.sim, o.id, time, rig.root)) { pose.px = rig.root.position.x; pose.pz = rig.root.position.z; pose.py = Math.max(0, rig.root.position.y - 0.5); }
       if (rig.shadow) {
@@ -144,6 +149,10 @@ export class Stage {
         rig.shadow.visible = pose.py > -0.9 && (o.kind === 'critter' || pose.s > 0.02);
       }
     }
+    // imported video behind (or instead of) the 3D set
+    const bd = activeBackdrop(project, time);
+    if (bd) { fitTexture(bd.v, this.aspect); this.scene.background = bd.v.tex; if (this.setGroup) this.setGroup.visible = !!project.backdrop.keepSet; }
+    else { if (this.bgColor) this.scene.background = this.bgColor; if (this.setGroup) this.setGroup.visible = true; }
     const cp = evalPose(project, 'camera', 'camera', time);
     const cam = this.camera;
     cam.fov = cp.fov;

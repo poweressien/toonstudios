@@ -56,27 +56,90 @@ function turnKeys(p, id, t, dur, dx, dz) {
   return dur;
 }
 
+// ---- collision-aware path planning: walk AROUND people and solid props instead of through them.
+import { BODY_R, solidsAt } from './collide.js';
+function obstaclesFor(p, id, t) {
+  const out = [];
+  for (const q of p.objects) {
+    if (q.id === id || !q.avatar || q.phantom) continue;                 // other people, where they stand at time t
+    const pose = evalPose(p, q.id, 'critter', t); out.push({ id: q.id, x: pose.px, z: pose.pz, r: BODY_R, hard: true });
+  }
+  for (const s of solidsAt(p, 0)) out.push(s);                            // props: marked ones and the ones that are solid by nature
+  return out;
+}
+function segDist(ax, az, bx, bz, cx, cz) {                 // distance from point c to segment ab, plus the closest parameter
+  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9;
+  const u = Math.max(0, Math.min(1, ((cx - ax) * dx + (cz - az) * dz) / l2));
+  return { d: Math.hypot(ax + dx * u - cx, az + dz * u - cz), u };
+}
+// returns waypoints [[x,z],...] from a to b (exclusive of a, inclusive of b), stopping short of a target that is itself an obstacle
+export function planPath(a, b, obs, depth = 0) {
+  const pad = BODY_R + 0.15;
+  let to = b;
+  for (const o of obs) if (o.hard !== false && Math.hypot(to[0] - o.x, to[1] - o.z) < o.r + pad * 0.6) {   // the destination is inside someone/something: stop at its edge
+    const dx = a[0] - o.x, dz = a[1] - o.z, l = Math.hypot(dx, dz) || 1, R = o.r + pad;
+    to = [o.x + (dx / l) * R, o.z + (dz / l) * R];
+  }
+  obs = obs.filter((o) => !(o.hard === false && Math.hypot(to[0] - o.x, to[1] - o.z) < o.r + pad));   // walking up to a table/chair/sofa: it is the goal, not an obstacle
+  if (depth > 5) return [to];
+  let worst = null;
+  for (const o of obs) {
+    const R = o.r + pad, sd = segDist(a[0], a[1], to[0], to[1], o.x, o.z);
+    if (sd.d < R && sd.u > 0 && sd.u < 1 && Math.hypot(a[0] - o.x, a[1] - o.z) > R * 0.7) if (!worst || sd.u < worst.u) worst = { o, R, u: sd.u };
+  }
+  if (!worst) return [to];
+  const { o } = worst, dx = to[0] - a[0], dz = to[1] - a[1], l = Math.hypot(dx, dz) || 1;
+  const nx = -dz / l, nz = dx / l, ux = dx / l, uz = dz / l;                 // left normal, and the walking direction
+  const group = o.id ? obs.filter((q) => q.id === o.id) : [o];                // every circle of the same wall/house/car
+  let lo = 1e9, hi = -1e9, along = 0;
+  for (const g of group) {
+    const s = (g.x - a[0]) * nx + (g.z - a[1]) * nz, R = g.r + pad;
+    lo = Math.min(lo, s - R); hi = Math.max(hi, s + R); along += (g.x - a[0]) * ux + (g.z - a[1]) * uz;
+  }
+  along /= group.length;
+  const side = hi + lo > 0 ? -1 : 1;                                          // go round the shorter way (the side the thing is NOT mostly on)
+  const off = side > 0 ? hi + 0.12 : lo - 0.12;
+  const wp = [a[0] + ux * along + nx * off, a[1] + uz * along + nz * off];
+  const rest = obs.filter((q) => q.id !== o.id || !o.id && q !== o);
+  return [...planPath(a, wp, rest, depth + 1), ...planPath(wp, to, rest, depth + 1)];
+}
+
 function locomotion(p, id, t0, o, def) {
   const pose = evalPose(p, id, 'critter', t0);
-  const [tx, tz] = o.to || [pose.px, pose.pz];
-  const dx = tx - pose.px, dz = tz - pose.pz, dist = Math.hypot(dx, dz);
-  if (dist < 0.05) return t0 + 0.1;
+  const [tx0, tz0] = o.to || [pose.px, pose.pz];
+  const obs = o.avoid === false ? [] : obstaclesFor(p, id, t0);
+  const wps = planPath([pose.px, pose.pz], [tx0, tz0], obs);
+  const [tx, tz] = wps[wps.length - 1];
+  const dx = wps[0][0] - pose.px, dz = wps[0][1] - pose.pz;
+  let total = 0, px = pose.px, pz = pose.pz; for (const w of wps) { total += Math.hypot(w[0] - px, w[1] - pz); px = w[0]; pz = w[1]; }
+  if (total < 0.05) return t0 + 0.1;
   const clip = o.clip || def.clip;
   const ci = clipInfo(clip, setOf(p, id));
   const nat = ((ci && ci.speed_mps) || NAT[clip] || 1.3) * ACTOR_SCALE;   // measured from the clip's foot travel (catalog), else table
   const speed = o.speed || nat;
   const turn = turnKeys(p, id, t0, null, dx, dz);
-  const ts = t0 + turn, te = ts + dist / speed;   // start moving only after the body has turned to face the way it walks (no sideways sliding)
-  removeKeysInRange(getKeys(p, id, 'px', true), ts, te); removeKeysInRange(getKeys(p, id, 'pz', true), ts, te);
+  const ts = t0 + turn, te = ts + total / speed;   // start moving only after the body has turned to face the way it walks (no sideways sliding)
+  removeKeysInRange(getKeys(p, id, 'px', true), ts, te + 1e-3); removeKeysInRange(getKeys(p, id, 'pz', true), ts, te + 1e-3);
   setKey(p, id, 'px', ts, pose.px, 'linear'); setKey(p, id, 'pz', ts, pose.pz, 'linear');
-  setKey(p, id, 'px', te, tx, 'linear'); setKey(p, id, 'pz', te, tz, 'linear');
+  let t = ts, cx = pose.px, cz = pose.pz, heading = Math.atan2(dx, dz) / D, hd = heading;
+  wps.forEach((w, i) => {
+    t += Math.hypot(w[0] - cx, w[1] - cz) / speed;
+    setKey(p, id, 'px', t, w[0], 'linear'); setKey(p, id, 'pz', t, w[1], 'linear');
+    const nxt = wps[i + 1];
+    if (nxt) {   // ease the body round the corner while walking (no stopping, no sliding)
+      const nh = Math.atan2(nxt[0] - w[0], nxt[1] - w[1]) / D, dd = ((((nh - hd) % 360) + 540) % 360) - 180, ct = Math.min(0.45, (t - ts) * 0.5 + 0.05);
+      setKey(p, id, 'ry', t - ct / 2, hd, 'ease'); hd += dd; setKey(p, id, 'ry', t + ct / 2, hd, 'ease');
+    }
+    cx = w[0]; cz = w[1];
+  });
   dropClipsBetween(p, id, t0, te);
   putClip(p, id, { t: ts, clip, loop: true, speed: Math.max(0.4, Math.min(2, speed / nat)), fade: 0.2 });
   backToIdle(p, id, te, 0.3);
   if (p.footsteps) {   // automatic footsteps: surface sound under the whole walk (trimmed to the walk length)
     const run = /^run/.test(clip), sid = run ? 'footsteps-run' : 'footsteps-' + p.footsteps, seg = run ? 2.5 : 3.3, vol = Math.min(1, (o.stepVol ?? 0.55) * (run ? 1.1 : 1));
-    for (let t = ts; t < te - 0.05; t += seg) (p.audio = p.audio || []).push({ t: +t.toFixed(3), id: sid, vol, dur: +Math.min(seg, te - t).toFixed(3) });
+    for (let tt = ts; tt < te - 0.05; tt += seg) (p.audio = p.audio || []).push({ t: +tt.toFixed(3), id: sid, vol, dur: +Math.min(seg, te - tt).toFixed(3) });
   }
+  void tx; void tz;
   return te + 0.1;
 }
 

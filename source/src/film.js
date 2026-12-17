@@ -1,3 +1,4 @@
+import { seekExact } from './video.js';
 // Film = several scenes (each one a normal ToonStudio project) played back to back and exported as ONE video.
 // S.project is always the scene being edited; S.scenes[S.sceneIdx] points at it.
 import { exportMP4, frameTime } from './exporter.js';
@@ -66,7 +67,7 @@ export function initFilm(api) {
         let s = starts.length - 1; while (starts[s] > i) s--;
         const p = scenes[s], f = i - starts[s];
         if (s !== cur) { cur = s; stage.rebuild(p); stage.setSize(W, H); await Promise.allSettled([...kit.gltf.values()]); await sleep(120); await stage.ensurePhysics(p); }
-        const t = frameTime(p, f); stage.render(p, t, { gizmos: false });
+        const t = frameTime(p, f); await seekExact(p, t); stage.render(p, t, { gizmos: false });
         const fade = p.fade; let a = 0;
         if (fade) { const tin = fade[0] || 0, tout = fade[1] || 0, d = frames[s] / fps, tt = f / fps; if (tin && tt < tin) a = 1 - tt / tin; if (tout && tt > d - tout) a = Math.max(a, (tt - (d - tout)) / tout); }
         if (a > 0.003 || activeCaptions(p, t).length) { cx.drawImage(stage.canvas, 0, 0, W, H); drawCaptions(cx, W, H, p, t); if (a > 0.003) { cx.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; cx.fillRect(0, 0, W, H); } return comp; }

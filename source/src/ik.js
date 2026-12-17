@@ -7,13 +7,15 @@ import { findObject } from './model.js';
 const ACTOR_H = 1.75;                       // keep in step with actor.js ACTOR_SCALE
 const bonesOf = (model) => {
   if (model.__ik) return model.__ik;
-  const all = {}; model.traverse((n) => { if (n.isBone) all[n.name.replace(/^(AK|AA_VI)_\d+_/, '').toLowerCase()] = n; });
-  const f = (...parts) => { for (const k of Object.keys(all)) if (parts.every((p) => k.includes(p))) return all[k]; return null; };
+  // names look like "Bip01 R UpperArm" or "bip01_r_upperarm": normalise to lower_snake, then match whole words
+  const all = {}; model.traverse((n) => { if (n.isBone) all[n.name.replace(/^(AK|AA_VI)_\d+_/, '').toLowerCase().replace(/[\s.]+/g, '_')] = n; });
+  const keys = Object.keys(all);
+  const f = (...alts) => { for (const re of alts) { const k = keys.find((x) => re.test(x)); if (k) return all[k]; } return null; };
+  const arm = (s) => ({ u: f(new RegExp(`(^|_)${s}_upperarm$`)), f: f(new RegExp(`(^|_)${s}_forearm$`)), h: f(new RegExp(`(^|_)${s}_hand$`)) });
   const b = {
-    head: f('head'), neck: f('neck'),
-    r: { u: f('r upperarm') || f('r', 'upperarm'), f: f('r forearm') || f('r', 'forearm'), h: f('r hand') || f('r', 'hand') },
-    l: { u: f('l upperarm') || f('l', 'upperarm'), f: f('l forearm') || f('l', 'forearm'), h: f('l hand') || f('l', 'hand') },
-    footL: f('l foot'), toeL: f('l toe0') || f('l toe'), footR: f('r foot'), toeR: f('r toe0') || f('r toe'),
+    head: f(/(^|_)head$/), neck: f(/(^|_)neck$/), sp1: f(/(^|_)spine1$/), sp2: f(/(^|_)spine2$/),
+    r: arm('r'), l: arm('l'),
+    footL: f(/(^|_)l_foot$/), toeL: f(/(^|_)l_toe0?$/), footR: f(/(^|_)r_foot$/), toeR: f(/(^|_)r_toe0?$/),
   };
   model.__ik = b; return b;
 };
@@ -85,11 +87,18 @@ export function applyReach(model, root, project, id, time) {
     const ch = bones[side]; if (!ch.u || !ch.f || !ch.h) continue;
     const p = targetPos(project, target, time, 'hand'); if (!p) continue;
     root.updateMatrixWorld(true);
+    // turn the upper body toward the target first (people do not reach with the arm alone)
+    if (bones.sp1 && bones.sp2) {
+      ch.u.getWorldPosition(_a); const fw0 = facing(bones, root);
+      let yaw = Math.atan2(p.x - _a.x, p.z - _a.z) - Math.atan2(fw0.x, fw0.z); yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+      const tw = Math.max(-0.9, Math.min(0.9, yaw)) * w * 0.8, dq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), tw * 0.5);
+      if (Math.abs(tw) > 0.01) { rotateWorld(bones.sp1, dq); rotateWorld(bones.sp2, dq); }
+    }
     const A = ch.u.getWorldPosition(new THREE.Vector3()), B = ch.f.getWorldPosition(new THREE.Vector3()), C = ch.h.getWorldPosition(new THREE.Vector3());
     const goal = C.clone().lerp(p, w);
     const l1 = A.distanceTo(B), l2 = B.distanceTo(C);
     const toGoal = goal.clone().sub(A); let d = toGoal.length(); if (d < 1e-5) continue;
-    const u = toGoal.clone().divideScalar(d); d = Math.min(Math.max(d, Math.abs(l1 - l2) + 1e-3), l1 + l2 - 1e-3);
+    const u = toGoal.clone().divideScalar(d); d = Math.min(Math.max(d, Math.abs(l1 - l2) + 0.05), (l1 + l2) * 0.93);   // never lock the elbow straight
     const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), hgt = Math.sqrt(Math.max(0, l1 * l1 - x * x));
     let pole = B.clone().sub(A); pole.addScaledVector(u, -pole.dot(u)); if (pole.lengthSq() < 1e-8) pole.set(0, -1, 0); pole.normalize();
     const B2 = A.clone().addScaledVector(u, x).addScaledVector(pole, hgt);

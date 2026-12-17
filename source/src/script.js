@@ -6,6 +6,7 @@ import { setKey, evalPose, defsFor, getKeys } from './anim.js';
 import { SETS } from './sets.js';
 import { PREFABS, expandPrefab } from './prefabs.js';
 import { ACTOR_MOTIONS } from './amotions.js';
+import { videos } from './video.js';
 
 function camVals(c) {
   const v = {};
@@ -29,6 +30,19 @@ export function runScript(script) {
   if (Array.isArray(script.fade)) p.fade = [+script.fade[0] || 0, +script.fade[1] || 0];     // [fade in s, fade out s] (to black, in exports)
   if (Array.isArray(script.captions)) p.captions = script.captions.filter((c) => c && c.text).map((c) => ({ t: +c.t || 0, dur: +c.dur || 2, text: String(c.text), pos: c.pos === 'top' ? 'top' : 'bottom' }));
 
+  // IMPORTED VIDEO. "backdrop": a video behind the 3D people: {"video":"street.mp4","at":0,"off":0,"dur":8,"vol":1,"audio":true}
+  // "clip": a scene that is only a piece of an imported video (a cut-in): {"video":"news.mp4","from":3,"to":9,"vol":1}
+  const videoWarn = [];
+  if (script.clip && script.clip.video) {
+    const c = script.clip, from = +c.from || 0, to = +c.to || 0;
+    p.backdrop = { video: String(c.video), at: 0, off: from, dur: to > from ? to - from : null, vol: c.vol ?? 1, audio: c.audio !== false, full: true };
+    if (to > from) p.duration = to - from;
+    p.set = 'stage';
+  } else if (script.backdrop && script.backdrop.video) {
+    const b = script.backdrop;
+    p.backdrop = { video: String(b.video), at: +b.at || 0, off: +b.off || 0, dur: b.dur ? +b.dur : null, vol: b.vol ?? 1, audio: b.audio !== false, full: false, keepSet: !!b.keepSet };
+  }
+  if (p.backdrop) videoWarn.push({ video: p.backdrop.video });
   for (const c of script.cast || []) addObject(p, { ...c, kind: 'critter' });
   for (const o of script.props || []) addObject(p, { ...o, kind: 'prop' });
   const prefabWarn = [];
@@ -41,6 +55,7 @@ export function runScript(script) {
   p.audio = (script.audio || []).map((a) => ({ t: a.t || 0, id: a.id || a.sfx || a.music, path: a.file || a.path, vol: a.vol ?? a.volume, loop: !!a.loop, dur: a.dur || undefined }));
 
   const warnings = [...prefabWarn];
+  for (const w of videoWarn) if (!videos.has(w.video)) warnings.push(`video "${w.video}" is not imported in ToonStudio yet: the user must press "Import video…" (left panel, Sound) and pick that file. Imported: ${[...videos.keys()].join(', ') || 'none'}.`);
   // Commands run in listed order. Start time: explicit "t", or "after":"<id>" (+ optional "gap"),
   // or by default right after that same object's previous motion ends.
   const cursor = {};

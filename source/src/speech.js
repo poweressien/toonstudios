@@ -241,6 +241,7 @@ export async function startAudio(project, t) {
       }
     }
   }
+  for (const v of videoAudioEntries(project)) if (v.t + v.dur >= t) playBuffer(v.buf, v.t - t, t - v.t, v.vol, false, 0);
   const tok = live.token;
   for (const a of project.audio || []) {
     const path = pathOf(a); if (!path) continue;
@@ -255,6 +256,7 @@ export async function prepareSceneAudio(project) {
 }
 
 // ---------------------------------------------------------------- mix to WAV
+import { videoAudioEntries } from './video.js';
 export async function mixToBuffer(project) {
   const sr = 44100, len = Math.ceil(project.duration * sr);
   const oc = new OfflineAudioContext(2, len, sr);
@@ -276,6 +278,7 @@ export async function mixToBuffer(project) {
     if (!b) { try { b = await loadKitAudio(path); } catch (e) { continue; } }
     add(b, a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0);
   }
+  for (const v of videoAudioEntries(project)) add(v.buf, v.t, v.vol, false, v.dur);
   if (!n) return null;
   return oc.startRendering();
 }

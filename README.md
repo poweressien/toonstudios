@@ -42,3 +42,8 @@ Optional: GitHub Pages also hosts `site/` (Settings > Pages > Source: GitHub Act
 - Multi-scene films are no longer replaced by voice retiming.
 - Hand-edit safety: the film remembers the script it was built from. If you edit it by hand, Claude's `patch_scene` refuses (unless `discard_hand_edits:true`) and voice retiming leaves it alone. Saved film files keep the script.
 - While an export runs, load/screenshot/scenes/control commands are refused with a clear message; use `toonstudio_export` status/cancel.
+- Collision-aware walking: walk/sneak/run steer around other people and around props marked `"solid":true` (optional `"r"` radius) or `phys.mode:"static"`; `"avoid":false` disables it. Body turns smoothly at waypoints while walking.
+- The Claude brief now lists tested walk clips and clips to avoid (CMU sneak/stealth clips lean 26-44 degrees; turn clips fight the engine's steering).
+- Arms: fixed a bug where reach/point used the wrong arm (bone names were matched loosely). Reaches now also turn the upper body toward the target and never lock the elbow straight.
+- Solid things are automatic (buildings, vehicles, trees, walls, large furniture; marked props still work) and people are kept apart in real time (src/collide.js). `"phantom":true` opts a person out.
+- Video import: "Import video…" button (left panel, Sound). Use as `"backdrop":{"video":"x.mp4",...}` behind the 3D scene or as a cut-in scene `"clip":{"video":"x.mp4","from":3,"to":9}`. Frame-exact in MP4 export, with the video's sound mixed in. Imported files are kept in the browser (IndexedDB) across reloads.

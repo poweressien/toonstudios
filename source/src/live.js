@@ -42,7 +42,7 @@ export function initLive(api) {
   const H = {
     async state() {
       const p = api.S.project;
-      return { kit: kit.status, kitLoaded: kit.ready(), project: p.name, scenes: api.S.film.list(), duration: p.duration, fps: p.fps, size: [p.width, p.height], time: api.S.t, playing: !!api.S.playing, objects: objects(), warnings: warnings(), people: kit.ready() ? kit.catalog.avatars.length : 0, voices: voices(), exporting: !!api.S.exporting, export: jobInfo(), tabHidden: document.hidden };
+      return { kit: kit.status, kitLoaded: kit.ready(), project: p.name, scenes: api.S.film.list(), duration: p.duration, fps: p.fps, size: [p.width, p.height], time: api.S.t, playing: !!api.S.playing, objects: objects(), warnings: warnings(), people: kit.ready() ? kit.catalog.avatars.length : 0, voices: voices(), videos: api.videoList(), missingVideo: api.missingVideo(p) || undefined, exporting: !!api.S.exporting, export: jobInfo(), tabHidden: document.hidden };
     },
     async brief() { return { text: api.realBrief() }; },
     async catalog({ kind, filter }) {
