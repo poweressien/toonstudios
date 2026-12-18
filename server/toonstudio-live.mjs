@@ -43797,7 +43797,7 @@ if (!CLOUD) {
     const x = Buffer.from(a), y = Buffer.from(b);
     return x.length === y.length && timingSafeEqual(x, y);
   };
-  const MIME = { ".html": "text/html; charset=utf-8", ".json": "application/json", ".js": "text/javascript", ".glb": "model/gltf-binary", ".png": "image/png", ".jpg": "image/jpeg", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".txt": "text/plain; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".css": "text/css" };
+  const MIME = { ".html": "text/html; charset=utf-8", ".json": "application/json", ".js": "text/javascript", ".glb": "model/gltf-binary", ".png": "image/png", ".jpg": "image/jpeg", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".txt": "text/plain; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".css": "text/css", ".wasm": "application/wasm", ".mjs": "text/javascript" };
   const body = (q) => new Promise((res, rej) => {
     let n = 0;
     const c = [];
@@ -43861,7 +43861,7 @@ if (!CLOUD) {
         return;
       }
       const st = fs.statSync(f);
-      r.writeHead(200, { "content-type": MIME[path.extname(f).toLowerCase()] || "application/octet-stream", "content-length": st.size, "cache-control": "public, max-age=300" });
+      r.writeHead(200, { "content-type": MIME[path.extname(f).toLowerCase()] || "application/octet-stream", "content-length": st.size, "cache-control": /\.(wasm|mjs|glb)$/i.test(f) ? "public, max-age=86400" : "public, max-age=300" });
       if (q.method === "HEAD") r.end();
       else fs.createReadStream(f).pipe(r);
     } catch (e) {

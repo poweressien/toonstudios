@@ -11,6 +11,13 @@ import { activeBackdrop, fitTexture } from './video.js';
 import { separate } from './collide.js';
 import { physicsReady, collectBodies, simulate, applySim } from './physics.js';
 
+const LOOKS = {
+  day: { hs: 0xffffff, hg: 0xb8a58c, hi: 1.55, sc: 0xffffff, si: 1.9, sp: [6, 12, 9] },
+  golden: { hs: 0xffe3b8, hg: 0x8a6a4a, hi: 1.25, sc: 0xffbf73, si: 2.3, sp: [-8, 5, 10], bg: 0xf2b57e, fog: [28, 95] },
+  dusk: { hs: 0xc9bff0, hg: 0x8a7a90, hi: 1.95, sc: 0xffa070, si: 2.1, sp: [-9, 3.5, 8], bg: 0x6f5b8f, fog: [22, 80] },
+  night: { hs: 0x5a6ca8, hg: 0x1c2036, hi: 1.15, sc: 0x9db4ff, si: 1.1, sp: [-6, 10, 7], bg: 0x0a1030, fog: [18, 60] },
+  overcast: { hs: 0xd5dde6, hg: 0x8b8f94, hi: 1.6, sc: 0xdfe6ee, si: 0.9, sp: [2, 14, 6], bg: 0xaab4bf, fog: [30, 95] },
+};
 export class Stage {
   constructor(canvas) {
     this.canvas = canvas;
@@ -27,7 +34,7 @@ export class Stage {
     const hemi = new THREE.HemisphereLight(0xffffff, 0xb8a58c, 1.55);
     const sun = new THREE.DirectionalLight(0xffffff, 1.9);
     sun.position.set(6, 12, 9);
-    this.scene.add(hemi, sun);
+    this.hemi = hemi; this.sun = sun; this.scene.add(hemi, sun);
 
     // soft blob shadow texture
     const c = document.createElement('canvas');
@@ -149,10 +156,14 @@ export class Stage {
         rig.shadow.visible = pose.py > -0.9 && (o.kind === 'critter' || pose.s > 0.02);
       }
     }
+    // sky / light mood of the scene
+    const L = LOOKS[(project.look && project.look.sky) || 'day'] || LOOKS.day;
+    this.hemi.color.setHex(L.hs); this.hemi.groundColor.setHex(L.hg); this.hemi.intensity = L.hi; this.sun.color.setHex(L.sc); this.sun.intensity = L.si; this.sun.position.set(...L.sp);
+    if (L.fog) { this._lookBg = this._lookBg || new THREE.Color(); this._lookBg.setHex(L.bg); this.scene.fog = this.scene.fog || new THREE.Fog(L.bg, L.fog[0], L.fog[1]); this.scene.fog.color.setHex(L.bg); this.scene.fog.near = L.fog[0]; this.scene.fog.far = L.fog[1]; } else this.scene.fog = null;
     // imported video behind (or instead of) the 3D set
     const bd = activeBackdrop(project, time);
     if (bd) { fitTexture(bd.v, this.aspect); this.scene.background = bd.v.tex; if (this.setGroup) this.setGroup.visible = !!project.backdrop.keepSet; }
-    else { if (this.bgColor) this.scene.background = this.bgColor; if (this.setGroup) this.setGroup.visible = true; }
+    else { if (L.fog) this.scene.background = this._lookBg; else if (this.bgColor) this.scene.background = this.bgColor; if (this.setGroup) this.setGroup.visible = true; }
     const cp = evalPose(project, 'camera', 'camera', time);
     const cam = this.camera;
     cam.fov = cp.fov;

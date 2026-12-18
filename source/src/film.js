@@ -4,7 +4,7 @@ import { seekExact } from './video.js';
 import { exportMP4, frameTime } from './exporter.js';
 import { kit } from './kit.js';
 import { newProject } from './model.js';
-import { drawCaptions, activeCaptions } from './overlay.js';
+import { drawCaptions, activeCaptions, applyLook, hasLookFx } from './overlay.js';
 
 export function initFilm(api) {
   const { S, stage } = api;
@@ -70,7 +70,7 @@ export function initFilm(api) {
         const t = frameTime(p, f); await seekExact(p, t); stage.render(p, t, { gizmos: false });
         const fade = p.fade; let a = 0;
         if (fade) { const tin = fade[0] || 0, tout = fade[1] || 0, d = frames[s] / fps, tt = f / fps; if (tin && tt < tin) a = 1 - tt / tin; if (tout && tt > d - tout) a = Math.max(a, (tt - (d - tout)) / tout); }
-        if (a > 0.003 || activeCaptions(p, t).length) { cx.drawImage(stage.canvas, 0, 0, W, H); drawCaptions(cx, W, H, p, t); if (a > 0.003) { cx.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; cx.fillRect(0, 0, W, H); } return comp; }
+        if (a > 0.003 || activeCaptions(p, t).length || hasLookFx(p)) { cx.drawImage(stage.canvas, 0, 0, W, H); applyLook(cx, W, H, p); drawCaptions(cx, W, H, p, t); if (a > 0.003) { cx.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; cx.fillRect(0, 0, W, H); } return comp; }
         return stage.canvas;
       };
       try { return await exportMP4(stage, outP, prog, signal, { buffer }, { total, draw }); }

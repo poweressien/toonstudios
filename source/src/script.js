@@ -28,6 +28,7 @@ export function runScript(script) {
   if (script.footsteps) p.footsteps = ['concrete', 'gravel', 'wood'].includes(script.footsteps) ? script.footsteps : 'concrete';   // automatic footsteps on walk/run: true | "wood" | "gravel" | "concrete"
   if (script.twos != null) p.twos = !!script.twos;
   if (Array.isArray(script.fade)) p.fade = [+script.fade[0] || 0, +script.fade[1] || 0];     // [fade in s, fade out s] (to black, in exports)
+  if (script.look && typeof script.look === 'object') p.look = { sky: script.look.sky || null, grade: script.look.grade || null, vignette: +script.look.vignette || 0, bars: +script.look.bars || 0 };
   if (Array.isArray(script.captions)) p.captions = script.captions.filter((c) => c && c.text).map((c) => ({ t: +c.t || 0, dur: +c.dur || 2, text: String(c.text), pos: c.pos === 'top' ? 'top' : 'bottom' }));
 
   // IMPORTED VIDEO. "backdrop": a video behind the 3D people: {"video":"street.mp4","at":0,"off":0,"dur":8,"vol":1,"audio":true}

@@ -5,7 +5,7 @@
 //  - a page that is replaced by another tab does NOT fight to take the link back (two tabs used to kick each other off forever)
 //  - on connect the page tells the server what film it holds, so a restarted server never works from a blank scene
 import { kit } from './kit.js';
-import { drawCaptions } from './overlay.js';
+import { drawCaptions, applyLook } from './overlay.js';
 import { kokoroStatus } from './speech.js';
 
 export function initLive(api) {
@@ -64,7 +64,7 @@ export function initLive(api) {
     async shot({ t, width }) {
       api.seek(t, true); await settle(15000); api.seek(t, true);
       const src = api.stage.renderer.domElement, w = Math.min(width || 960, src.width), h = Math.round((src.height * w) / src.width);
-      const c = document.createElement('canvas'); c.width = w; c.height = h; { const cx = c.getContext('2d'); cx.drawImage(src, 0, 0, w, h); drawCaptions(cx, w, h, api.S.project, t); }
+      const c = document.createElement('canvas'); c.width = w; c.height = h; { const cx = c.getContext('2d'); cx.drawImage(src, 0, 0, w, h); applyLook(cx, w, h, api.S.project); drawCaptions(cx, w, h, api.S.project, t); }
       return { mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.86).split(',')[1] };
     },
     async scenes({ action, index }) {

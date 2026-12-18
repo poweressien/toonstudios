@@ -139,6 +139,11 @@ export async function loadKokoro(onMsg) {
     kokoroPct = 0; kokoroErr = '';
     onMsg && onMsg('Downloading the neural voice engine (about 90 MB, once)…');
     const mod = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
+    // The voice engine's WebAssembly (22 MB) is served from this site when it is there (a CDN fetch of it is what fails on some networks).
+    try {
+      const base = location.origin + '/vendor/ort/', r = await fetch(base + 'ort-wasm-simd-threaded.jsep.wasm', { method: 'HEAD' });
+      if (r.ok) { const tf = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm'); tf.env.backends.onnx.wasm.wasmPaths = base; onMsg && onMsg('Voice engine files: from this site'); }
+    } catch (e) { /* no local copy: the library's CDN default is used */ }
     let gpu = false; try { gpu = !!navigator.gpu && localStorage.getItem('toon.kokoroGpu') === '1'; } catch (e) { /* storage blocked */ }
     const files = {};
     const progress_callback = (p) => {

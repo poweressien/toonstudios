@@ -173,7 +173,7 @@ if (!CLOUD) {
   const fs = await import('node:fs'), path = await import('node:path'), { timingSafeEqual } = await import('node:crypto');
   const ROOT = path.resolve(process.env.TOONSTUDIO_PUBLIC || (fs.existsSync('site') ? 'site' : 'public'));
   const same = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
-  const MIME = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.css': 'text/css' };
+  const MIME = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.css': 'text/css', '.wasm': 'application/wasm', '.mjs': 'text/javascript' };
   const body = (q) => new Promise((res, rej) => { let n = 0; const c = []; q.on('data', (d) => { n += d.length; if (n > 4e6) { rej(new Error('too big')); q.destroy(); } else c.push(d); }); q.on('end', () => { try { res(c.length ? JSON.parse(Buffer.concat(c).toString()) : undefined); } catch (e) { rej(e); } }); });
   const http = createServer(async (q, r) => {
     try {
@@ -192,7 +192,7 @@ if (!CLOUD) {
       const f = path.resolve(ROOT, '.' + p);
       if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404, { 'content-type': 'text/plain' }); r.end(fs.existsSync(ROOT) ? 'not found' : 'ToonStudio relay is running. (No site files here: put ToonStudio.html and the kit in the public folder, or host the site on GitHub Pages.)'); return; }
       const st = fs.statSync(f);
-      r.writeHead(200, { 'content-type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'content-length': st.size, 'cache-control': 'public, max-age=300' });
+      r.writeHead(200, { 'content-type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'content-length': st.size, 'cache-control': /\.(wasm|mjs|glb)$/i.test(f) ? 'public, max-age=86400' : 'public, max-age=300' });
       if (q.method === 'HEAD') r.end(); else fs.createReadStream(f).pipe(r);
     } catch (e) { log('http error: ' + e.message); if (!r.headersSent) r.writeHead(500); r.end('error'); }
   });
