@@ -32,6 +32,7 @@ wss.on('connection', (ws, req) => {
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw.toString()); } catch { return; }
     seenAt = Date.now();
+    if (m.event === 'ping') { try { ws.send('{"pong":1}'); } catch (e) { /* closed */ } return; }
     if (m.id && waiting.has(m.id)) { const w = waiting.get(m.id); waiting.delete(m.id); clearTimeout(w.t); m.error ? w.rej(new Error(m.error)) : w.res(m.result); return; }
     if (m.event === 'export') lastJob = m.job;                                   // progress of the export job, pushed by the page about once a second
     else if (m.event === 'sync') {                                              // the page says what film it holds (also after this server restarted)
@@ -175,6 +176,12 @@ if (!CLOUD) {
   const same = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
   const MIME = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.css': 'text/css', '.wasm': 'application/wasm', '.mjs': 'text/javascript' };
   const body = (q) => new Promise((res, rej) => { let n = 0; const c = []; q.on('data', (d) => { n += d.length; if (n > 4e6) { rej(new Error('too big')); q.destroy(); } else c.push(d); }); q.on('end', () => { try { res(c.length ? JSON.parse(Buffer.concat(c).toString()) : undefined); } catch (e) { rej(e); } }); });
+  const { EventEmitter } = await import('node:events'); const polls = new Map();
+  const makePeer = (id) => { const e = new EventEmitter(); e.q = []; e.readyState = 1; e.lastPoll = Date.now(); e.closedCode = 0; e.waiter = null; e.isAlive = true;
+    e.send = (t) => { e.q.push(String(t)); if (e.waiter) e.waiter(); };
+    e.close = (code) => { if (e.readyState !== 1) return; e.readyState = 3; e.closedCode = code || 1000; if (e.waiter) e.waiter(); e.emit('close'); };
+    return e; };
+  setInterval(() => polls.forEach((p, id) => { if (Date.now() - p.lastPoll > 45000) { p.close(1001); polls.delete(id); } }), 10000);
   const http = createServer(async (q, r) => {
     try {
       const u = new URL(q.url, 'http://x');
@@ -186,6 +193,16 @@ if (!CLOUD) {
         const t = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
         const srv = makeServer(); r.on('close', () => { t.close(); srv.close(); });
         await srv.connect(t); await t.handleRequest(q, r, await body(q)); return;
+      }
+      if (u.pathname.startsWith('/poll/')) {                                // HTTPS long-poll twin of /relay for networks that block WebSockets
+        if (!same(u.searchParams.get('key') || '', SECRET)) { r.writeHead(403); r.end(); return; }
+        const op = u.pathname.slice(6), sid = u.searchParams.get('sid') || '';
+        const json = (o) => { r.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(JSON.stringify(o)); };
+        if (op === 'open' && q.method === 'POST') { const id = Math.random().toString(36).slice(2) + Date.now().toString(36); const peer = makePeer(id); polls.set(id, peer); wss.emit('connection', peer, { url: '/', headers: {} }); json({ sid: id }); return; }
+        const peer = polls.get(sid); if (!peer) { r.writeHead(410); r.end(); return; }
+        if (op === 'post' && q.method === 'POST') { peer.lastPoll = Date.now(); if (u.searchParams.get('bye')) { peer.close(1000); json({}); return; } const m = await body(q); peer.emit('message', Buffer.from(JSON.stringify(m || {}))); json({}); return; }
+        if (op === 'get') { peer.lastPoll = Date.now(); if (peer.waiter) peer.waiter(); const out = await new Promise((res) => { const fin = () => { clearTimeout(t); peer.waiter = null; res(); }; const t = setTimeout(fin, 20000); peer.waiter = fin; if (peer.q.length || peer.closedCode) fin(); }); json({ msgs: peer.q.splice(0), closed: peer.closedCode || 0 }); if (peer.closedCode) polls.delete(sid); return; }
+        r.writeHead(404); r.end(); return;
       }
       if (q.method !== 'GET' && q.method !== 'HEAD') { r.writeHead(405); r.end(); return; }
       let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'ToonStudio.html'; if (p === '/') p = '/ToonStudio.html';

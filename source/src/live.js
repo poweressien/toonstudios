@@ -10,7 +10,7 @@ import { kokoroStatus } from './speech.js';
 
 export function initLive(api) {
   const btn = document.getElementById('btnLive');
-  let ws = null, want = false, retry = null, port = 8787, token = '', cloud = '', fails = 0, configured = false;
+  let everOpen = false, ws = null, want = false, retry = null, port = 8787, token = '', cloud = '', fails = 0, configured = false;
   try { port = +(localStorage.getItem('toon.livePort') || 8787); token = localStorage.getItem('toon.liveToken') || ''; cloud = localStorage.getItem('toon.liveCloud') || ''; want = localStorage.getItem('toon.live') === '1'; configured = localStorage.getItem('toon.liveCloud') !== null; } catch (e) { /* storage blocked */ }
   const label = (t, on) => { btn.textContent = t; btn.classList.toggle('primary', !!on); };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -110,21 +110,66 @@ export function initLive(api) {
   };
   H.export = H.export_start;       // older servers
 
+
+  // ---- network resilience (v7): HTTP long-poll fallback for networks that block WebSockets, heartbeat, wake lock
+  class PollSock {                                   // looks like a WebSocket, talks plain HTTPS (works where wss:// is filtered)
+    constructor(host, key) { this.base = `${/^(localhost|127\.)/.test(host) ? 'http' : 'https'}://${host}/poll/`; this.key = encodeURIComponent(key); this.readyState = 0; this.open(); }
+    url(op) { return `${this.base}${op}?key=${this.key}${this.sid ? '&sid=' + this.sid : ''}`; }
+    async open() {
+      try {
+        const r = await fetch(this.url('open'), { method: 'POST' }); if (!r.ok) throw new Error('http ' + r.status);
+        this.sid = (await r.json()).sid; this.readyState = 1; this.onopen && this.onopen(); this.loop();
+      } catch (e) { this.end(1006); }
+    }
+    async loop() {
+      let bad = 0;
+      while (this.readyState === 1) {
+        try {
+          const r = await fetch(this.url('get'), { cache: 'no-store' }); if (!r.ok) throw new Error('http ' + r.status);
+          const j = await r.json(); bad = 0;
+          for (const m of j.msgs || []) if (this.readyState === 1 && this.onmessage) this.onmessage({ data: m });
+          if (j.closed) return this.end(j.closed);
+        } catch (e) { if (++bad > 3) return this.end(1006); await sleep(1500); }
+      }
+    }
+    send(t) { fetch(this.url('post'), { method: 'POST', body: t }).catch(() => {}); }
+    close() { if (this.readyState === 1) fetch(this.url('post') + '&bye=1', { method: 'POST', body: '{}' }).catch(() => {}); this.end(1000); }
+    end(code) { if (this.readyState === 3) return; this.readyState = 3; this.onclose && this.onclose({ code }); }
+  }
+  let lastRx = 0, beat = null, wake = null, claudeAt = 0, opened = false;
+  const usePoll = () => { try { return localStorage.getItem('toon.livePoll') === '1'; } catch (e) { return false; } };
+  const setPoll = (v) => { try { localStorage.setItem('toon.livePoll', v ? '1' : '0'); } catch (e) { /* ignore */ } };
+  async function keepAwake() {
+    try { if (want && 'wakeLock' in navigator && !document.hidden && !(wake && !wake.released)) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { /* not allowed: fine */ }
+  }
+  function startBeat() {                              // a Worker timer is not throttled like a page timer in a background tab
+    if (beat) return;
+    const tick = () => { if (!ws || ws.readyState !== 1) return; send({ event: 'ping' }); if (Date.now() - lastRx > 35000) { try { ws.close(); } catch (e) { /* ignore */ } } };
+    try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(1),10000)'], { type: 'text/javascript' }))); w.onmessage = tick; beat = w; }
+    catch (e) { beat = setInterval(tick, 10000); }
+  }
+  const wake2 = () => { if (!want) return; keepAwake(); if (!ws) { clearTimeout(retry); connect(); } else if (Date.now() - lastRx > 35000) { try { ws.close(); } catch (e) { /* ignore */ } } };
+
   function connect() {
     if (ws) return;
     label('Live: connecting…', false);
-    let sock;
-    try { sock = new WebSocket(cloud ? `${/^(localhost|127\.)/.test(cloud) ? 'ws' : 'wss'}://${cloud}/relay?key=${encodeURIComponent(token)}` : `ws://127.0.0.1:${port}/${token ? '?token=' + encodeURIComponent(token) : ''}`); } catch (e) { label('Live link', false); return; }
+    let sock; opened = false;
+    const wsUrl = cloud ? `${/^(localhost|127\.)/.test(cloud) ? 'ws' : 'wss'}://${cloud}/relay?key=${encodeURIComponent(token)}` : `ws://127.0.0.1:${port}/${token ? '?token=' + encodeURIComponent(token) : ''}`;
+    try { sock = cloud && (usePoll() || (fails >= 2 && !everOpen)) ? new PollSock(cloud, token) : new WebSocket(wsUrl); } catch (e) { label('Live link', false); return; }
+    if (cloud && !(sock instanceof PollSock)) setTimeout(() => { if (ws === sock && sock.readyState === 0) { try { sock.close(); } catch (e) { /* ignore */ } } }, 9000);   // a filtered network never answers
     ws = sock;
-    sock.onopen = () => label('Live: Claude can connect', true);
+    sock.onopen = () => { opened = true; everOpen = true; if (cloud) setPoll(sock instanceof PollSock); lastRx = Date.now(); label('Live: relay up…', true); startBeat(); keepAwake(); };
     sock.onmessage = async (ev) => {
+      lastRx = Date.now();
       let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.pong) return;
       if (m.hello) {
-        fails = 0; label('Live: connected', true); api.toast('Live link connected. Claude can now build scenes here.', 2500);
+        fails = 0; label('Live: ready, waiting for Claude', true); api.toast('Live link connected. Claude can now build scenes here.', 2500);
         send({ event: 'sync', script: api.S.lastScript || null, edited: api.sourceEdited(), scenes: api.S.film.list(), name: api.S.project.name, voices: voices(), export: jobInfo() });
         return;
       }
       if (!m.id) return;
+      claudeAt = Date.now(); label('Live: Claude linked', true);
       try { const fn = H[m.cmd]; if (!fn) throw new Error('unknown command ' + m.cmd); if (api.S.exporting && ['load', 'shot', 'scenes', 'control'].includes(m.cmd)) throw new Error('An export is running in ToonStudio. Wait for it to finish (toonstudio_status) or cancel it with toonstudio_export action cancel.');
         const result = await fn(m); sock.send(JSON.stringify({ id: m.id, result })); }
       catch (e) { try { sock.send(JSON.stringify({ id: m.id, error: e.message || String(e) })); } catch (e2) { /* socket closed meanwhile */ } }
@@ -136,13 +181,15 @@ export function initLive(api) {
         label('Live: another tab took over', false); api.toast('Another ToonStudio tab took over the Live link. Click "Live link" here to take it back.', 6000); return;
       }
       fails++;
-      label(want ? 'Live: waiting for Claude…' : 'Live link', false);
+      if (cloud && !opened && sock instanceof PollSock === false && fails >= 2) setPoll(true);   // wss never worked here: switch to plain HTTPS
+      label(want ? (fails > 2 ? 'Live: reconnecting (network)…' : 'Live: reconnecting…') : 'Live link', false);
       if (want) retry = setTimeout(connect, Math.min(15000, 2500 * 1.5 ** Math.min(fails, 6)));
     };
     sock.onerror = () => { /* onclose follows */ };
   }
   function stop() { want = false; clearTimeout(retry); if (ws) ws.close(); ws = null; label('Live link', false); }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && want && !ws) { clearTimeout(retry); connect(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake2(); });
+  window.addEventListener('online', wake2); window.addEventListener('focus', wake2); window.addEventListener('pageshow', wake2);
   btn.onclick = (ev) => {
     if (want) { stop(); try { localStorage.setItem('toon.live', '0'); } catch (e) { /* ignore */ } return; }
     if (!ev.shiftKey && configured && (!cloud || token)) { want = true; fails = 0; try { localStorage.setItem('toon.live', '1'); } catch (e) { /* ignore */ } connect(); return; }   // remembered settings (Shift+click to change them)

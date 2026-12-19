@@ -43574,6 +43574,13 @@ wss.on("connection", (ws, req) => {
       return;
     }
     seenAt = Date.now();
+    if (m.event === "ping") {
+      try {
+        ws.send('{"pong":1}');
+      } catch (e) {
+      }
+      return;
+    }
     if (m.id && waiting.has(m.id)) {
       const w = waiting.get(m.id);
       waiting.delete(m.id);
@@ -43816,6 +43823,35 @@ if (!CLOUD) {
       }
     });
   });
+  const { EventEmitter } = await import("node:events");
+  const polls = /* @__PURE__ */ new Map();
+  const makePeer = (id) => {
+    const e = new EventEmitter();
+    e.q = [];
+    e.readyState = 1;
+    e.lastPoll = Date.now();
+    e.closedCode = 0;
+    e.waiter = null;
+    e.isAlive = true;
+    e.send = (t) => {
+      e.q.push(String(t));
+      if (e.waiter) e.waiter();
+    };
+    e.close = (code) => {
+      if (e.readyState !== 1) return;
+      e.readyState = 3;
+      e.closedCode = code || 1e3;
+      if (e.waiter) e.waiter();
+      e.emit("close");
+    };
+    return e;
+  };
+  setInterval(() => polls.forEach((p, id) => {
+    if (Date.now() - p.lastPoll > 45e3) {
+      p.close(1001);
+      polls.delete(id);
+    }
+  }), 1e4);
   const http = createServer2(async (q, r) => {
     try {
       const u = new URL(q.url, "http://x");
@@ -43844,6 +43880,64 @@ if (!CLOUD) {
         });
         await srv.connect(t);
         await t.handleRequest(q, r, await body(q));
+        return;
+      }
+      if (u.pathname.startsWith("/poll/")) {
+        if (!same(u.searchParams.get("key") || "", SECRET)) {
+          r.writeHead(403);
+          r.end();
+          return;
+        }
+        const op = u.pathname.slice(6), sid = u.searchParams.get("sid") || "";
+        const json3 = (o) => {
+          r.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+          r.end(JSON.stringify(o));
+        };
+        if (op === "open" && q.method === "POST") {
+          const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+          const peer2 = makePeer(id);
+          polls.set(id, peer2);
+          wss.emit("connection", peer2, { url: "/", headers: {} });
+          json3({ sid: id });
+          return;
+        }
+        const peer = polls.get(sid);
+        if (!peer) {
+          r.writeHead(410);
+          r.end();
+          return;
+        }
+        if (op === "post" && q.method === "POST") {
+          peer.lastPoll = Date.now();
+          if (u.searchParams.get("bye")) {
+            peer.close(1e3);
+            json3({});
+            return;
+          }
+          const m = await body(q);
+          peer.emit("message", Buffer.from(JSON.stringify(m || {})));
+          json3({});
+          return;
+        }
+        if (op === "get") {
+          peer.lastPoll = Date.now();
+          if (peer.waiter) peer.waiter();
+          const out = await new Promise((res) => {
+            const fin = () => {
+              clearTimeout(t);
+              peer.waiter = null;
+              res();
+            };
+            const t = setTimeout(fin, 2e4);
+            peer.waiter = fin;
+            if (peer.q.length || peer.closedCode) fin();
+          });
+          json3({ msgs: peer.q.splice(0), closed: peer.closedCode || 0 });
+          if (peer.closedCode) polls.delete(sid);
+          return;
+        }
+        r.writeHead(404);
+        r.end();
         return;
       }
       if (q.method !== "GET" && q.method !== "HEAD") {
