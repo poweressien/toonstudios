@@ -103,3 +103,10 @@ export function separate(project, poses, t) {
     }
   }
 }
+
+// half sizes of a prop in world units at scale 1 (falls back to a car-sized box while the model is still loading)
+export function propDims(o) {
+  const info = kit.catalog && kit.catalog.props.find((p) => p.id === o.glb), gs = (o.gscale || 1) * ((info && info.scale) || (o.gscale ? 1 : 2));
+  const bx = o.glb && boxOf(o.glb);
+  return bx ? { hx: bx.hx * gs, hz: bx.hz * gs, h: bx.h * gs } : { hx: 2.4, hz: 4.2, h: 3.6 };
+}

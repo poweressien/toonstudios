@@ -48,7 +48,7 @@ export function simulate({ bodies, explosions = [], duration, fps = 24, substeps
       if (held) body.setEnabled(false); else if (b.mode === 'dynamic' && b.velocity) body.setLinvel({ x: b.velocity[0], y: b.velocity[1], z: b.velocity[2] }, true);
       return { b, body, held, frames: [] };
     });
-    const total = Math.round(duration * fps), fired = new Set();
+    const total = Math.round(duration * fps), fired = new Set(), hits = [], lastHit = new Map();
     const record = () => { for (const l of live) { const p = l.body.translation(), q = l.body.rotation(); l.frames.push([p.x, p.y, p.z, q.x, q.y, q.z, q.w]); } };
     record();
     for (let f = 0; f < total; f++) {
@@ -67,11 +67,16 @@ export function simulate({ bodies, explosions = [], duration, fps = 24, substeps
             l.body.applyImpulse({ x: ix, y: iy, z: iz }, true); l.body.applyTorqueImpulse({ x: iz * 0.06, y: ix * 0.03, z: -ix * 0.06 }, true);
           }
         });
+        const pre = live.map((l) => { if (l.b.mode !== 'dynamic' || l.held) return null; const v = l.body.linvel(); return [v.x, v.y, v.z]; });
         world.step();
+        live.forEach((l, i) => {   // an impact = a sudden change of velocity (contact), debounced per body
+          const a = pre[i]; if (!a || l.held) return; const v = l.body.linvel(), dv = Math.hypot(v.x - a[0], v.y - a[1], v.z - a[2]);
+          if (dv > 2.5 && t - (lastHit.get(l.b.id) ?? -9) > 0.3) { lastHit.set(l.b.id, t); const p = l.body.translation(); hits.push({ t: +t.toFixed(3), id: l.b.id, strength: +dv.toFixed(2), position: [p.x, p.y, p.z], ground: p.y < (l.b.size[1] || 1) * 0.75 }); }
+        });
       }
       record();
     }
-    return { fps, frames: Object.fromEntries(live.map((l) => [l.b.id, l.frames])), bodies: Object.fromEntries(bodies.map((b) => [b.id, b])) };
+    return { fps, hits, frames: Object.fromEntries(live.map((l) => [l.b.id, l.frames])), bodies: Object.fromEntries(bodies.map((b) => [b.id, b])) };
   } finally { world.free(); }
 }
 

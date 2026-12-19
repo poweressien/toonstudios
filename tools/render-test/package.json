@@ -1,0 +1,3 @@
+{ "name": "toonstudio-render-test", "private": true, "type": "module",
+  "description": "Headless screenshots of ToonStudio scenes (no GPU needed) for checking a film before exporting",
+  "dependencies": { "puppeteer-core": "^24.0.0", "@sparticuz/chromium": "^138.0.0" } }

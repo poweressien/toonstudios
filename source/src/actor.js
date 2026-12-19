@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { kit } from './kit.js';
 import { speechState } from './speech.js';
 import { repaintActor, addAccessories } from './wardrobe.js';
-import { applyLook, applyReach } from './ik.js';
+import { applyLook, applyReach, applyCarry, applySeatLegs } from './ik.js';
+import { applyBody, poseState } from './rigfx.js';
+import { bodies } from './bodies.js';
 
 export const ACTOR_SCALE = 1.75;           // real metres -> ToonStudio units (a person ends up ~3 units tall)
 const D = Math.PI / 180;
@@ -37,6 +39,7 @@ export function buildActor(o) {
   const model = scene || placeholder();
   root.add(model);
   const warnings = [];
+  bodies.set(o.id, { model, root });          // so attach / seat / bone targets can find this skeleton
   if (!kit.ready()) warnings.push('Asset kit not loaded - press "Load asset kit…" (showing a placeholder)');
   else if (!info) warnings.push(`unknown avatar "${o.avatar}"`);
 
@@ -58,9 +61,13 @@ export function buildActor(o) {
     for (const m of morphMeshes) { const i = m.by[key]; if (i !== undefined) m.mesh.morphTargetInfluences[i] = Math.max(m.mesh.morphTargetInfluences[i], v); }
   };
 
-  if (scene && info) { try { repaintActor(model, o, info); addAccessories(model, o, info); } catch (e) { warnings.push('wardrobe: ' + e.message); console.warn(e); } }
+  if (scene && o.mannequin) {     // neutral clay mannequin (blocking / previs / stunt dummy): no textures, no hair, no wardrobe
+    const col = new THREE.Color(typeof o.mannequin === 'string' ? o.mannequin : '#c9ccd2');
+    const clay = new THREE.MeshStandardMaterial({ color: col, roughness: 0.62, metalness: 0.04 });
+    model.traverse((n) => { if (!n.isMesh) return; const ms = Array.isArray(n.material) ? n.material : [n.material]; if (ms.some((m) => /opacity|hair|lash|brow|beard/i.test(m && m.name || ''))) { n.visible = false; return; } n.material = clay; n.castShadow = true; });
+  } else if (scene && info) { try { repaintActor(model, o, info); addAccessories(model, o, info); } catch (e) { warnings.push('wardrobe: ' + e.message); console.warn(e); } }
   const mixer = scene ? new THREE.AnimationMixer(model) : null;
-  const actions = new Map();
+  const actions = new Map(); let snap = null;
   const act = (name) => {
     if (!clips || !clips[name]) return null;
     let a = actions.get(name);
@@ -69,11 +76,14 @@ export function buildActor(o) {
   };
 
   const rig = {
-    root, height: 3, radius: 0.45, shadowR: 1.25, warnings, actor: true, avatar: o.avatar,
+    model, root, height: 3, radius: 0.45, shadowR: 1.25, warnings, actor: true, avatar: o.avatar,
     apply(pose, time, project) {
       root.position.set(pose.px, pose.py, pose.pz);
-      root.rotation.y = pose.ry * D;
+      root.rotation.order = 'YXZ'; root.rotation.y = pose.ry * D;
+      const ps = poseState(project, o.id, time);
+      root.rotation.x = ps && ps.spec.lie ? -Math.PI / 2 * ps.w : 0;
       root.scale.setScalar(ACTOR_SCALE * pose.scale);
+      if (ps && ps.spec.lie) root.position.y += 0.3 * ps.w * pose.scale;
       if (!mixer) return;
       // ---- which clip(s) are playing
       const list = (project.clips && project.clips[o.id]) || [];
@@ -97,8 +107,13 @@ export function buildActor(o) {
         a.enabled = true; a.setEffectiveWeight(wt); a.time = lt; a.setEffectiveTimeScale(0);
       };
       if (w < 1 && prev) { setA(prev, 1 - w, time); setA(cur, w, time); } else setA(cur, 1, time);
+      // three.js skips writing a bone whose clip value did not change since the last frame, which would leave last frame's IK on it:
+      // put every bone back to the clean clip pose first.
+      if (snap) for (const b of snap) { b.n.position.copy(b.p); b.n.quaternion.copy(b.q); }
       mixer.update(0);
-      try { root.updateMatrixWorld(true); applyReach(model, root, project, o.id, time); applyLook(model, root, project, o.id, time); } catch (e) { /* IK is optional */ }
+      if (!snap) { snap = []; model.traverse((n) => { if (n.isBone) snap.push({ n, p: new THREE.Vector3(), q: new THREE.Quaternion() }); }); }
+      for (const b of snap) { b.p.copy(b.n.position); b.q.copy(b.n.quaternion); }
+      try { root.updateMatrixWorld(true); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyReach(model, root, project, o.id, time); applyLook(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
 
       // ---- face: blinks, speech, mood
       for (const m of morphMeshes) m.mesh.morphTargetInfluences.fill(0);
@@ -120,13 +135,30 @@ export function buildActor(o) {
 export function buildGlbProp(o) {
   const root = new THREE.Group();
   const scene = kit.propSync(o.glb);
-  const warnings = []; let mixer = null, action = null, pickClip = null, curClip = null, t0 = 0;
+  let dims = null; const warnings = []; let mixer = null, action = null, pickClip = null, curClip = null, t0 = 0;
   const pinfo = kit.catalog && kit.catalog.props.find((p) => p.id === o.glb);
+  const veh = pinfo && pinfo.vehicle, wheels = []; let wheelR = (veh && veh.wheelRadius) || 0.35;       // real cars: catalog.json "vehicle" block (yaw, wheels, glass, paint, seats)
   const gs = (o.gscale || 1) * (pinfo && pinfo.scale ? pinfo.scale : (o.gscale ? 1 : 2));
   if (scene) {
     const box = new THREE.Box3().setFromObject(scene), c = box.getCenter(new THREE.Vector3());
     scene.position.set(-c.x, -box.min.y, -c.z);
     const inner = new THREE.Group(); inner.add(scene); inner.scale.setScalar(gs); root.add(inner);
+    if (veh) {
+      if (veh.yaw) inner.rotation.y = veh.yaw * D;
+      const glassRe = veh.glass ? new RegExp(veh.glass, 'i') : null;
+      scene.traverse((n) => {
+        if (veh.wheels && veh.wheels.includes(n.name)) wheels.push({ n, base: n.quaternion.clone() });
+        if (!n.isMesh) return;
+        for (const m of [].concat(n.material)) {
+          if (glassRe && glassRe.test(m.name)) { m.transparent = true; m.opacity = veh.glassOpacity ?? 0.28; m.depthWrite = false; m.side = THREE.DoubleSide; }
+          if (veh.paint && o.color && m.name === veh.paint) m.color.set(o.color);
+        }
+      });
+      if (veh.autoRadius && wheels.length) { root.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(wheels[0].n); wheelR = Math.max(0.01, (bx.max.y - bx.min.y) / 2 / gs); }   // tyre radius measured from the model
+    }
+    if (!veh) scene.traverse((n) => { if (n.isMesh) { const ms = Array.isArray(n.material) ? n.material : [n.material]; for (const m of ms) if (m && /glass|window|windscreen/i.test(m.name || '')) { m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, 0.32); m.depthWrite = false; } } });   // see people through car windows
+    root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(root);
+    dims = { minx: bb.min.x, maxx: bb.max.x, minz: bb.min.z, maxz: bb.max.z, h: bb.max.y - bb.min.y };
     const clips = kit.propClips(o.glb);
     if (clips.length) {
       mixer = new THREE.AnimationMixer(scene);
@@ -146,12 +178,18 @@ export function buildGlbProp(o) {
       warnings.push(`unknown kit prop "${o.glb}"` + (near.length ? ` (did you mean: ${near.join(', ')}?)` : ' (search the catalog with kind=props)'));
     }
   }
+  const _spin = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
   return {
-    root, radius: 1, height: 2, warnings,
+    root, radius: veh ? 3.2 : 1, height: 2, warnings, dims, useEnv: !!veh, envIntensity: 0.9,
     apply(pose, time) {
       root.position.set(pose.px, pose.py, pose.pz);
       root.rotation.set(0, pose.ry * D, (pose.rz || 0) * D);
       root.scale.set(pose.s, pose.s * (pose.sy ?? 1), pose.s);
+      if (wheels.length) {                      // wheels roll with the distance driven along the car's own forward axis
+        const a = pose.ry * D, dist = (pose.px * Math.sin(a) + pose.pz * Math.cos(a)) / (gs * pose.s);
+        _spin.setFromAxisAngle(_ax, (veh.spin ?? -1) * dist / wheelR);
+        for (const w of wheels) w.n.quaternion.copy(w.base).multiply(_spin);
+      }
       if (mixer && time != null) {
         if (o.animTrack && o.animTrack.length) {
           let cur = null; for (const e of o.animTrack) { if (e.t <= time + 1e-6) cur = e; else break; }

@@ -4,11 +4,17 @@ import { buildProp } from './props.js';
 import { buildCharacter, buildCustomProp } from './character.js';
 import { buildSet } from './sets.js';
 import { buildActor, buildGlbProp } from './actor.js';
+import { buildProcProp } from './procprops.js';
+import { isProc } from './bodies.js';
+import { seatPose, applyAttachments } from './bind.js';
+import { Look, resolveLook } from './look.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { evalPose, CAM_CH } from './anim.js';
 import { disposeTree } from './toon.js';
 import { createFx } from './fx.js';
 import { activeBackdrop, fitTexture } from './video.js';
 import { separate } from './collide.js';
+import { applySeats, applyCarries, carriedAt, applyVehicle } from './attach.js';
 import { physicsReady, collectBodies, simulate, applySim } from './physics.js';
 
 const LOOKS = {
@@ -34,7 +40,9 @@ export class Stage {
     const hemi = new THREE.HemisphereLight(0xffffff, 0xb8a58c, 1.55);
     const sun = new THREE.DirectionalLight(0xffffff, 1.9);
     sun.position.set(6, 12, 9);
-    this.hemi = hemi; this.sun = sun; this.scene.add(hemi, sun);
+    this.scene.add(hemi, sun, sun.target);
+    this.hemi = hemi; this.sun = sun;
+    this.toon = new Look(this);                 // optional cinematic toon style (project.style)
 
     // soft blob shadow texture
     const c = document.createElement('canvas');
@@ -74,9 +82,31 @@ export class Stage {
     await physicsReady();
     const bodies = collectBodies(this, project);
     this.sim = simulate({ bodies, explosions: (project.fx || []).filter((f) => f.type === 'explosion').map((f) => ({ t: f.t, position: f.position, radius: f.radius, strength: f.strength })), duration: project.duration, fps: project.fps });
-    this.simKey = key; return this.sim;
+    this.simKey = key;
+    // contact effects: every hard impact gets a sound and a dust puff (exported with the film)
+    project.autoAudio = (this.sim.hits || []).slice(0, 40).map((h) => ({ t: h.t, id: 'thud', vol: Math.min(0.8, 0.15 + h.strength * 0.05), auto: true }));
+    project.autoFx = (this.sim.hits || []).filter((h) => h.strength > 4).slice(0, 40).map((h) => ({ type: 'dust', t: h.t, position: h.position, auto: true }));
+    return this.sim;
   }
 
+
+  // render level: draft = flat; standard = real sun shadows; cinema = shadows + filmic tone mapping (+ supersampling, motion blur, grain, glow at export)
+  applyQuality(project, styled) {
+    const q = ['draft', 'standard', 'cinema'].includes(project.quality) ? project.quality : 'standard', r = this.renderer;
+    const key = q + ':' + this.rigs.size + ':' + (this.setGroup ? this.setGroup.uuid : '') + (styled ? ':toon' : '');
+    if (styled) { this.realShadows = false; if (key === this._qKey) return; this._qKey = key; r.toneMapping = THREE.NoToneMapping; return; }   // the toon style sets its own shadows/lights/tone
+    if (key === this._qKey) return; this._qKey = key;
+    const on = q !== 'draft'; this.realShadows = on;
+    r.shadowMap.enabled = on; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.toneMapping = q === 'cinema' ? (THREE.NeutralToneMapping || THREE.ACESFilmicToneMapping) : THREE.NoToneMapping; r.toneMappingExposure = 1.0;
+    const s = this.sun; s.castShadow = on;
+    if (on) {
+      const m = q === 'cinema' ? 4096 : 2048; if (s.shadow.mapSize.x !== m) { s.shadow.mapSize.set(m, m); if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; } }
+      const c = s.shadow.camera; c.left = -30; c.right = 30; c.top = 30; c.bottom = -30; c.near = 1; c.far = 80; c.updateProjectionMatrix();
+      s.shadow.bias = -0.0006; s.shadow.normalBias = 0.05;
+    }
+    this.scene.traverse((n) => { if (!n.isMesh) return; const blob = n === this.selRing || (n.material && n.material.userData && n.material.userData.blob); n.castShadow = on && !blob && !n.userData.noShadow && !(n.material && n.material.transparent); n.receiveShadow = on; const ms = Array.isArray(n.material) ? n.material : [n.material]; ms.forEach((m) => { if (m) m.needsUpdate = true; }); });
+  }
 
   setSize(w, h) {
     this.renderer.setPixelRatio(1);
@@ -105,7 +135,7 @@ export class Stage {
     for (const o of project.objects) {
       let rig;
       try {
-        rig = o.avatar ? buildActor(o) : o.glb ? buildGlbProp(o) : o.kind === 'critter' ? (o.design ? buildCharacter(o.design) : buildCritter(o)) : (o.design ? buildCustomProp(o.design) : buildProp(o));
+        rig = o.avatar ? buildActor(o) : isProc(o.glb) ? buildProcProp(o) : o.glb ? buildGlbProp(o) : o.kind === 'critter' ? (o.design ? buildCharacter(o.design) : buildCritter(o)) : (o.design ? buildCustomProp(o.design) : buildProp(o));
         for (const w of rig.warnings || []) this.warnings.push(`${o.name}: ${w}`);
       } catch (e) {
         this.warnings.push(`${o.name}: could not build (${e.message})`);
@@ -113,6 +143,12 @@ export class Stage {
       }
       rig.id = o.id;
       rig.kind = o.kind;
+      if (rig.useEnv) {            // cars get studio reflections so paint, glass and chrome look real (other props are untouched)
+        try {
+          if (!this._env) { const pm = new THREE.PMREMGenerator(this.renderer); this._env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
+          rig.root.traverse((n) => { if (n.isMesh) for (const m of [].concat(n.material)) if (m && m.isMeshStandardMaterial) { m.envMap = this._env; m.envMapIntensity = rig.envIntensity || 0.9; m.needsUpdate = true; } });
+        } catch (e) { this.warnings.push(`${o.name}: reflections unavailable (${e.message})`); }
+      }
       if (!rig.sprite) {
         const sh = new THREE.Mesh(
           new THREE.PlaneGeometry(1, 1),
@@ -141,24 +177,36 @@ export class Stage {
     const poses = new Map();
     for (const o of project.objects) if (this.rigs.get(o.id)) poses.set(o.id, evalPose(project, o.id, o.kind, time));
     try { separate(project, poses, time); } catch (e) { /* collisions are a bonus: never break rendering */ }
-    for (const o of project.objects) {
-      const rig = this.rigs.get(o.id);
-      if (!rig) continue;
-      const pose = poses.get(o.id);
-      rig.apply(pose, time, project);
-      if (this.sim && o.phys && o.kind === 'prop' && applySim(this.sim, o.id, time, rig.root)) { pose.px = rig.root.position.x; pose.pz = rig.root.position.z; pose.py = Math.max(0, rig.root.position.y - 0.5); }
+    try { applySeats(this, project, poses, time); } catch (e) { /* attachments are a bonus */ }
+    const finish = (o, rig, pose) => {
       if (rig.shadow) {
         const r = o.kind === 'critter' ? (rig.shadowR || 1.5) * pose.scale * (rig.species === 'mouse' ? 1.2 : 1) : 2.0 * pose.s * (rig.radius || 1);
         const h = Math.max(0, pose.py);
         const k = r * (1 / (1 + h * 0.25));
         rig.shadow.position.x = pose.px; rig.shadow.position.z = pose.pz;
         rig.shadow.scale.set(k, k, k);
-        rig.shadow.visible = pose.py > -0.9 && (o.kind === 'critter' || pose.s > 0.02);
+        rig.shadow.visible = !this.realShadows && pose.py > -0.9 && (o.kind === 'critter' || pose.s > 0.02) && !((pose.seated || 0) > 0.5);
       }
+    };
+    const actors = project.objects.filter((o) => o.avatar), others = project.objects.filter((o) => !o.avatar);
+    for (const o of actors) { const rig = this.rigs.get(o.id); if (!rig) continue; const pose = poses.get(o.id); pose.seated = Math.max(seatPose(project, o, pose, time) || 0, pose.seated || 0); rig.apply(pose, time, project); finish(o, rig, pose); }
+    try { applyCarries(this, project, poses, time); } catch (e) { /* attachments are a bonus */ }
+    for (const o of others) {
+      const rig = this.rigs.get(o.id);
+      if (!rig) continue;
+      const pose = poses.get(o.id);
+      rig.apply(pose, time, project);
+      if (rig.dims) { try { applyVehicle(rig, o, project, pose, time); } catch (e) { /* optional */ } }
+      if (this.sim && o.phys && o.kind === 'prop' && !carriedAt(project, o.id, time) && applySim(this.sim, o.id, time, rig.root)) { pose.px = rig.root.position.x; pose.pz = rig.root.position.z; pose.py = Math.max(0, rig.root.position.y - 0.5); }
+      finish(o, rig, pose);
     }
+    const styled = !!resolveLook(project.style);        // toon style (look.js) owns shadows, lights and tone when it is on
+    if (!styled && this.toon.cur) this.toon._disable();
+    this.applyQuality(project, styled);
+    for (const id of applyAttachments(project, this.rigs, time)) { const r = this.rigs.get(id); if (r && r.shadow) r.shadow.visible = false; }   // carried props: no ground shadow
     // sky / light mood of the scene
     const L = LOOKS[(project.look && project.look.sky) || 'day'] || LOOKS.day;
-    this.hemi.color.setHex(L.hs); this.hemi.groundColor.setHex(L.hg); this.hemi.intensity = L.hi; this.sun.color.setHex(L.sc); this.sun.intensity = L.si; this.sun.position.set(...L.sp);
+    this.hemi.color.setHex(L.hs); this.hemi.groundColor.setHex(L.hg); this.hemi.intensity = L.hi * (this.realShadows ? 0.5 : 1); this.sun.color.setHex(L.sc); this.sun.intensity = L.si * (this.realShadows ? 1.45 : 1);   // real shadows need contrast between sun and sky this.sun.position.set(...L.sp);
     if (L.fog) { this._lookBg = this._lookBg || new THREE.Color(); this._lookBg.setHex(L.bg); this.scene.fog = this.scene.fog || new THREE.Fog(L.bg, L.fog[0], L.fog[1]); this.scene.fog.color.setHex(L.bg); this.scene.fog.near = L.fog[0]; this.scene.fog.far = L.fog[1]; } else this.scene.fog = null;
     // imported video behind (or instead of) the 3D set
     const bd = activeBackdrop(project, time);
@@ -188,8 +236,8 @@ export class Stage {
       this.selRing.scale.set(s * 1.2, s * 1.2, 1);
     } else this.selRing.visible = false;
 
-    this.fx.update(project.fx, time);
-    this.renderer.render(this.scene, cam);
+    this.fx.update([...(project.fx || []), ...(project.autoFx || [])], time);
+    this.toon.render(project, time, cam);
   }
 
   pick(project, ndcX, ndcY) {

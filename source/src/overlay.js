@@ -17,14 +17,26 @@ export function drawCaptions(ctx, W, H, p, t) {
 }
 
 // Colour grade, vignette and letterbox bars drawn over the finished frame: project.look = { grade:'warm'|'cool'|'noir'|'film'|'teal', vignette:0..1, bars:0..0.2 }
-export const hasLookFx = (p) => !!(p && p.look && (p.look.grade || p.look.vignette || p.look.bars));
+export const hasLookFx = (p) => !!(p && (p.quality === 'cinema' || (p.look && (p.look.grade || p.look.vignette || p.look.bars || p.look.grain || p.look.glow))));
 export function applyLook(ctx, W, H, p) {
-  const l = p && p.look; if (!l) return;
+  const cine = p && p.quality === 'cinema' && !p.style, l = (p && p.look) || (cine ? {} : null); if (!l) return;
   ctx.save();
+  const glow = l.glow ?? (cine ? 0.08 : 0), grain = l.grain ?? (cine ? 0.03 : 0);
+  if (glow > 0 && 'filter' in ctx) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = Math.min(0.6, glow); ctx.filter = `blur(${Math.max(4, Math.round(W / 70))}px) brightness(1.15) contrast(1.25)`; ctx.drawImage(ctx.canvas, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
   const tint = { warm: ['rgba(255,150,60,0.16)', 'soft-light'], cool: ['rgba(60,120,255,0.16)', 'soft-light'], teal: ['rgba(20,120,140,0.20)', 'soft-light'], film: ['rgba(255,190,120,0.10)', 'soft-light'], noir: ['rgba(0,0,0,0.0)', 'source-over'] }[l.grade];
   if (l.grade === 'noir') { const im = ctx.getImageData(0, 0, W, H), d = im.data; for (let i = 0; i < d.length; i += 4) { const g = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11, c = Math.max(0, Math.min(255, (g - 128) * 1.25 + 118)); d[i] = d[i + 1] = d[i + 2] = c; } ctx.putImageData(im, 0, 0); }
   else if (tint) { ctx.globalCompositeOperation = tint[1]; ctx.fillStyle = tint[0]; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
   if (l.vignette) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.hypot(W, H) * 0.55); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${Math.min(0.9, l.vignette)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  if (grain > 0) { grainPattern(ctx, W, H, grain); }
   if (l.bars) { const b = Math.round(H * Math.min(0.2, l.bars)); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b); }
   ctx.restore();
+}
+
+let _noise = null;
+function grainPattern(ctx, W, H, amt) {          // film grain: a noise tile drawn at a random offset every frame
+  if (!_noise) { _noise = document.createElement('canvas'); _noise.width = _noise.height = 256; const g = _noise.getContext('2d'), im = g.createImageData(256, 256); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); }
+  ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = Math.min(0.4, amt * 2);
+  const ox = -Math.floor(Math.random() * 256), oy = -Math.floor(Math.random() * 256);
+  for (let x = ox; x < W; x += 256) for (let y = oy; y < H; y += 256) ctx.drawImage(_noise, x, y);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }

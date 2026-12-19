@@ -10317,6 +10317,1930 @@
    "license": "CC0 (Quaternius)",
    "source": "https://github.com/tilakpatell/tilakverse-assets/tree/main/quaternius/farm-animals",
    "note": "Static low-poly pig (flat-coloured, no animation), Quaternius Farm Animals Pack converted from OBJ."
+  },
+  {
+   "id": "ferrari-458",
+   "name": "Ferrari 458 (real car)",
+   "file": "props/ferrari-458.glb",
+   "kind": "realistic vehicle",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "Check the author's licence before commercial use",
+   "credit": "Ferrari 458 Italia model by vicent091036 (https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6), as used in the three.js examples",
+   "source": "https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/ferrari.glb (Draco decoded, re-compressed with meshopt)",
+   "note": "Real PBR car with full interior, steering wheel and separate wheels. Real-world metre scale, gscale 1. \"color\" repaints the body. Wheels spin when it drives; doors do not open (one mesh). Two seats.",
+   "vehicle": {
+    "yaw": 180,
+    "wheels": [
+     "wheel_fl",
+     "wheel_fr",
+     "wheel_rl",
+     "wheel_rr"
+    ],
+    "wheelRadius": 0.36,
+    "spin": -1,
+    "glass": "Glass_Gray",
+    "glassOpacity": 0.28,
+    "paint": "Body_Color",
+    "doors": false,
+    "seats": {
+     "driver": [
+      0.35,
+      -0.15,
+      -0.18
+     ],
+     "passenger": [
+      -0.35,
+      -0.15,
+      -0.18
+     ]
+    },
+    "wheel": {
+     "l": [
+      0.52,
+      0.8,
+      0.36
+     ],
+     "r": [
+      0.18,
+      0.8,
+      0.36
+     ]
+    },
+    "feet": {
+     "l": [
+      0.14,
+      0.27,
+      0.55
+     ],
+     "r": [
+      -0.12,
+      0.27,
+      0.6
+     ]
+    }
+   }
+  },
+  {
+   "id": "kv-police",
+   "name": "Police (drivable)",
+   "file": "props/kv-police.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 2.7097,
+   "vehicle": {
+    "wheels": [
+     "wheel-back-left",
+     "wheel-front-left",
+     "wheel-back-right",
+     "wheel-front-right"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-taxi",
+   "name": "Taxi (drivable)",
+   "file": "props/kv-taxi.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 2.9909,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-right",
+     "wheel-front-left",
+     "wheel-back-left",
+     "wheel-back-right"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-ambulance",
+   "name": "Ambulance (drivable)",
+   "file": "props/kv-ambulance.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 3.0154,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-right",
+     "wheel-front-left",
+     "wheel-back-right",
+     "wheel-back-left"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-firetruck",
+   "name": "Firetruck (drivable)",
+   "file": "props/kv-firetruck.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 4.6324,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-right",
+     "wheel-front-left",
+     "wheel-back-right",
+     "wheel-back-left"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-van",
+   "name": "Van (drivable)",
+   "file": "props/kv-van.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 3.3091,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-right",
+     "wheel-front-left",
+     "wheel-back-right",
+     "wheel-back-left"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-suv",
+   "name": "Suv (drivable)",
+   "file": "props/kv-suv.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 3.1112,
+   "vehicle": {
+    "wheels": [
+     "wheel-back",
+     "wheel-back-left",
+     "wheel-back-right",
+     "wheel-front-left",
+     "wheel-front-right"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-suv-luxury",
+   "name": "Suv Luxury (drivable)",
+   "file": "props/kv-suv-luxury.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 3.0702,
+   "vehicle": {
+    "wheels": [
+     "wheel-back-right",
+     "wheel-front-right",
+     "wheel-front-left",
+     "wheel-back-left"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-sedan",
+   "name": "Sedan (drivable)",
+   "file": "props/kv-sedan.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 3.2254,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-right",
+     "wheel-back-left",
+     "wheel-back-right",
+     "wheel-front-left"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-sedan-sports",
+   "name": "Sedan Sports (drivable)",
+   "file": "props/kv-sedan-sports.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 3.2157,
+   "vehicle": {
+    "wheels": [
+     "wheel-back-right",
+     "wheel-back-left",
+     "wheel-front-left",
+     "wheel-front-right"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-hatchback-sports",
+   "name": "Hatchback Sports (drivable)",
+   "file": "props/kv-hatchback-sports.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 2.5175,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-right",
+     "wheel-front-left",
+     "wheel-back-right",
+     "wheel-back-left"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-race",
+   "name": "Race (drivable)",
+   "file": "props/kv-race.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 3.0081,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-left",
+     "wheel-front-right",
+     "wheel-back-left",
+     "wheel-back-right"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-race-future",
+   "name": "Race Future (drivable)",
+   "file": "props/kv-race-future.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 3.0827,
+   "vehicle": {
+    "wheels": [
+     "wheel-back-left",
+     "wheel-back-right",
+     "wheel-front-left",
+     "wheel-front-right"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-delivery",
+   "name": "Delivery (drivable)",
+   "file": "props/kv-delivery.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 3.0154,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-right",
+     "wheel-front-left",
+     "wheel-back-right",
+     "wheel-back-left"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-delivery-flat",
+   "name": "Delivery Flat (drivable)",
+   "file": "props/kv-delivery-flat.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 2.5231,
+   "vehicle": {
+    "wheels": [
+     "wheel-back-left",
+     "wheel-front-left",
+     "wheel-back-right",
+     "wheel-front-right"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-garbage-truck",
+   "name": "Garbage Truck (drivable)",
+   "file": "props/kv-garbage-truck.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 4.3117,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-left",
+     "wheel-front-right",
+     "wheel-back-right",
+     "wheel-back-left"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-truck",
+   "name": "Truck (drivable)",
+   "file": "props/kv-truck.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 4.4492,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-right",
+     "wheel-front-left",
+     "wheel-back-right",
+     "wheel-back-left"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-truck-flat",
+   "name": "Truck Flat (drivable)",
+   "file": "props/kv-truck-flat.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 5.1,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-left",
+     "wheel-front-right",
+     "wheel-back-right",
+     "wheel-back-left"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-tractor-police",
+   "name": "Tractor Police (drivable)",
+   "file": "props/kv-tractor-police.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 3.5621,
+   "vehicle": {
+    "wheels": [
+     "wheel-front-right",
+     "wheel-front-left",
+     "wheel-back-right",
+     "wheel-back-left"
+    ],
+    "autoRadius": true,
+    "spin": -1
+   },
+   "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
+  },
+  {
+   "id": "kv-cone",
+   "name": "Cone",
+   "file": "props/kv-cone.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 17.2269,
+   "note": "Kenney Car Kit prop."
+  },
+  {
+   "id": "kv-box",
+   "name": "Box",
+   "file": "props/kv-box.glb",
+   "kind": "vehicles drivable",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/car",
+   "scale": 11.4685,
+   "note": "Kenney Car Kit prop."
+  },
+  {
+   "id": "cc-building-a",
+   "name": "Commercial Building A",
+   "file": "props/cc-building-a.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~1.3 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-b",
+   "name": "Commercial Building B",
+   "file": "props/cc-building-b.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~1.3 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-c",
+   "name": "Commercial Building C",
+   "file": "props/cc-building-c.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~1.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-d",
+   "name": "Commercial Building D",
+   "file": "props/cc-building-d.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~1.3 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-e",
+   "name": "Commercial Building E",
+   "file": "props/cc-building-e.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~1.6 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-f",
+   "name": "Commercial Building F",
+   "file": "props/cc-building-f.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~1.7 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-g",
+   "name": "Commercial Building G",
+   "file": "props/cc-building-g.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~1.7 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-h",
+   "name": "Commercial Building H",
+   "file": "props/cc-building-h.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~1.3 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-i",
+   "name": "Commercial Building I",
+   "file": "props/cc-building-i.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~1.7 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-j",
+   "name": "Commercial Building J",
+   "file": "props/cc-building-j.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~2.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-k",
+   "name": "Commercial Building K",
+   "file": "props/cc-building-k.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~2.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-l",
+   "name": "Commercial Building L",
+   "file": "props/cc-building-l.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~2.3 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-m",
+   "name": "Commercial Building M",
+   "file": "props/cc-building-m.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~3.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-n",
+   "name": "Commercial Building N",
+   "file": "props/cc-building-n.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~2.5 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-skyscraper-a",
+   "name": "Commercial Building Skyscraper A",
+   "file": "props/cc-building-skyscraper-a.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~2.9 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-skyscraper-b",
+   "name": "Commercial Building Skyscraper B",
+   "file": "props/cc-building-skyscraper-b.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~4.5 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-skyscraper-c",
+   "name": "Commercial Building Skyscraper C",
+   "file": "props/cc-building-skyscraper-c.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~4.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-skyscraper-d",
+   "name": "Commercial Building Skyscraper D",
+   "file": "props/cc-building-skyscraper-d.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~5.5 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-building-skyscraper-e",
+   "name": "Commercial Building Skyscraper E",
+   "file": "props/cc-building-skyscraper-e.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~4.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-detail-awning-wide",
+   "name": "Commercial Detail Awning Wide",
+   "file": "props/cc-detail-awning-wide.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~0.8 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-detail-awning",
+   "name": "Commercial Detail Awning",
+   "file": "props/cc-detail-awning.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~0.4 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-detail-overhang-wide",
+   "name": "Commercial Detail Overhang Wide",
+   "file": "props/cc-detail-overhang-wide.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~1.0 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-detail-overhang",
+   "name": "Commercial Detail Overhang",
+   "file": "props/cc-detail-overhang.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~0.5 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-detail-parasol-a",
+   "name": "Commercial Detail Parasol A",
+   "file": "props/cc-detail-parasol-a.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~0.5 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cc-detail-parasol-b",
+   "name": "Commercial Detail Parasol B",
+   "file": "props/cc-detail-parasol-b.glb",
+   "kind": "city commercial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-commercial",
+   "note": "Stylized low-poly, model is ~0.5 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "cr-bridge-pillar-wide",
+   "name": "City Bridge Pillar Wide",
+   "file": "props/cr-bridge-pillar-wide.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-bridge-pillar",
+   "name": "City Bridge Pillar",
+   "file": "props/cr-bridge-pillar.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-construction-barrier",
+   "name": "City Construction Barrier",
+   "file": "props/cr-construction-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-construction-cone",
+   "name": "City Construction Cone",
+   "file": "props/cr-construction-cone.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-construction-light",
+   "name": "City Construction Light",
+   "file": "props/cr-construction-light.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-light-curved-cross",
+   "name": "City Light Curved Cross",
+   "file": "props/cr-light-curved-cross.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-light-curved-double",
+   "name": "City Light Curved Double",
+   "file": "props/cr-light-curved-double.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-light-curved",
+   "name": "City Light Curved",
+   "file": "props/cr-light-curved.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-light-square-cross",
+   "name": "City Light Square Cross",
+   "file": "props/cr-light-square-cross.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-light-square-double",
+   "name": "City Light Square Double",
+   "file": "props/cr-light-square-double.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-light-square",
+   "name": "City Light Square",
+   "file": "props/cr-light-square.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-bend-barrier",
+   "name": "City Road Bend Barrier",
+   "file": "props/cr-road-bend-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-bend-sidewalk",
+   "name": "City Road Bend Sidewalk",
+   "file": "props/cr-road-bend-sidewalk.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-bend-square-barrier",
+   "name": "City Road Bend Square Barrier",
+   "file": "props/cr-road-bend-square-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-bend-square",
+   "name": "City Road Bend Square",
+   "file": "props/cr-road-bend-square.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-bend",
+   "name": "City Road Bend",
+   "file": "props/cr-road-bend.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-bridge",
+   "name": "City Road Bridge",
+   "file": "props/cr-road-bridge.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-crossing",
+   "name": "City Road Crossing",
+   "file": "props/cr-road-crossing.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-crossroad-barrier",
+   "name": "City Road Crossroad Barrier",
+   "file": "props/cr-road-crossroad-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-crossroad-line",
+   "name": "City Road Crossroad Line",
+   "file": "props/cr-road-crossroad-line.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-crossroad-path",
+   "name": "City Road Crossroad Path",
+   "file": "props/cr-road-crossroad-path.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-crossroad",
+   "name": "City Road Crossroad",
+   "file": "props/cr-road-crossroad.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-curve-barrier",
+   "name": "City Road Curve Barrier",
+   "file": "props/cr-road-curve-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-curve-intersection-barrier",
+   "name": "City Road Curve Intersection Barrier",
+   "file": "props/cr-road-curve-intersection-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-curve-intersection",
+   "name": "City Road Curve Intersection",
+   "file": "props/cr-road-curve-intersection.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-curve-pavement",
+   "name": "City Road Curve Pavement",
+   "file": "props/cr-road-curve-pavement.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-curve",
+   "name": "City Road Curve",
+   "file": "props/cr-road-curve.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-driveway-double-barrier",
+   "name": "City Road Driveway Double Barrier",
+   "file": "props/cr-road-driveway-double-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-driveway-double",
+   "name": "City Road Driveway Double",
+   "file": "props/cr-road-driveway-double.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-driveway-single-barrier",
+   "name": "City Road Driveway Single Barrier",
+   "file": "props/cr-road-driveway-single-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-driveway-single",
+   "name": "City Road Driveway Single",
+   "file": "props/cr-road-driveway-single.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-end-barrier",
+   "name": "City Road End Barrier",
+   "file": "props/cr-road-end-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-end-round-barrier",
+   "name": "City Road End Round Barrier",
+   "file": "props/cr-road-end-round-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-end-round",
+   "name": "City Road End Round",
+   "file": "props/cr-road-end-round.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-end",
+   "name": "City Road End",
+   "file": "props/cr-road-end.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-intersection-barrier",
+   "name": "City Road Intersection Barrier",
+   "file": "props/cr-road-intersection-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-intersection-line",
+   "name": "City Road Intersection Line",
+   "file": "props/cr-road-intersection-line.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-intersection-path",
+   "name": "City Road Intersection Path",
+   "file": "props/cr-road-intersection-path.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-intersection",
+   "name": "City Road Intersection",
+   "file": "props/cr-road-intersection.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-roundabout-barrier",
+   "name": "City Road Roundabout Barrier",
+   "file": "props/cr-road-roundabout-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-roundabout",
+   "name": "City Road Roundabout",
+   "file": "props/cr-road-roundabout.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-side-barrier",
+   "name": "City Road Side Barrier",
+   "file": "props/cr-road-side-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-side-entry-barrier",
+   "name": "City Road Side Entry Barrier",
+   "file": "props/cr-road-side-entry-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-side-entry",
+   "name": "City Road Side Entry",
+   "file": "props/cr-road-side-entry.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-side-exit-barrier",
+   "name": "City Road Side Exit Barrier",
+   "file": "props/cr-road-side-exit-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-side-exit",
+   "name": "City Road Side Exit",
+   "file": "props/cr-road-side-exit.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-side",
+   "name": "City Road Side",
+   "file": "props/cr-road-side.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-slant-barrier",
+   "name": "City Road Slant Barrier",
+   "file": "props/cr-road-slant-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-slant-curve-barrier",
+   "name": "City Road Slant Curve Barrier",
+   "file": "props/cr-road-slant-curve-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-slant-curve",
+   "name": "City Road Slant Curve",
+   "file": "props/cr-road-slant-curve.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-slant-flat-curve",
+   "name": "City Road Slant Flat Curve",
+   "file": "props/cr-road-slant-flat-curve.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-slant-flat-high",
+   "name": "City Road Slant Flat High",
+   "file": "props/cr-road-slant-flat-high.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-slant-flat",
+   "name": "City Road Slant Flat",
+   "file": "props/cr-road-slant-flat.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-slant-high-barrier",
+   "name": "City Road Slant High Barrier",
+   "file": "props/cr-road-slant-high-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-slant-high",
+   "name": "City Road Slant High",
+   "file": "props/cr-road-slant-high.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-slant",
+   "name": "City Road Slant",
+   "file": "props/cr-road-slant.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-split-barrier",
+   "name": "City Road Split Barrier",
+   "file": "props/cr-road-split-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-split",
+   "name": "City Road Split",
+   "file": "props/cr-road-split.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-square-barrier",
+   "name": "City Road Square Barrier",
+   "file": "props/cr-road-square-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-square",
+   "name": "City Road Square",
+   "file": "props/cr-road-square.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-straight-barrier-end",
+   "name": "City Road Straight Barrier End",
+   "file": "props/cr-road-straight-barrier-end.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-straight-barrier-half",
+   "name": "City Road Straight Barrier Half",
+   "file": "props/cr-road-straight-barrier-half.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-straight-barrier",
+   "name": "City Road Straight Barrier",
+   "file": "props/cr-road-straight-barrier.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-straight-half",
+   "name": "City Road Straight Half",
+   "file": "props/cr-road-straight-half.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-road-straight",
+   "name": "City Road Straight",
+   "file": "props/cr-road-straight.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-sign-highway-detailed",
+   "name": "City Sign Highway Detailed",
+   "file": "props/cr-sign-highway-detailed.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-sign-highway-wide",
+   "name": "City Sign Highway Wide",
+   "file": "props/cr-sign-highway-wide.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-sign-highway",
+   "name": "City Sign Highway",
+   "file": "props/cr-sign-highway.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-tile-high",
+   "name": "City Tile High",
+   "file": "props/cr-tile-high.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-tile-low",
+   "name": "City Tile Low",
+   "file": "props/cr-tile-low.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-tile-slant",
+   "name": "City Tile Slant",
+   "file": "props/cr-tile-slant.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "cr-tile-slantHigh",
+   "name": "City Tile SlantHigh",
+   "file": "props/cr-tile-slantHigh.glb",
+   "kind": "city roads",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-roads",
+   "note": "Stylized low-poly road/bridge/street-light piece (~1 unit). Use \"gscale\" 4-6 and tile pieces edge to edge."
+  },
+  {
+   "id": "ci-building-a",
+   "name": "Industrial Building A",
+   "file": "props/ci-building-a.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~2.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-b",
+   "name": "Industrial Building B",
+   "file": "props/ci-building-b.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~2.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-c",
+   "name": "Industrial Building C",
+   "file": "props/ci-building-c.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~2.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-d",
+   "name": "Industrial Building D",
+   "file": "props/ci-building-d.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.4 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-e",
+   "name": "Industrial Building E",
+   "file": "props/ci-building-e.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.7 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-f",
+   "name": "Industrial Building F",
+   "file": "props/ci-building-f.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.9 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-g",
+   "name": "Industrial Building G",
+   "file": "props/ci-building-g.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.7 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-h",
+   "name": "Industrial Building H",
+   "file": "props/ci-building-h.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.3 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-i",
+   "name": "Industrial Building I",
+   "file": "props/ci-building-i.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.3 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-j",
+   "name": "Industrial Building J",
+   "file": "props/ci-building-j.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.3 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-k",
+   "name": "Industrial Building K",
+   "file": "props/ci-building-k.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.3 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-l",
+   "name": "Industrial Building L",
+   "file": "props/ci-building-l.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~2.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-m",
+   "name": "Industrial Building M",
+   "file": "props/ci-building-m.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.7 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-n",
+   "name": "Industrial Building N",
+   "file": "props/ci-building-n.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.9 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-o",
+   "name": "Industrial Building O",
+   "file": "props/ci-building-o.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.2 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-p",
+   "name": "Industrial Building P",
+   "file": "props/ci-building-p.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.7 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-q",
+   "name": "Industrial Building Q",
+   "file": "props/ci-building-q.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~2.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-r",
+   "name": "Industrial Building R",
+   "file": "props/ci-building-r.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~2.5 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-s",
+   "name": "Industrial Building S",
+   "file": "props/ci-building-s.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~2.1 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-building-t",
+   "name": "Industrial Building T",
+   "file": "props/ci-building-t.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.7 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-chimney-basic",
+   "name": "Industrial Chimney Basic",
+   "file": "props/ci-chimney-basic.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.0 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-chimney-large",
+   "name": "Industrial Chimney Large",
+   "file": "props/ci-chimney-large.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.7 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-chimney-medium",
+   "name": "Industrial Chimney Medium",
+   "file": "props/ci-chimney-medium.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~1.9 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-chimney-small",
+   "name": "Industrial Chimney Small",
+   "file": "props/ci-chimney-small.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~0.8 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "ci-detail-tank",
+   "name": "Industrial Detail Tank",
+   "file": "props/ci-detail-tank.glb",
+   "kind": "city industrial",
+   "style": "stylized",
+   "license": "CC0 (Kenney)",
+   "source": "https://github.com/shorepine/kenney/tree/main/3d/city-industrial",
+   "note": "Stylized low-poly, model is ~0.8 units. Use \"gscale\" 3-6 for buildings (people are ~3 units tall)."
+  },
+  {
+   "id": "qs-sign-noparking",
+   "name": "Street Sign Noparking",
+   "file": "props/qs-sign-noparking.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-sign-stop",
+   "name": "Street Sign Stop",
+   "file": "props/qs-sign-stop.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-sign-triangle",
+   "name": "Street Sign Triangle",
+   "file": "props/qs-sign-triangle.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-3way",
+   "name": "Street Street 3way",
+   "file": "props/qs-street-3way.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-3way-2",
+   "name": "Street Street 3way 2",
+   "file": "props/qs-street-3way-2.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-4way",
+   "name": "Street Street 4way",
+   "file": "props/qs-street-4way.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-4way-2",
+   "name": "Street Street 4way 2",
+   "file": "props/qs-street-4way-2.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-bridge",
+   "name": "Street Street Bridge",
+   "file": "props/qs-street-bridge.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-bridge-ramp",
+   "name": "Street Street Bridge Ramp",
+   "file": "props/qs-street-bridge-ramp.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-bridge-underpass",
+   "name": "Street Street Bridge Underpass",
+   "file": "props/qs-street-bridge-underpass.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-bridge-water",
+   "name": "Street Street Bridge Water",
+   "file": "props/qs-street-bridge-water.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-bridge-waterramp",
+   "name": "Street Street Bridge Waterramp",
+   "file": "props/qs-street-bridge-waterramp.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-curve",
+   "name": "Street Street Curve",
+   "file": "props/qs-street-curve.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-deadend",
+   "name": "Street Street Deadend",
+   "file": "props/qs-street-deadend.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-elevated",
+   "name": "Street Street Elevated",
+   "file": "props/qs-street-elevated.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-elevated-ramp",
+   "name": "Street Street Elevated Ramp",
+   "file": "props/qs-street-elevated-ramp.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-empty",
+   "name": "Street Street Empty",
+   "file": "props/qs-street-empty.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-empty-water",
+   "name": "Street Street Empty Water",
+   "file": "props/qs-street-empty-water.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-street-straight",
+   "name": "Street Street Straight",
+   "file": "props/qs-street-straight.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-streetlight-double",
+   "name": "Street Streetlight Double",
+   "file": "props/qs-streetlight-double.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-streetlight-single",
+   "name": "Street Streetlight Single",
+   "file": "props/qs-streetlight-single.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-streetlight-triple",
+   "name": "Street Streetlight Triple",
+   "file": "props/qs-streetlight-triple.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-trafficlight",
+   "name": "Street Trafficlight",
+   "file": "props/qs-trafficlight.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
+  },
+  {
+   "id": "qs-trafficlight-2",
+   "name": "Street Trafficlight 2",
+   "file": "props/qs-trafficlight-2.glb",
+   "kind": "city streets",
+   "style": "stylized",
+   "license": "CC0 (Quaternius)",
+   "source": "https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/street_pack",
+   "note": "Quaternius street prop (CC0). Use \"gscale\" to fit."
   }
  ],
  "audio": [

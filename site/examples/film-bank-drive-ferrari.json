@@ -1,0 +1,898 @@
+{
+  "name": "The Deposit (Ferrari)",
+  "fps": 24,
+  "width": 1280,
+  "height": 720,
+  "scenes": [
+    {
+      "name": "Bank exit",
+      "set": "street",
+      "footsteps": "concrete",
+      "duration": 9.5,
+      "fade": [
+        0.5,
+        0
+      ],
+      "cast": [
+        {
+          "id": "chidi",
+          "avatar": "business_male_05",
+          "skin": "dark",
+          "at": [
+            0,
+            -4.2
+          ],
+          "face": 0
+        },
+        {
+          "id": "guard",
+          "avatar": "security_male_01",
+          "skin": "dark",
+          "at": [
+            3.2,
+            -3
+          ],
+          "face": -60
+        }
+      ],
+      "props": [
+        {
+          "id": "bank",
+          "glb": "city-building-small-a",
+          "gscale": 7,
+          "at": [
+            0,
+            -7
+          ]
+        },
+        {
+          "id": "b2",
+          "glb": "city-building-small-c",
+          "gscale": 5,
+          "at": [
+            -11,
+            -7
+          ]
+        },
+        {
+          "id": "b3",
+          "glb": "city-building-small-b",
+          "gscale": 5,
+          "at": [
+            11,
+            -7
+          ]
+        },
+        {
+          "id": "road",
+          "glb": "city-road-straight",
+          "gscale": 5,
+          "at": [
+            0,
+            5
+          ]
+        },
+        {
+          "id": "case",
+          "glb": "proc-briefcase",
+          "at": [
+            0.5,
+            -4.2
+          ]
+        }
+      ],
+      "audio": [
+        {
+          "id": "city-ambience",
+          "loop": true,
+          "vol": 0.3
+        }
+      ],
+      "captions": [
+        {
+          "t": 0.3,
+          "dur": 2.5,
+          "text": "Lagos City Bank",
+          "pos": "top"
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0.4,
+          "who": "case",
+          "do": "attach",
+          "to": "chidi",
+          "bone": "rhand",
+          "anchor": "top",
+          "off": [
+            0.04,
+            0,
+            0.0
+          ]
+        },
+        {
+          "t": 0.8,
+          "who": "chidi",
+          "do": "walk",
+          "to": [
+            0,
+            0
+          ],
+          "clip": "walk_cool_01"
+        },
+        {
+          "who": "chidi",
+          "do": "face",
+          "to": [
+            3.2,
+            -3
+          ]
+        },
+        {
+          "who": "chidi",
+          "do": "say",
+          "mood": "smug",
+          "text": "Good evening, officer.",
+          "voice": "kokoro",
+          "voiceName": "am_adam"
+        },
+        {
+          "who": "guard",
+          "do": "say",
+          "mood": "happy",
+          "text": "Good evening, sir. Safe journey.",
+          "voice": "kokoro",
+          "voiceName": "bm_george",
+          "after": "chidi"
+        },
+        {
+          "who": "chidi",
+          "do": "walk",
+          "to": [
+            5,
+            3
+          ],
+          "clip": "walk_cool_01",
+          "after": "guard"
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "pos": [
+            0,
+            2.5,
+            9
+          ],
+          "look": [
+            0,
+            2,
+            -4
+          ],
+          "fov": 40
+        },
+        {
+          "t": 1.5,
+          "dur": 2.5,
+          "pos": [
+            -1,
+            2,
+            4
+          ],
+          "look": [
+            0,
+            2.2,
+            0
+          ],
+          "fov": 30
+        },
+        {
+          "t": 4,
+          "cut": true,
+          "pos": [
+            4,
+            2.5,
+            6
+          ],
+          "look": [
+            2,
+            2,
+            0
+          ],
+          "fov": 32
+        },
+        {
+          "t": 6,
+          "dur": 3,
+          "pos": [
+            4,
+            2,
+            10
+          ],
+          "look": [
+            5,
+            2,
+            2
+          ],
+          "fov": 35
+        }
+      ]
+    },
+    {
+      "name": "Car start",
+      "set": "street",
+      "duration": 6,
+      "cast": [
+        {
+          "id": "chidi",
+          "avatar": "business_male_05",
+          "skin": "dark",
+          "at": [
+            0,
+            4.6
+          ],
+          "face": 90
+        }
+      ],
+      "props": [
+        {
+          "id": "road",
+          "glb": "city-road-straight",
+          "gscale": 5,
+          "at": [
+            0,
+            5
+          ]
+        },
+        {
+          "id": "b3",
+          "glb": "city-building-small-b",
+          "gscale": 7,
+          "at": [
+            0,
+            -8
+          ]
+        },
+        {
+          "id": "car",
+          "glb": "ferrari-458",
+          "at": [
+            4,
+            1
+          ],
+          "face": -90
+        },
+        {
+          "id": "case",
+          "glb": "proc-briefcase",
+          "at": [
+            0,
+            0
+          ]
+        }
+      ],
+      "audio": [
+        {
+          "id": "city-ambience",
+          "loop": true,
+          "vol": 0.2
+        },
+        {
+          "t": 3.2,
+          "id": "familiar-roads",
+          "loop": true,
+          "vol": 0.5
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "who": "case",
+          "do": "attach",
+          "to": "chidi",
+          "bone": "rhand",
+          "anchor": "top",
+          "off": [
+            0.04,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0,
+          "who": "chidi",
+          "do": "walk",
+          "to": [
+            3.9,
+            4.4
+          ]
+        },
+        {
+          "t": 2.0,
+          "who": "chidi",
+          "do": "seat",
+          "car": "car",
+          "seat": "driver",
+          "dur": 1.0
+        },
+        {
+          "t": 2.0,
+          "who": "case",
+          "do": "attach",
+          "to": "car",
+          "anchor": "bottom",
+          "off": [
+            -0.35,
+            0.42,
+            -0.15
+          ]
+        },
+        {
+          "t": 3.3,
+          "do": "sound",
+          "id": "car-start"
+        },
+        {
+          "t": 4.5,
+          "do": "sound",
+          "id": "engine-idle-loop",
+          "vol": 0.4
+        },
+        {
+          "t": 3.1,
+          "who": "chidi",
+          "do": "reach",
+          "hand": "r",
+          "target": {
+            "id": "car",
+            "wheel": "r"
+          },
+          "dur": 0.4
+        },
+        {
+          "t": 3.1,
+          "who": "chidi",
+          "do": "reach",
+          "hand": "l",
+          "target": {
+            "id": "car",
+            "wheel": "l"
+          },
+          "dur": 0.4
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "pos": [
+            -2,
+            3,
+            14
+          ],
+          "look": [
+            3,
+            1.5,
+            3
+          ],
+          "fov": 36
+        },
+        {
+          "t": 2.5,
+          "dur": 2.5,
+          "pos": [
+            8,
+            2.5,
+            13
+          ],
+          "look": [
+            4,
+            2,
+            1.5
+          ],
+          "fov": 32
+        },
+        {
+          "t": 4.8,
+          "dur": 1.2,
+          "pos": [
+            12,
+            2.5,
+            8
+          ],
+          "look": [
+            4,
+            2,
+            1
+          ],
+          "fov": 30
+        }
+      ]
+    },
+    {
+      "name": "Bridge drive",
+      "set": "stage",
+      "duration": 8,
+      "cast": [
+        {
+          "id": "chidi",
+          "avatar": "business_male_05",
+          "skin": "dark",
+          "at": [
+            0,
+            0
+          ],
+          "face": -90
+        }
+      ],
+      "props": [
+        {
+          "id": "r0",
+          "glb": "road-asphalt-10m",
+          "face": 90,
+          "at": [
+            -20,
+            0
+          ]
+        },
+        {
+          "id": "r1",
+          "glb": "road-asphalt-10m",
+          "face": 90,
+          "at": [
+            -10,
+            0
+          ]
+        },
+        {
+          "id": "r2",
+          "glb": "road-asphalt-10m",
+          "face": 90,
+          "at": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "r3",
+          "glb": "road-asphalt-10m",
+          "face": 90,
+          "at": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "r4",
+          "glb": "road-asphalt-10m",
+          "face": 90,
+          "at": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "r5",
+          "glb": "road-asphalt-10m",
+          "face": 90,
+          "at": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "l1",
+          "glb": "street-lamp",
+          "at": [
+            -12,
+            -5
+          ]
+        },
+        {
+          "id": "l2",
+          "glb": "street-lamp",
+          "at": [
+            0,
+            -5
+          ]
+        },
+        {
+          "id": "l3",
+          "glb": "street-lamp",
+          "at": [
+            12,
+            -5
+          ]
+        },
+        {
+          "id": "l4",
+          "glb": "street-lamp",
+          "at": [
+            -6,
+            5
+          ]
+        },
+        {
+          "id": "l5",
+          "glb": "street-lamp",
+          "at": [
+            6,
+            5
+          ]
+        },
+        {
+          "id": "car",
+          "glb": "ferrari-458",
+          "at": [
+            26,
+            0
+          ],
+          "face": -90
+        },
+        {
+          "id": "case",
+          "glb": "proc-briefcase",
+          "at": [
+            0,
+            0
+          ]
+        }
+      ],
+      "audio": [
+        {
+          "id": "familiar-roads",
+          "loop": true,
+          "vol": 0.5
+        },
+        {
+          "id": "oc-car-engine-slow",
+          "loop": true,
+          "vol": 0.3
+        },
+        {
+          "t": 2,
+          "id": "river-loop",
+          "loop": true,
+          "vol": 0.3
+        }
+      ],
+      "captions": [
+        {
+          "t": 3,
+          "dur": 3,
+          "text": "Third Mainland Bridge",
+          "pos": "top"
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "who": "chidi",
+          "do": "seat",
+          "car": "car",
+          "seat": "driver",
+          "dur": 0.05,
+          "door": false
+        },
+        {
+          "t": 0,
+          "who": "chidi",
+          "do": "reach",
+          "hand": "r",
+          "target": {
+            "id": "car",
+            "wheel": "r"
+          },
+          "dur": 0.1
+        },
+        {
+          "t": 0,
+          "who": "chidi",
+          "do": "reach",
+          "hand": "l",
+          "target": {
+            "id": "car",
+            "wheel": "l"
+          },
+          "dur": 0.1
+        },
+        {
+          "t": 0,
+          "who": "case",
+          "do": "attach",
+          "to": "car",
+          "anchor": "bottom",
+          "off": [
+            -0.35,
+            0.42,
+            -0.15
+          ]
+        },
+        {
+          "t": 0,
+          "who": "car",
+          "do": "travel",
+          "to": [
+            -26,
+            0
+          ],
+          "speed": 6.5
+        },
+        {
+          "t": 0,
+          "who": "camera",
+          "do": "follow",
+          "target": "car",
+          "dur": 2,
+          "off": [
+            6,
+            2.2,
+            6
+          ],
+          "lookoff": [
+            0,
+            1.3,
+            0
+          ]
+        },
+        {
+          "t": 2,
+          "who": "camera",
+          "do": "follow",
+          "target": "car",
+          "dur": 3,
+          "off": [
+            0,
+            3.5,
+            -11
+          ],
+          "lookoff": [
+            0,
+            1.4,
+            2
+          ]
+        },
+        {
+          "t": 5,
+          "who": "camera",
+          "do": "follow",
+          "target": "car",
+          "dur": 3,
+          "off": [
+            0,
+            16,
+            8
+          ],
+          "lookoff": [
+            0,
+            1,
+            0
+          ],
+          "rel": false
+        }
+      ]
+    },
+    {
+      "name": "Phone call",
+      "set": "stage",
+      "duration": 7,
+      "cast": [
+        {
+          "id": "chidi",
+          "avatar": "business_male_05",
+          "skin": "dark",
+          "at": [
+            0,
+            0
+          ],
+          "face": -90
+        }
+      ],
+      "props": [
+        {
+          "id": "r0",
+          "glb": "road-asphalt-10m",
+          "face": 90,
+          "at": [
+            -20,
+            0
+          ]
+        },
+        {
+          "id": "r1",
+          "glb": "road-asphalt-10m",
+          "face": 90,
+          "at": [
+            -10,
+            0
+          ]
+        },
+        {
+          "id": "r2",
+          "glb": "road-asphalt-10m",
+          "face": 90,
+          "at": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "r3",
+          "glb": "road-asphalt-10m",
+          "face": 90,
+          "at": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "car",
+          "glb": "ferrari-458",
+          "at": [
+            14,
+            0
+          ],
+          "face": -90
+        },
+        {
+          "id": "phone",
+          "glb": "mobile-phone",
+          "at": [
+            0,
+            30
+          ]
+        }
+      ],
+      "audio": [
+        {
+          "id": "familiar-roads",
+          "loop": true,
+          "vol": 0.3
+        },
+        {
+          "id": "oc-car-engine-slow",
+          "loop": true,
+          "vol": 0.2
+        },
+        {
+          "t": 1.0,
+          "id": "phone-ring",
+          "vol": 0.8
+        }
+      ],
+      "captions": [
+        {
+          "t": 1,
+          "dur": 2.5,
+          "text": "Incoming call: Mum",
+          "pos": "bottom"
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "who": "chidi",
+          "do": "seat",
+          "car": "car",
+          "seat": "driver",
+          "dur": 0.05,
+          "door": false
+        },
+        {
+          "t": 0,
+          "who": "car",
+          "do": "travel",
+          "to": [
+            -14,
+            0
+          ],
+          "speed": 4
+        },
+        {
+          "t": 0,
+          "who": "chidi",
+          "do": "reach",
+          "hand": "l",
+          "target": {
+            "id": "car",
+            "wheel": "l"
+          },
+          "dur": 0.1
+        },
+        {
+          "t": 0,
+          "who": "chidi",
+          "do": "reach",
+          "hand": "r",
+          "target": {
+            "id": "car",
+            "wheel": "r"
+          },
+          "dur": 0.1
+        },
+        {
+          "t": 2.0,
+          "who": "chidi",
+          "do": "reach",
+          "hand": "r",
+          "target": {
+            "bone": "pelvis",
+            "off": [
+              -0.2,
+              0.02,
+              0.08
+            ]
+          },
+          "dur": 0.6
+        },
+        {
+          "t": 2.6,
+          "who": "phone",
+          "do": "attach",
+          "to": "chidi",
+          "bone": "rhand",
+          "anchor": "center",
+          "off": [
+            0,
+            0,
+            0.03
+          ]
+        },
+        {
+          "t": 2.6,
+          "who": "chidi",
+          "do": "reach",
+          "hand": "r",
+          "target": {
+            "bone": "head",
+            "off": [
+              -0.12,
+              0.0,
+              0.06
+            ]
+          },
+          "dur": 0.7
+        },
+        {
+          "t": 3.3,
+          "who": "chidi",
+          "do": "look",
+          "target": [
+            -30,
+            2.5,
+            0
+          ],
+          "dur": 0.5
+        },
+        {
+          "t": 3.4,
+          "who": "chidi",
+          "do": "say",
+          "mood": "happy",
+          "text": "Hello, Mum! Yes, I just left the bank. I am on my way.",
+          "voice": "kokoro",
+          "voiceName": "am_adam",
+          "gesture": "none"
+        },
+        {
+          "t": 0,
+          "who": "camera",
+          "do": "follow",
+          "target": "car",
+          "dur": 7,
+          "off": [
+            -5.2,
+            4.4,
+            -3.6
+          ],
+          "lookoff": [
+            0.1,
+            2.3,
+            0.9
+          ],
+          "fov": 28
+        }
+      ]
+    }
+  ],
+  "style": "badguys"
+}

@@ -248,7 +248,7 @@ export async function startAudio(project, t) {
   }
   for (const v of videoAudioEntries(project)) if (v.t + v.dur >= t) playBuffer(v.buf, v.t - t, t - v.t, v.vol, false, 0);
   const tok = live.token;
-  for (const a of project.audio || []) {
+  for (const a of [...(project.audio || []), ...(project.autoAudio || [])]) {
     const path = pathOf(a); if (!path) continue;
     const go = (buf) => { if (tok === live.token && a.t + (a.dur ? a.dur : a.loop ? 1e9 : buf.duration) >= t) playBuffer(buf, a.t - t, t - a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0); };
     const buf = decoded.get(path);
@@ -257,7 +257,7 @@ export async function startAudio(project, t) {
 }
 
 export async function prepareSceneAudio(project) {
-  for (const a of project.audio || []) { try { await loadKitAudio(pathOf(a)); } catch (e) { /* reported at export */ } }
+  for (const a of [...(project.audio || []), ...(project.autoAudio || [])]) { try { await loadKitAudio(pathOf(a)); } catch (e) { /* reported at export */ } }
 }
 
 // ---------------------------------------------------------------- mix to WAV
@@ -277,7 +277,7 @@ export async function mixToBuffer(project) {
   for (const id of Object.keys(project.speech || {})) for (const e of project.speech[id]) {
     const c = cache.get(skey(e)); if (c) add(c.buffer, e.t, e.volume ?? 1, false);
   }
-  for (const a of project.audio || []) {
+  for (const a of [...(project.audio || []), ...(project.autoAudio || [])]) {
     const path = pathOf(a); if (!path) continue;
     let b = decoded.get(path);
     if (!b) { try { b = await loadKitAudio(path); } catch (e) { continue; } }

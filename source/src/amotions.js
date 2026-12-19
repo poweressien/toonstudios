@@ -33,14 +33,14 @@ export const clipInfo = (name, set = 'm') => {
 };
 const setOf = (p, id) => { const o = objOf(p, id), i = o && kit.avatarInfo(o.avatar); return i ? i.anims : 'm'; };
 
-function putClip(p, id, e) {
+export function putClip(p, id, e) {
   const list = (p.clips || (p.clips = {}))[id] || (p.clips[id] = []);
   p.clips[id] = list.filter((x) => Math.abs(x.t - e.t) > 1e-4);
   p.clips[id].push(e);
   p.clips[id].sort((a, b) => a.t - b.t);
 }
-function dropClipsBetween(p, id, a, b) { if (p.clips && p.clips[id]) p.clips[id] = p.clips[id].filter((x) => x.t <= a + 1e-4 || x.t >= b - 1e-4); }
-function backToIdle(p, id, t, fade = 0.3) {
+export function dropClipsBetween(p, id, a, b) { if (p.clips && p.clips[id]) p.clips[id] = p.clips[id].filter((x) => x.t <= a + 1e-4 || x.t >= b - 1e-4); }
+export function backToIdle(p, id, t, fade = 0.3) {
   const list = (p.clips && p.clips[id]) || [];
   if (!list.some((x) => Math.abs(x.t - t) < 1e-3)) putClip(p, id, { t, clip: DEFAULT_IDLE, loop: true, fade });
 }
@@ -104,7 +104,7 @@ export function planPath(a, b, obs, depth = 0) {
   return [...planPath(a, wp, rest, depth + 1), ...planPath(wp, to, rest, depth + 1)];
 }
 
-function locomotion(p, id, t0, o, def) {
+export function locomotion(p, id, t0, o, def) {
   const pose = evalPose(p, id, 'critter', t0);
   const [tx0, tz0] = o.to || [pose.px, pose.pz];
   const obs = o.avoid === false ? [] : obstaclesFor(p, id, t0);

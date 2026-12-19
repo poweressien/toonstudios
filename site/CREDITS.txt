@@ -25,3 +25,7 @@ Real downloaded assets (not generated for this kit), all from public GitHub repo
 - 172 Oculus Audio Pack 01 sounds: CC BY 4.0, credit REQUIRED: "Oculus Audio Pack 01" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under CC BY 4.0.
 - 117 motion-capture clips (names start with cmu_): Carnegie Mellon University Graphics Lab Motion Capture Database, free for any use; credit CMU (see licenses/CMU-mocap-NOTICE.txt).
 Licence texts are in the licenses folder. Items that need credit carry "credit" in catalog.json.
+
+v4.1: props/ferrari-458.glb - Ferrari 458 Italia model by vicent91036 (https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6), taken from the three.js examples. Check the author's licence before commercial use and credit them in your video description.
+
+v4.2: props/kv-*, cc-*, cr-*, ci-* are Kenney 3D kits (car, city-commercial, city-roads, city-industrial), CC0, via https://github.com/shorepine/kenney/tree/main/3d . props/qs-* is the Quaternius Street Pack, CC0, via https://github.com/trebeljahr/quaternius-showcase . No credit required; thank you Kenney and Quaternius.

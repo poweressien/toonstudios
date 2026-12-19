@@ -33,6 +33,9 @@ export function addObject(p, spec) {
     const o = { id, kind: 'critter', species: 'person3d', name: spec.name || spec.avatar.replace(/_/g, ' '), avatar: spec.avatar, body: '#8890a8', belly: '#8890a8', accent: '#8890a8' };
     for (const k of ['skin', 'hair', 'outfit', 'lower']) if (spec[k]) o[k] = spec[k];
     if (spec.elder) o.elder = true;
+    if (spec.mannequin) o.mannequin = spec.mannequin;
+    if (spec.legs != null) o.legs = +spec.legs;      // 0..1 how much the legs are straightened/planted (default 0.9)
+    if (spec.phantom) o.phantom = true;
     if (spec.acc) o.acc = Array.isArray(spec.acc) ? spec.acc.slice() : [spec.acc];
     p.objects.push(o);
     setKey(p, id, 'px', 0, at[0]); setKey(p, id, 'pz', 0, at[1]);

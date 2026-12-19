@@ -65,13 +65,18 @@ export function initFilm(api) {
       const comp = document.createElement('canvas'); comp.width = W; comp.height = H; const cx = comp.getContext('2d');
       const draw = async (i) => {
         let s = starts.length - 1; while (starts[s] > i) s--;
-        const p = scenes[s], f = i - starts[s];
-        if (s !== cur) { cur = s; stage.rebuild(p); stage.setSize(W, H); await Promise.allSettled([...kit.gltf.values()]); await sleep(120); await stage.ensurePhysics(p); }
-        const t = frameTime(p, f); await seekExact(p, t); stage.render(p, t, { gizmos: false });
+        const p = scenes[s], f = i - starts[s], cine = p.quality === 'cinema', ss = cine ? 2 : 1, nb = p.motionBlur > 0 ? Math.min(8, Math.max(2, Math.round(p.motionBlur * 8))) : cine ? 4 : 1;
+        if (s !== cur) { cur = s; stage.rebuild(p); stage.setSize(W * ss, H * ss); await Promise.allSettled([...kit.gltf.values()]); await sleep(120); await stage.ensurePhysics(p); }
+        const t = frameTime(p, f); await seekExact(p, t);
         const fade = p.fade; let a = 0;
         if (fade) { const tin = fade[0] || 0, tout = fade[1] || 0, d = frames[s] / fps, tt = f / fps; if (tin && tt < tin) a = 1 - tt / tin; if (tout && tt > d - tout) a = Math.max(a, (tt - (d - tout)) / tout); }
-        if (a > 0.003 || activeCaptions(p, t).length || hasLookFx(p)) { cx.drawImage(stage.canvas, 0, 0, W, H); applyLook(cx, W, H, p); drawCaptions(cx, W, H, p, t); if (a > 0.003) { cx.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; cx.fillRect(0, 0, W, H); } return comp; }
-        return stage.canvas;
+        const post = a > 0.003 || activeCaptions(p, t).length || hasLookFx(p) || ss > 1 || nb > 1;
+        if (!post) { stage.render(p, t, { gizmos: false }); return stage.canvas; }
+        const shutter = (p.shutter ?? 0.5) / fps;           // 180 degree shutter: sub-frames averaged = motion blur
+        for (let k = 0; k < nb; k++) { stage.render(p, nb > 1 ? Math.max(0, t + (k / (nb - 1) - 0.5) * shutter) : t, { gizmos: false }); cx.globalAlpha = 1 / (k + 1); cx.drawImage(stage.canvas, 0, 0, W, H); }
+        cx.globalAlpha = 1;
+        applyLook(cx, W, H, p); drawCaptions(cx, W, H, p, t); if (a > 0.003) { cx.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; cx.fillRect(0, 0, W, H); }
+        return comp;
       };
       try { return await exportMP4(stage, outP, prog, signal, { buffer }, { total, draw }); }
       finally { await film.go(S.sceneIdx); }

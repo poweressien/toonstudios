@@ -49,3 +49,6 @@ Optional: GitHub Pages also hosts `site/` (Settings > Pages > Source: GitHub Act
 - Video import: "Import video…" button (left panel, Sound). Use as `"backdrop":{"video":"x.mp4",...}` behind the 3D scene or as a cut-in scene `"clip":{"video":"x.mp4","from":3,"to":9}`. Frame-exact in MP4 export, with the video's sound mixed in. Imported files are kept in the browser (IndexedDB) across reloads.
 - Voices: the voice engine's WebAssembly (22 MB) is now served from `site/vendor/ort/` instead of a CDN (it failed to download on some networks). The site falls back to the CDN if the files are missing.
 - Looks: per scene `"look":{"sky":"day|golden|dusk|night|overcast","grade":"warm|cool|teal|film|noir","vignette":0.4,"bars":0.08}` for cinematic light, colour grade, vignette and letterbox bars (screenshots and exports).
+
+## v6: body engine, carry, vehicles, poses, mannequin, render levels
+See `docs/ENGINEERING_STANDARD.md`. New source: `source/src/rigfx.js` (legs, poses, carry arms), `attach.js` (carry attach, seats, doors, wheels), `vehicle.js` (script commands). Script keys: `quality`, `motionBlur`, `mannequin`, `legs`, commands `pose carry pickup put_down give enter_car exit_car drive`.

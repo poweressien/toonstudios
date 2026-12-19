@@ -894,6 +894,7 @@ try { window.__toon = { S, stage, solidsAt }; } catch (e) { /* debug hook only *
 restoreVideos().then(() => { if (S.project && S.project.backdrop) frame(); });
 S.film = initFilm({ S, stage, afterProjectChange, prepareVoices, prepareAll, mixToBuffer, stopAudio });
 initLive({ S, videoList, missingVideo, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast });
+S.test = { liveLoad, seek, frame };       // used by automated render tests (headless browser); harmless in normal use
 if (!booted) { const r = runScript(DEMO); S.project = r.project; }
 defaultHint();
 afterProjectChange(true);

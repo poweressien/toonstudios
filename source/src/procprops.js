@@ -1,0 +1,137 @@
+// Procedural props built in code (no GLB needed). Use as {"glb":"proc-car"} / {"glb":"proc-briefcase"} like any kit prop.
+// Everything is modelled in METRES; the group is scaled by ACTOR_UNITS * gscale, so offsets in commands are metres too.
+//   proc-car:        sedan with transparent glass, interior, seats, steering wheel, lights, spinning wheels.
+//                    Front = +z, driver (left-hand drive) at local +x. "color" sets the paint.
+//   proc-briefcase:  leather attache case with handle and clasps. Long side along z (hangs parallel to the body when carried).
+import * as THREE from 'three';
+import { ACTOR_UNITS, PROC_VEHICLE } from './bodies.js';
+
+const D = Math.PI / 180;
+
+// seat anchors / hand targets live in bodies.js (PROC_VEHICLE) so kit cars can define their own; re-exported here for convenience
+export const CAR_SEATS = PROC_VEHICLE.seats;
+export const CAR_WHEEL = PROC_VEHICLE.wheel;
+export const DOOR_OPEN_DEG = 68;
+
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.1, ...o });
+const box = (w, h, d, x, y, z, m) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); return mesh; };
+// 2D profile in (z, y) pulled across the car's width
+function profile(pts, width, m, bevel = 0.04) {
+  const s = new THREE.Shape(); pts.forEach((p, i) => (i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]))); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: width, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, steps: 1 });
+  g.translate(0, 0, -width / 2); g.rotateY(-Math.PI / 2);
+  return new THREE.Mesh(g, m);
+}
+// a bar between two (z,y) points at side x
+function bar(a, b, x, t, m) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), mesh = new THREE.Mesh(new THREE.BoxGeometry(t, t, len), m);
+  mesh.position.set(x, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2); mesh.rotation.x = -Math.atan2(b[1] - a[1], b[0] - a[0]); return mesh;
+}
+
+// a flat slab between two (z,y) points spanning the car's width (windscreen, rear glass)
+function slab(a, b, width, t, m) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), mesh = new THREE.Mesh(new THREE.BoxGeometry(width, t, len), m);
+  mesh.position.set(0, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2); mesh.rotation.x = -Math.atan2(b[1] - a[1], b[0] - a[0]); return mesh;
+}
+
+function buildCar(o, g) {
+  const paint = mat(o.color || '#1b3a8a', { roughness: 0.32, metalness: 0.35 });
+  const dark = mat('#15161a', { roughness: 0.7 }), grey = mat('#3a3d44', { roughness: 0.8 });
+  const glass = mat('#9cc4de', { transparent: true, opacity: 0.26, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false });
+  const chrome = mat('#c9ccd2', { roughness: 0.25, metalness: 0.8 });
+  const fabric = mat('#2b2d33', { roughness: 0.95 });
+  // body shell + glass greenhouse + roof
+  g.add(profile([[-2.12, 0.32], [-2.2, 0.62], [-2.12, 0.9], [-1.0, 0.98], [1.15, 0.98], [1.9, 0.86], [2.2, 0.66], [2.15, 0.34]], 1.78, paint));
+  g.add(slab([0.62, 1.5], [1.22, 0.98], 1.56, 0.015, glass));       // windscreen
+  g.add(slab([-0.82, 1.5], [-1.12, 0.98], 1.56, 0.015, glass));     // rear glass
+  g.add(profile([[-0.88, 1.5], [0.66, 1.5], [0.66, 1.56], [-0.88, 1.56]], 1.6, paint, 0.02));   // roof
+  for (const sx of [-0.79, 0.79]) { g.add(bar([0.62, 1.5], [1.22, 0.98], sx, 0.07, paint)); g.add(bar([-0.82, 1.5], [-1.12, 0.98], sx, 0.07, paint)); g.add(bar([-0.1, 1.5], [-0.1, 0.98], sx, 0.06, paint)); }
+  // interior: dash, wheel, seats
+  g.add(box(1.5, 0.2, 0.3, 0, 1.08, 0.98, dark));
+  const sw = new THREE.Group(); sw.position.set(0.42, 1.1, 0.56); sw.rotation.x = 0.47;
+  sw.add(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.018, 8, 28), dark)); sw.add(box(0.08, 0.08, 0.03, 0, 0, 0, chrome));
+  g.add(sw); g.add(box(0.04, 0.04, 0.28, 0.42, 1.0, 0.74, dark));
+  for (const sx of [0.42, -0.42]) {
+    g.add(box(0.5, 0.14, 0.5, sx, 0.52, 0.05, fabric));
+    const back = box(0.5, 0.62, 0.12, sx, 0.9, -0.22, fabric); back.rotation.x = -0.18; g.add(back);
+    g.add(box(0.2, 0.2, 0.1, sx, 1.3, -0.27, fabric));
+  }
+  g.add(box(1.5, 0.14, 0.5, 0, 0.52, -0.95, fabric)); const rb = box(1.5, 0.55, 0.12, 0, 0.9, -1.3, fabric); rb.rotation.x = -0.18; g.add(rb);
+  // outside detail + four hinged doors (hinge at the front edge, swing out; names = seat names)
+  const doors = {};
+  const mkDoor = (name, side, hz, len, win) => {
+    const d = new THREE.Group(); d.position.set(side * 0.935, 0, hz);
+    d.add(box(0.05, 0.58, len, 0, 0.69, -len / 2, paint));                         // lower panel
+    d.add(profile(win, 0.02, glass, 0.004));                                       // window
+    d.add(box(0.025, 0.03, 0.16, side * 0.03, 0.9, -len + 0.18, chrome));          // handle
+    d.add(box(0.012, 0.58, 0.012, 0, 0.69, -len, dark));                           // rear seam
+    g.add(d); doors[name] = { grp: d, side };
+  };
+  mkDoor('driver', 1, 1.1, 1.2, [[-0.02, 0.98], [-0.43, 1.46], [-1.16, 1.46], [-1.16, 0.98]]);
+  mkDoor('passenger', -1, 1.1, 1.2, [[-0.02, 0.98], [-0.43, 1.46], [-1.16, 1.46], [-1.16, 0.98]]);
+  mkDoor('rear_left', 1, -0.1, 1.0, [[-0.02, 0.98], [-0.02, 1.46], [-0.74, 1.46], [-1.02, 0.98]]);
+  mkDoor('rear_right', -1, -0.1, 1.0, [[-0.02, 0.98], [-0.02, 1.46], [-0.74, 1.46], [-1.02, 0.98]]);
+  for (const sx of [-1, 1]) g.add(box(0.2, 0.1, 0.12, sx * 1.07, 1.06, 0.72, paint));   // mirrors
+  g.add(box(0.38, 0.12, 0.06, 0.6, 0.78, 2.2, mat('#fff6d8', { emissive: '#fff0b0', emissiveIntensity: 0.6 })));
+  g.add(box(0.38, 0.12, 0.06, -0.6, 0.78, 2.2, mat('#fff6d8', { emissive: '#fff0b0', emissiveIntensity: 0.6 })));
+  for (const sx of [0.62, -0.62]) g.add(box(0.36, 0.1, 0.05, sx, 0.84, -2.2, mat('#b01020', { emissive: '#600010', emissiveIntensity: 0.5 })));
+  g.add(box(0.8, 0.14, 0.05, 0, 0.62, 2.2, dark)); g.add(box(1.85, 0.16, 0.2, 0, 0.44, 2.13, grey)); g.add(box(1.85, 0.16, 0.2, 0, 0.44, -2.13, grey));
+  g.add(box(0.45, 0.12, 0.02, 0, 0.56, -2.23, mat('#f2f2f2')));
+  // wheels (spin with the car's travel) + dark arches
+  const wheels = [];
+  for (const sx of [-1, 1]) for (const z of [1.38, -1.3]) {
+    const arch = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), dark); arch.position.set(sx * 0.935, 0.36, z); arch.rotation.y = sx * Math.PI / 2; g.add(arch);
+    const w = new THREE.Group(); w.position.set(sx * 0.83, 0.33, z);
+    const tyre = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.26, 24), dark); tyre.rotation.z = Math.PI / 2; w.add(tyre);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.27, 12), chrome); rim.rotation.z = Math.PI / 2; w.add(rim);
+    w.add(box(0.28, 0.06, 0.34, 0, 0, 0, chrome));
+    g.add(w); wheels.push(w);
+  }
+  return { wheels, doors, radius: 3.2, env: 0.85 };
+}
+
+function buildBriefcase(o, g) {
+  const leather = mat(o.color || '#3b2314', { roughness: 0.6 }), chrome = mat('#cfd2d8', { roughness: 0.25, metalness: 0.8 }), dark = mat('#201208');
+  g.add(box(0.11, 0.33, 0.46, 0, 0.165, 0, leather));
+  for (const z of [-0.14, 0.14]) { g.add(box(0.125, 0.035, 0.06, 0, 0.295, z, chrome)); g.add(box(0.13, 0.012, 0.012, 0, 0.314, z, dark)); }
+  g.add(box(0.125, 0.012, 0.47, 0, 0.165, 0, dark));        // seam
+  for (const z of [-0.08, 0.08]) g.add(box(0.03, 0.05, 0.02, 0, 0.355, z, chrome));
+  g.add(box(0.03, 0.02, 0.18, 0, 0.385, 0, dark));          // handle
+  return { radius: 0.5 };
+}
+
+export const PROC = { 'proc-car': buildCar, 'proc-briefcase': buildBriefcase };
+
+export function buildProcProp(o) {
+  const root = new THREE.Group(), inner = new THREE.Group(), warnings = [];
+  const gs = ACTOR_UNITS * (o.gscale || 1);
+  inner.scale.setScalar(gs); root.add(inner);
+  const fn = PROC[o.glb], part = fn ? fn(o, inner) : null;
+  if (!fn) warnings.push(`unknown procedural prop "${o.glb}" (have: ${Object.keys(PROC).join(', ')})`);
+  inner.traverse((n) => { if (n.isMesh) n.frustumCulled = false; });
+  return {
+    root, radius: part ? part.radius * (o.gscale || 1) : 1, height: 2, warnings,
+    useEnv: !!(part && part.env), envIntensity: part && part.env,
+    apply(pose, time, project) {
+      root.position.set(pose.px, pose.py, pose.pz);
+      root.rotation.set(0, pose.ry * D, (pose.rz || 0) * D);
+      root.scale.set(pose.s, pose.s * (pose.sy ?? 1), pose.s);
+      if (part && part.doors && project && project.doors) {          // door angle = last "door" command, eased
+        for (const [name, d] of Object.entries(part.doors)) {
+          let cur = 0;
+          for (const e of project.doors) {
+            if (e.who !== o.id || e.door !== name) continue;
+            if (time >= e.t + e.dur) cur = e.to;
+            else if (time >= e.t) { const x = Math.max(0, Math.min(1, (time - e.t) / Math.max(0.01, e.dur))); cur += (e.to - cur) * x * x * (3 - 2 * x); break; }
+            else break;
+          }
+          d.grp.rotation.y = -d.side * cur * D;
+        }
+      }
+      if (part && part.wheels) {      // distance rolled along the car's own forward axis
+        const a = pose.ry * D, dist = (pose.px * Math.sin(a) + pose.pz * Math.cos(a)) / (gs * pose.s);
+        for (const w of part.wheels) w.rotation.x = dist / 0.33;
+      }
+    },
+  };
+}

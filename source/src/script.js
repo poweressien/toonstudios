@@ -6,7 +6,13 @@ import { setKey, evalPose, defsFor, getKeys } from './anim.js';
 import { SETS } from './sets.js';
 import { PREFABS, expandPrefab } from './prefabs.js';
 import { ACTOR_MOTIONS } from './amotions.js';
+import { propUnits, vehicleOf } from './bodies.js';
+import { rotY } from './bind.js';
+import { CAR_SEATS, DOOR_OPEN_DEG } from './procprops.js';
+
+const RAD = Math.PI / 180;
 import { videos } from './video.js';
+import { EXTRA } from './vehicle.js';
 
 function camVals(c) {
   const v = {};
@@ -27,8 +33,11 @@ export function runScript(script) {
   if (script.height) p.height = script.height;
   if (script.footsteps) p.footsteps = ['concrete', 'gravel', 'wood'].includes(script.footsteps) ? script.footsteps : 'concrete';   // automatic footsteps on walk/run: true | "wood" | "gravel" | "concrete"
   if (script.twos != null) p.twos = !!script.twos;
+  if (script.style) p.style = script.style;    // toon film style: "badguys" | "night" | "storybook" | {preset, outline, grade, widescreen...}  (film level or per scene). Separate from "look" (sky/fog).
   if (Array.isArray(script.fade)) p.fade = [+script.fade[0] || 0, +script.fade[1] || 0];     // [fade in s, fade out s] (to black, in exports)
-  if (script.look && typeof script.look === 'object') p.look = { sky: script.look.sky || null, grade: script.look.grade || null, vignette: +script.look.vignette || 0, bars: +script.look.bars || 0 };
+  if (['draft', 'standard', 'cinema'].includes(script.quality)) p.quality = script.quality;      // render level
+  if (script.motionBlur != null) p.motionBlur = Math.max(0, Math.min(1, +script.motionBlur));
+  if (script.look && typeof script.look === 'object') p.look = { sky: script.look.sky || null, grade: script.look.grade || null, vignette: +script.look.vignette || 0, bars: +script.look.bars || 0, grain: script.look.grain != null ? +script.look.grain : undefined, glow: script.look.glow != null ? +script.look.glow : undefined };
   if (Array.isArray(script.captions)) p.captions = script.captions.filter((c) => c && c.text).map((c) => ({ t: +c.t || 0, dur: +c.dur || 2, text: String(c.text), pos: c.pos === 'top' ? 'top' : 'bottom' }));
 
   // IMPORTED VIDEO. "backdrop": a video behind the 3D people: {"video":"street.mp4","at":0,"off":0,"dur":8,"vol":1,"audio":true}
@@ -74,6 +83,19 @@ export function runScript(script) {
           const d = cmd.dur || 0.6;
           setKey(p, 'camera', 'shake', t, cmd.amount ?? 1, 'out');
           setKey(p, 'camera', 'shake', t + d, 0, 'ease');
+        } else if (cmd.do === 'follow') {
+          // chase camera: {"who":"camera","do":"follow","target":"car","t":0,"dur":6,"off":[0,3,-10],"lookoff":[0,1.2,2]}
+          // offsets are in the target's own frame (z = the way it faces) unless "rel":false. Sampled from the target's keys, so list it AFTER the target's travel/walk.
+          const tg = findObject(p, cmd.target);
+          if (!tg) { warnings.push(`t=${t}: camera follow: unknown target "${cmd.target}"`); continue; }
+          const dur = cmd.dur || 4, step = cmd.step || 0.2, off = cmd.off || [0, 3, -10], lo = cmd.lookoff || [0, 1.2, 0], rel = cmd.rel !== false;
+          for (let tt = 0; tt <= dur + 1e-6; tt += step) {
+            const T = t + tt, q = evalPose(p, tg.id, tg.kind, T), a = (q.ry || 0) * RAD;
+            const [ox, oz] = rel ? rotY(off[0], off[2], a) : [off[0], off[2]], [lx, lz] = rel ? rotY(lo[0], lo[2], a) : [lo[0], lo[2]];
+            const vals = { cx: q.px + ox, cy: (q.py || 0) + off[1], cz: q.pz + oz, tx: q.px + lx, ty: (q.py || 0) + lo[1], tz: q.pz + lz };
+            if (cmd.fov != null) vals.fov = cmd.fov;
+            for (const k of Object.keys(vals)) setKey(p, 'camera', k, T, vals[k], 'linear');
+          }
         } else if (cmd.do === 'cut') cameraCut(p, t, v);
         else cameraMove(p, t, cmd.dur ?? 1, v, cmd.ease || 'ease');
         continue;
@@ -119,14 +141,78 @@ export function runScript(script) {
         cursor[o.id] = t + d;
         continue;
       }
+      if (cmd.do === 'attach') {                // prop rides an actor's bone: {"who":"case","do":"attach","to":"chidi","bone":"rhand","off":[0,0,0.02],"anchor":"top"}
+        const holder = findObject(p, cmd.to);
+        if (!holder) { warnings.push(`t=${t}: attach: unknown "to" object "${cmd.to}"`); continue; }
+        if (o.avatar) { warnings.push(`t=${t}: attach: "who" must be the PROP being carried, "to" the person`); continue; }
+        const q = evalPose(p, o.id, o.kind, t);
+        for (const ch of ['px', 'py', 'pz', 'ry']) setKey(p, o.id, ch, t, q[ch] ?? 0, 'hold');       // keep it where it lies until the hand takes it
+        (p.attach = p.attach || []).push({ who: o.id, to: holder.id, bone: cmd.bone || 'rhand', off: cmd.off || [0, 0, 0], rot: cmd.rot ?? 0, mode: cmd.mode || 'upright', anchor: cmd.anchor || (holder.avatar ? 'top' : 'bottom'), carry: cmd.carry, blend: cmd.blend ?? 0.25, t });
+        p.attach.sort((a, b) => a.t - b.t);
+        continue;
+      }
+      if (cmd.do === 'detach' || cmd.do === 'drop') {   // let go: {"who":"case","do":"detach","at":[x,z]}  (default: on the floor in front of the holder)
+        const prev = (p.attach || []).filter((e) => e.who === o.id && e.to && e.t <= t).pop();
+        let at = cmd.at;
+        if (!at && prev) { const hq = evalPose(p, prev.to, 'critter', t), a = (hq.ry || 0) * RAD; at = [hq.px + Math.sin(a) * 0.9, hq.pz + Math.cos(a) * 0.9]; }
+        (p.attach = p.attach || []).push({ who: o.id, to: null, t });
+        p.attach.sort((a, b) => a.t - b.t);
+        if (at) { setKey(p, o.id, 'px', t, at[0], 'hold'); setKey(p, o.id, 'pz', t, at[1], 'hold'); setKey(p, o.id, 'py', t, cmd.y ?? 0, 'hold'); }
+        continue;
+      }
+      if (cmd.do === 'door') {                  // {"who":"car","do":"door","door":"driver","open":true,"dur":0.6}  (proc-car: driver | passenger | rear_left | rear_right)
+        const to = cmd.open === false ? 0 : (cmd.angle ?? DOOR_OPEN_DEG);
+        (p.doors = p.doors || []).push({ who: o.id, door: cmd.door || 'driver', t, dur: cmd.dur ?? 0.6, to });
+        p.doors.sort((a, b) => a.t - b.t); cursor[o.id] = t + (cmd.dur ?? 0.6);
+        continue;
+      }
+      if (cmd.do === 'seat') {                  // actor climbs into a vehicle: {"who":"chidi","do":"seat","car":"car","seat":"driver"}
+        const car = findObject(p, cmd.car || cmd.in);
+        if (!car || !o.avatar) { warnings.push(`t=${t}: seat needs a realistic actor in "who" and a vehicle prop in "car"`); continue; }
+        const veh = vehicleOf(car), seatTable = (veh && veh.seats) || CAR_SEATS;
+        const pos = cmd.off || seatTable[cmd.seat || 'driver'] || seatTable.driver, enter = cmd.dur ?? 0.9;
+        if (veh && veh.doors && !cmd.off && cmd.door !== false) {       // the door opens before he gets in and shuts behind him (with sounds)
+          const dn = cmd.seat || 'driver', to0 = Math.max(0, t - 0.7);
+          (p.doors = p.doors || []).push({ who: car.id, door: dn, t: to0, dur: 0.6, to: DOOR_OPEN_DEG }, { who: car.id, door: dn, t: t + enter + 0.15, dur: 0.5, to: 0 });
+          p.doors.sort((a, b) => a.t - b.t);
+          if (cmd.sound !== false) p.audio.push({ t: +(to0 + 0.05).toFixed(2), id: 'oc-car-door-open-1' }, { t: +(t + enter + 0.45).toFixed(2), id: 'oc-car-door-close-1' });
+        }
+        const q = evalPose(p, o.id, 'critter', t);
+        for (const ch of ['px', 'pz', 'ry']) setKey(p, o.id, ch, t, q[ch], 'hold');
+        (p.seats = p.seats || []).push({ who: o.id, car: car.id, seat: cmd.seat || 'driver', pos, yaw: cmd.yaw || 0, t, enter, t1: null, exit: 0.9 });
+        cursor[o.id] = ACTOR_MOTIONS.play.fn(p, o.id, t, { clip: cmd.clip || 'sit_chair_idle_neutral_01', dur: enter, then: 'hold', loop: true, fade: 0.45 });
+        continue;
+      }
+      if (cmd.do === 'unseat') {                // actor gets out: {"who":"chidi","do":"unseat","to":[x,z]}  (default: beside the door)
+        const e = (p.seats || []).filter((x) => x.who === o.id && x.t1 == null).pop();
+        if (!e) { warnings.push(`t=${t}: unseat: "${o.id}" is not seated`); continue; }
+        const car = findObject(p, e.car), cq = evalPose(p, car.id, 'prop', t), u = propUnits(car, cq), side = Math.sign(e.pos[0] || 1);
+        const veh2 = vehicleOf(car);
+        if (veh2 && veh2.doors && e.seat && cmd.door !== false) {
+          const to0 = Math.max(0, t - 0.6), exitT = cmd.dur ?? 0.9;
+          p.doors = p.doors || []; p.doors.push({ who: car.id, door: e.seat, t: to0, dur: 0.5, to: DOOR_OPEN_DEG }, { who: car.id, door: e.seat, t: t + exitT + 0.3, dur: 0.5, to: 0 }); p.doors.sort((a, b) => a.t - b.t);
+          if (cmd.sound !== false) p.audio.push({ t: +(to0 + 0.05).toFixed(2), id: 'oc-car-door-open-1' }, { t: +(t + exitT + 0.7).toFixed(2), id: 'oc-car-door-close-1' });
+        }
+        let to = cmd.to;
+        if (!to) { const [dx, dz] = rotY((e.pos[0] + side * 1.4) * u, e.pos[2] * u, (cq.ry || 0) * RAD); to = [cq.px + dx, cq.pz + dz]; }
+        const ry = (cq.ry || 0) + side * 90, exit = cmd.dur ?? 0.9;
+        e.t1 = t; e.exit = exit;
+        for (const [ch, v] of [['px', to[0]], ['pz', to[1]], ['ry', ry]]) { setKey(p, o.id, ch, t, v, 'hold'); setKey(p, o.id, ch, t + exit, v, 'ease'); }
+        cursor[o.id] = ACTOR_MOTIONS.idle.fn(p, o.id, t, { dur: exit });
+        continue;
+      }
       if (cmd.do === 'look') {                 // head turns to a person/prop id or a point [x,y,z]; target:null ends it
-        (p.looks = p.looks || []).push({ who: o.id, t, dur: cmd.dur ?? 0.4, target: cmd.target ?? cmd.at ?? null, w: cmd.weight ?? 0.85 });
+        const lt = cmd.target ?? cmd.at ?? null; if (lt && typeof lt === 'object' && !Array.isArray(lt) && !lt.id) lt.id = o.id;
+        (p.looks = p.looks || []).push({ who: o.id, t, dur: cmd.dur ?? 0.4, target: lt, w: cmd.weight ?? 0.85 });
         continue;
       }
       if (cmd.do === 'reach' || cmd.do === 'point') {   // arm reaches a person/prop id or a point; target:null lowers it
+        const rt = cmd.target ?? cmd.at ?? null; if (rt && typeof rt === 'object' && !Array.isArray(rt) && !rt.id) rt.id = o.id;
         (p.iks = p.iks || []).push({ who: o.id, t, dur: cmd.dur ?? 0.5, hand: cmd.hand === 'l' || cmd.hand === 'left' ? 'l' : 'r', target: cmd.target ?? cmd.at ?? null, hold: cmd.hold ?? null, w: cmd.weight ?? 1 });
         continue;
       }
+      const ex = EXTRA[cmd.do] || (cmd.do === 'drop' && o.avatar ? EXTRA.put_down : null);
+      if (ex && !(cmd.do === 'drop' && !o.avatar)) { cursor[o.id] = ex(p, o, cmd, t, warnings); continue; }
       let name = cmd.do;
       if (!reg[name]) { warnings.push(`t=${t}: "${o.id}" has no motion "${name}"`); continue; }
       cursor[o.id] = applyMotion(p, o.id, o.kind, name, t, cmd);
