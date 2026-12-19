@@ -1,0 +1,207 @@
+// Live link: lets Claude (through the ToonStudio Live MCP server) drive this page.
+// v4 reliability changes:
+//  - every command answers within a time budget (slow work continues in the background and is reported through "status")
+//  - exports are background JOBS with progress, status and a Cancel that always works (no more 30-minute blocking request)
+//  - a page that is replaced by another tab does NOT fight to take the link back (two tabs used to kick each other off forever)
+//  - on connect the page tells the server what film it holds, so a restarted server never works from a blank scene
+import { kit } from './kit.js';
+import { drawCaptions, applyLook } from './overlay.js';
+import { kokoroStatus } from './speech.js';
+
+export function initLive(api) {
+  const btn = document.getElementById('btnLive');
+  let everOpen = false, ws = null, want = false, retry = null, port = 8787, token = '', cloud = '', fails = 0, configured = false;
+  try { port = +(localStorage.getItem('toon.livePort') || 8787); token = localStorage.getItem('toon.liveToken') || ''; cloud = localStorage.getItem('toon.liveCloud') || ''; want = localStorage.getItem('toon.live') === '1'; configured = localStorage.getItem('toon.liveCloud') !== null; } catch (e) { /* storage blocked */ }
+  const label = (t, on) => { btn.textContent = t; btn.classList.toggle('primary', !!on); };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const budget = (pr, ms) => Promise.race([pr, sleep(ms).then(() => 'timeout')]);       // never wait longer than ms
+  const send = (o) => { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); } catch (e) { /* closed */ } };
+
+  async function settle(maxMs = 25000) {          // wait (with a cap) for models, wardrobe repaint to finish
+    const end = Date.now() + maxMs;
+    for (let i = 0; i < 3 && Date.now() < end; i++) { await budget(Promise.allSettled([...kit.gltf.values()]), Math.max(500, end - Date.now())); await sleep(i ? 150 : 600); }
+    try { await budget(api.stage.ensurePhysics(api.S.project), 10000); } catch (e) { /* reported as warning */ }
+    api.frame();
+  }
+  const objects = () => api.S.project.objects.map((o) => ({ id: o.id, kind: o.kind, avatar: o.avatar, glb: o.glb }));
+  const warnings = (w = []) => [...w, ...(api.stage.warnings || [])].filter((x, i, a) => a.indexOf(x) === i);
+  const voices = () => ({ ...api.S.voice, engine: kokoroStatus() });
+
+  // ---- export jobs
+  let job = null, lastEmit = 0;
+  const jobInfo = () => (job ? { id: job.id, kind: job.kind, state: job.state, percent: Math.round(job.frac * 100), message: job.msg, seconds: Math.round((Date.now() - job.started) / 1000), tabHidden: document.hidden, voices: voices() } : { state: 'none' });
+  const emitJob = (force) => { const n = Date.now(); if (force || n - lastEmit > 1000) { lastEmit = n; send({ event: 'export', job: jobInfo() }); } };
+  const cancelAny = async () => {
+    const was = job && job.state === 'running';
+    if (job && job.ac) job.ac.abort();
+    if (api.S.exportAC) api.S.exportAC.abort();                         // also stops an export the user started with the button
+    for (let i = 0; i < 20 && api.S.exporting; i++) await sleep(150);
+    return was;
+  };
+
+  const H = {
+    async state() {
+      const p = api.S.project;
+      return { kit: kit.status, kitLoaded: kit.ready(), project: p.name, scenes: api.S.film.list(), duration: p.duration, fps: p.fps, size: [p.width, p.height], time: api.S.t, playing: !!api.S.playing, objects: objects(), warnings: warnings(), people: kit.ready() ? kit.catalog.avatars.length : 0, voices: voices(), videos: api.videoList(), missingVideo: api.missingVideo(p) || undefined, exporting: !!api.S.exporting, export: jobInfo(), tabHidden: document.hidden };
+    },
+    async brief() { return { text: api.realBrief() }; },
+    async catalog({ kind, filter }) {
+      if (!kit.ready()) throw new Error('Asset kit is not loaded in ToonStudio. Ask the user to press "Load asset kit..." and pick the kit folder.');
+      const c = kit.catalog, f = (filter || '').toLowerCase(), hit = (...s) => !f || s.join(' ').toLowerCase().includes(f);
+      if (kind === 'people') return c.avatars.filter((a) => hit(a.id, a.name, a.appearance, a.gender)).map((a) => ({ id: a.id, appearance: a.appearance, gender: a.gender, wardrobe: a.wardrobe !== false }));
+      if (kind === 'clips') { const names = [...new Set(c.animations.m.clips.concat(c.animations.f.clips).map((x) => x.name))]; return names.filter((n) => hit(n)); }
+      if (kind === 'props') return c.props.filter((p) => hit(p.id, p.kind, p.style)).map((p) => ({ id: p.id, kind: p.kind, style: p.style, note: p.note }));
+      const k = kind === 'sfx' ? 'sfx' : 'music';
+      return c.audio.filter((a) => a.kind === k && hit(a.id, a.mood, a.tag)).map((a) => ({ id: a.id, dur: a.dur, mood: a.mood, loop: a.loop }));
+    },
+    async load({ script }) {
+      const r = await api.liveLoad(script, 40000);
+      await settle();
+      return { name: api.S.project.name, duration: api.S.project.duration, objects: objects(), scenes: api.S.film.list(), warnings: warnings(r.warnings), voices: r.voices };
+    },
+    // The film exactly as this page holds it (the script that built it), so Claude can edit without the user pasting anything.
+    async get_script() { return { script: api.S.lastScript || null, edited: api.sourceEdited(), scenes: api.S.film.list(), name: api.S.project.name, voices: voices() }; },
+    async shot({ t, width }) {
+      api.seek(t, true); await settle(15000); api.seek(t, true);
+      const src = api.stage.renderer.domElement, w = Math.min(width || 960, src.width), h = Math.round((src.height * w) / src.width);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; { const cx = c.getContext('2d'); cx.drawImage(src, 0, 0, w, h); applyLook(cx, w, h, api.S.project); drawCaptions(cx, w, h, api.S.project, t); }
+      return { mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.86).split(',')[1] };
+    },
+    async scenes({ action, index }) {
+      const f = api.S.film, idx = api.S.sceneIdx;
+      const keep = api.S.lastScript && !api.sourceEdited() ? JSON.parse(JSON.stringify(api.S.lastScript)) : null;
+      // the scene switches at once; only its voices may still be preparing, so never wait on them for long
+      let r;
+      if (action === 'select') r = await budget(f.go(index || 0), 30000);
+      else if (action === 'add') r = await budget(f.add(), 30000);
+      else if (action === 'duplicate') r = await budget(f.dup(), 30000);
+      else if (action === 'remove') r = await budget(f.remove(index == null ? api.S.sceneIdx : index), 30000);
+      if (keep && action !== 'select' && action !== 'list') {       // mirror the change in the script so it stays patchable and "not hand-edited"
+        let film = keep;
+        if (!Array.isArray(film.scenes)) { const { fps, width, height, ...one } = film; film = { name: one.name, fps, width, height, scenes: [one] }; }
+        const cur = film.scenes[idx];
+        if (action === 'add') film.scenes.splice(idx + 1, 0, { name: api.S.project.name, set: api.S.project.set, cast: [], props: [], audio: [], timeline: [], camera: [] });
+        else if (action === 'duplicate' && cur) film.scenes.splice(idx + 1, 0, { ...JSON.parse(JSON.stringify(cur)), name: api.S.project.name });
+        else if (action === 'remove' && film.scenes.length > 1) film.scenes.splice(index == null ? idx : index, 1);
+        api.setSource(film);
+      }
+      await settle(15000);
+      return { scenes: f.list(), total: f.total(), voices: voices(), note: r === 'timeout' ? 'Scene switched; its voices are still preparing in the background.' : undefined };
+    },
+    async control({ action, t }) {
+      if (action === 'seek') api.seek(t || 0); else if (action === 'play' && !api.S.playing) api.togglePlay(); else if (action === 'pause' && api.S.playing) api.togglePlay();
+      return { time: api.S.t, playing: !!api.S.playing };
+    },
+    // ---- exports run as jobs: start returns at once, progress is reported, status/cancel can be called any time
+    async export_start({ kind }) {
+      if (api.S.exporting) throw new Error('An export is already running' + (job && job.state === 'running' ? ` (job ${job.id}, ${Math.round(job.frac * 100)}%)` : '') + '. Check its status or cancel it first.');
+      if (kind === 'webm' && document.hidden) throw new Error('The ToonStudio tab is hidden. WebM records in real time and needs the tab visible. Use mp4, or ask the user to bring the tab to the front.');
+      const id = 'x' + Date.now().toString(36), ac = new AbortController();
+      job = { id, kind, state: 'running', frac: 0, msg: 'starting', started: Date.now(), ac };
+      emitJob(true);
+      api.doExport(kind, { ac, progress: (f, m) => { job.frac = f; job.msg = m; emitJob(); } })
+        .then((r) => { job.state = 'done'; job.frac = 1; job.msg = kind === 'still' ? 'saved to Downloads' : 'finished: the file is in the Downloads folder'; job.result = r; emitJob(true); })
+        .catch((e) => { job.state = e && e.message === 'cancelled' ? 'cancelled' : 'error'; job.msg = (e && e.message) || String(e); emitJob(true); });
+      await sleep(400);
+      return jobInfo();
+    },
+    async export_status() { return jobInfo(); },
+    async export_cancel() { const was = await cancelAny(); if (job && was) { job.state = 'cancelled'; job.msg = 'cancelled'; emitJob(true); } return { cancelled: was, ...jobInfo() }; },
+  };
+  H.export = H.export_start;       // older servers
+
+
+  // ---- network resilience (v7): HTTP long-poll fallback for networks that block WebSockets, heartbeat, wake lock
+  class PollSock {                                   // looks like a WebSocket, talks plain HTTPS (works where wss:// is filtered)
+    constructor(host, key) { this.base = `${/^(localhost|127\.)/.test(host) ? 'http' : 'https'}://${host}/poll/`; this.key = encodeURIComponent(key); this.readyState = 0; this.open(); }
+    url(op) { return `${this.base}${op}?key=${this.key}${this.sid ? '&sid=' + this.sid : ''}`; }
+    async open() {
+      try {
+        const r = await fetch(this.url('open'), { method: 'POST' }); if (!r.ok) throw new Error('http ' + r.status);
+        this.sid = (await r.json()).sid; this.readyState = 1; this.onopen && this.onopen(); this.loop();
+      } catch (e) { this.end(1006); }
+    }
+    async loop() {
+      let bad = 0;
+      while (this.readyState === 1) {
+        try {
+          const r = await fetch(this.url('get'), { cache: 'no-store' }); if (!r.ok) throw new Error('http ' + r.status);
+          const j = await r.json(); bad = 0;
+          for (const m of j.msgs || []) if (this.readyState === 1 && this.onmessage) this.onmessage({ data: m });
+          if (j.closed) return this.end(j.closed);
+        } catch (e) { if (++bad > 3) return this.end(1006); await sleep(1500); }
+      }
+    }
+    send(t) { fetch(this.url('post'), { method: 'POST', body: t }).catch(() => {}); }
+    close() { if (this.readyState === 1) fetch(this.url('post') + '&bye=1', { method: 'POST', body: '{}' }).catch(() => {}); this.end(1000); }
+    end(code) { if (this.readyState === 3) return; this.readyState = 3; this.onclose && this.onclose({ code }); }
+  }
+  let lastRx = 0, beat = null, wake = null, claudeAt = 0, opened = false;
+  const usePoll = () => { try { return localStorage.getItem('toon.livePoll') === '1'; } catch (e) { return false; } };
+  const setPoll = (v) => { try { localStorage.setItem('toon.livePoll', v ? '1' : '0'); } catch (e) { /* ignore */ } };
+  async function keepAwake() {
+    try { if (want && 'wakeLock' in navigator && !document.hidden && !(wake && !wake.released)) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { /* not allowed: fine */ }
+  }
+  function startBeat() {                              // a Worker timer is not throttled like a page timer in a background tab
+    if (beat) return;
+    const tick = () => { if (!ws || ws.readyState !== 1) return; send({ event: 'ping' }); if (Date.now() - lastRx > 35000) { try { ws.close(); } catch (e) { /* ignore */ } } };
+    try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(1),10000)'], { type: 'text/javascript' }))); w.onmessage = tick; beat = w; }
+    catch (e) { beat = setInterval(tick, 10000); }
+  }
+  const wake2 = () => { if (!want) return; keepAwake(); if (!ws) { clearTimeout(retry); connect(); } else if (Date.now() - lastRx > 35000) { try { ws.close(); } catch (e) { /* ignore */ } } };
+
+  function connect() {
+    if (ws) return;
+    label('Live: connecting…', false);
+    let sock; opened = false;
+    const wsUrl = cloud ? `${/^(localhost|127\.)/.test(cloud) ? 'ws' : 'wss'}://${cloud}/relay?key=${encodeURIComponent(token)}` : `ws://127.0.0.1:${port}/${token ? '?token=' + encodeURIComponent(token) : ''}`;
+    try { sock = cloud && (usePoll() || (fails >= 2 && !everOpen)) ? new PollSock(cloud, token) : new WebSocket(wsUrl); } catch (e) { label('Live link', false); return; }
+    if (cloud && !(sock instanceof PollSock)) setTimeout(() => { if (ws === sock && sock.readyState === 0) { try { sock.close(); } catch (e) { /* ignore */ } } }, 9000);   // a filtered network never answers
+    ws = sock;
+    sock.onopen = () => { opened = true; everOpen = true; if (cloud) setPoll(sock instanceof PollSock); lastRx = Date.now(); label('Live: relay up…', true); startBeat(); keepAwake(); };
+    sock.onmessage = async (ev) => {
+      lastRx = Date.now();
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.pong) return;
+      if (m.hello) {
+        fails = 0; label('Live: ready, waiting for Claude', true); api.toast('Live link connected. Claude can now build scenes here.', 2500);
+        send({ event: 'sync', script: api.S.lastScript || null, edited: api.sourceEdited(), scenes: api.S.film.list(), name: api.S.project.name, voices: voices(), export: jobInfo() });
+        return;
+      }
+      if (!m.id) return;
+      claudeAt = Date.now(); label('Live: Claude linked', true);
+      try { const fn = H[m.cmd]; if (!fn) throw new Error('unknown command ' + m.cmd); if (api.S.exporting && ['load', 'shot', 'scenes', 'control'].includes(m.cmd)) throw new Error('An export is running in ToonStudio. Wait for it to finish (toonstudio_status) or cancel it with toonstudio_export action cancel.');
+        const result = await fn(m); sock.send(JSON.stringify({ id: m.id, result })); }
+      catch (e) { try { sock.send(JSON.stringify({ id: m.id, error: e.message || String(e) })); } catch (e2) { /* socket closed meanwhile */ } }
+    };
+    sock.onclose = (ev) => {
+      ws = null;
+      if (ev && ev.code === 4000) {         // another page took the link: stay quiet instead of fighting for it
+        want = false; try { localStorage.setItem('toon.live', '0'); } catch (e) { /* ignore */ }
+        label('Live: another tab took over', false); api.toast('Another ToonStudio tab took over the Live link. Click "Live link" here to take it back.', 6000); return;
+      }
+      fails++;
+      if (cloud && !opened && sock instanceof PollSock === false && fails >= 2) setPoll(true);   // wss never worked here: switch to plain HTTPS
+      label(want ? (fails > 2 ? 'Live: reconnecting (network)…' : 'Live: reconnecting…') : 'Live link', false);
+      if (want) retry = setTimeout(connect, Math.min(15000, 2500 * 1.5 ** Math.min(fails, 6)));
+    };
+    sock.onerror = () => { /* onclose follows */ };
+  }
+  function stop() { want = false; clearTimeout(retry); if (ws) ws.close(); ws = null; label('Live link', false); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake2(); });
+  window.addEventListener('online', wake2); window.addEventListener('focus', wake2); window.addEventListener('pageshow', wake2);
+  btn.onclick = (ev) => {
+    if (want) { stop(); try { localStorage.setItem('toon.live', '0'); } catch (e) { /* ignore */ } return; }
+    if (!ev.shiftKey && configured && (!cloud || token)) { want = true; fails = 0; try { localStorage.setItem('toon.live', '1'); } catch (e) { /* ignore */ } connect(); return; }   // remembered settings (Shift+click to change them)
+    const hosted = /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname);
+    const p = prompt('Where is the relay?\n- On this computer: a port number (default 8787)\n- In the cloud: its address, like my-toonstudio.onrender.com' + (hosted ? '\n\n(Leave blank to use ' + location.host + ')' : ''), cloud || (hosted ? '' : String(port)));
+    if (p === null) return;
+    const v = p.trim().replace(/^(https?|wss?):\/\//, '').replace(/\/.*$/, '');
+    if (/^\d+$/.test(v) || (!v && !hosted)) { cloud = ''; port = +v || 8787; }
+    else { cloud = v || location.host; const k = prompt('Secret key (the same one you set as TOONSTUDIO_SECRET on the server):', token); if (!k) return; token = k.trim(); }
+    want = true; fails = 0; configured = true;
+    try { localStorage.setItem('toon.livePort', String(port)); localStorage.setItem('toon.liveCloud', cloud); localStorage.setItem('toon.liveToken', token); localStorage.setItem('toon.live', '1'); } catch (e) { /* ignore */ }
+    connect();
+  };
+  if (want) connect();
+}
