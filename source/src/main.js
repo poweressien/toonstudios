@@ -20,7 +20,7 @@ import { initLive } from './live.js';
 import { solidsAt } from './collide.js';
 import { importVideoFile, restoreVideos, syncPreview, videoList, missingVideo } from './video.js';
 import { initFilm } from './film.js';
-import { activeCaptions } from './overlay.js';
+import { activeCaptions, applyLook, drawScreenFx, drawCaptions } from './overlay.js';
 import { realBrief } from './realbrief.js';
 import { saveBlob } from './exporter.js';
 
@@ -894,7 +894,15 @@ try { window.__toon = { S, stage, solidsAt }; } catch (e) { /* debug hook only *
 restoreVideos().then(() => { if (S.project && S.project.backdrop) frame(); });
 S.film = initFilm({ S, stage, afterProjectChange, prepareVoices, prepareAll, mixToBuffer, stopAudio });
 initLive({ S, videoList, missingVideo, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast });
-S.test = { liveLoad, seek, frame };       // used by automated render tests (headless browser); harmless in normal use
+S.test = { liveLoad, seek, frame,
+  // composited frame (3D + colour grade + screen FX + captions): what the MCP screenshot and the MP4 export show
+  async shot(t, width = 540) {
+    seek(t, true); frame(); await new Promise((r) => setTimeout(r, 80)); seek(t, true); frame();
+    const src = stage.renderer.domElement, w = Math.min(width, src.width), h = Math.round((src.height * w) / src.width);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const cx = c.getContext('2d'); cx.drawImage(src, 0, 0, w, h);
+    applyLook(cx, w, h, S.project); drawScreenFx(cx, w, h, S.project, t); drawCaptions(cx, w, h, S.project, t);
+    return c.toDataURL('image/png').split(',')[1];
+  } };       // used by automated render tests (headless browser); harmless in normal use
 if (!booted) { const r = runScript(DEMO); S.project = r.project; }
 defaultHint();
 afterProjectChange(true);

@@ -9,6 +9,7 @@ import { ACTOR_MOTIONS } from './amotions.js';
 import { propUnits, vehicleOf } from './bodies.js';
 import { rotY } from './bind.js';
 import { CAR_SEATS, DOOR_OPEN_DEG } from './procprops.js';
+import { seatWorld } from './bind.js';
 
 const RAD = Math.PI / 180;
 import { videos } from './video.js';
@@ -94,14 +95,36 @@ export function runScript(script) {
             const [ox, oz] = rel ? rotY(off[0], off[2], a) : [off[0], off[2]], [lx, lz] = rel ? rotY(lo[0], lo[2], a) : [lo[0], lo[2]];
             const vals = { cx: q.px + ox, cy: (q.py || 0) + off[1], cz: q.pz + oz, tx: q.px + lx, ty: (q.py || 0) + lo[1], tz: q.pz + lz };
             if (cmd.fov != null) vals.fov = cmd.fov;
-            for (const k of Object.keys(vals)) setKey(p, 'camera', k, T, vals[k], 'linear');
+            if (tt === 0 && cmd.glide !== true) cameraCut(p, T, vals);        // hard-start the shot at t (without this the camera drifted in from the previous shot)
+            else for (const k of Object.keys(vals)) setKey(p, 'camera', k, T, vals[k], 'linear');
           }
+        } else if (cmd.do === 'orbit') {
+          // {"who":"camera","do":"orbit","t":2,"dur":4,"center":[x,y,z],"radius":8,"h":3,"from":0,"to":120,"fov":38}  smooth circle around a point (degrees; 0 = +z side)
+          const c = cmd.center || [0, 1.5, 0], r = cmd.radius ?? 8, h = cmd.h ?? 3, a0 = (cmd.from ?? 0) * RAD, a1 = (cmd.to ?? 90) * RAD, dur = cmd.dur || 4;
+          for (let tt = 0; tt <= dur + 1e-6; tt += 0.1) {
+            const u = Math.min(1, tt / dur), w = cmd.ease === 'linear' ? u : u * u * (3 - 2 * u), a = a0 + (a1 - a0) * w;
+            const vals = { cx: c[0] + Math.sin(a) * r, cy: h, cz: c[2] + Math.cos(a) * r, tx: c[0], ty: c[1], tz: c[2] };
+            if (cmd.fov != null) vals.fov = cmd.fov;
+            if (tt === 0) cameraCut(p, t, vals); else for (const k of Object.keys(vals)) setKey(p, 'camera', k, t + tt, vals[k], 'linear');
+          }
+        } else if (cmd.do === 'sweep') {
+          // {"who":"camera","do":"sweep","t":2,"dur":3,"from":{"pos":[..],"look":[..],"fov":40},"to":{"pos":[..],"look":[..],"fov":34}}  crane / dolly / push-in in one command
+          cameraCut(p, t, camVals(cmd.from || {})); cameraMove(p, t, cmd.dur || 3, camVals(cmd.to || {}), cmd.ease || 'ease');
+        } else if (cmd.do === 'whip') {
+          // fast whip-pan to a new view with blur-like shake: {"who":"camera","do":"whip","t":4,"pos":[..],"look":[..],"dur":0.3}
+          const d = cmd.dur || 0.3; cameraMove(p, t, d, v, 'in'); setKey(p, 'camera', 'shake', t, cmd.amount ?? 1.2, 'out'); setKey(p, 'camera', 'shake', t + d + 0.15, 0, 'ease');
+        } else if (cmd.do === 'crashzoom') {
+          // sudden punch-in on a reaction: {"who":"camera","do":"crashzoom","t":5,"fov":14,"dur":0.25}
+          const d = cmd.dur || 0.25; cameraMove(p, t, d, { fov: cmd.fov ?? 14, ...(cmd.look ? { tx: cmd.look[0], ty: cmd.look[1], tz: cmd.look[2] } : {}) }, 'in'); setKey(p, 'camera', 'shake', t + d, cmd.amount ?? 0.8, 'out'); setKey(p, 'camera', 'shake', t + d + 0.4, 0, 'ease');
+        } else if (cmd.do === 'handheld') {
+          // steady handheld wobble for dur seconds: {"who":"camera","do":"handheld","t":0,"dur":6,"amount":0.35}
+          setKey(p, 'camera', 'shake', t, cmd.amount ?? 0.3, 'hold'); setKey(p, 'camera', 'shake', t + (cmd.dur || 4), 0, 'ease');
         } else if (cmd.do === 'cut') cameraCut(p, t, v);
         else cameraMove(p, t, cmd.dur ?? 1, v, cmd.ease || 'ease');
         continue;
       }
       if (cmd.do === 'fx') {
-        (p.fx = p.fx || []).push({ type: cmd.type || 'explosion', t, at: cmd.at, on: cmd.on || cmd.who, y: cmd.y, radius: cmd.radius, strength: cmd.strength });
+        (p.fx = p.fx || []).push({ type: cmd.type || 'explosion', t, at: cmd.at, on: cmd.on || cmd.who, y: cmd.y, radius: cmd.radius, strength: cmd.strength, dur: cmd.dur, count: cmd.count, color: cmd.color });
         if (cmd.type === 'explosion' && cmd.shake !== false) { /* camera shake comes from the explosion itself */ }
         continue;
       }
@@ -170,6 +193,16 @@ export function runScript(script) {
         const car = findObject(p, cmd.car || cmd.in);
         if (!car || !o.avatar) { warnings.push(`t=${t}: seat needs a realistic actor in "who" and a vehicle prop in "car"`); continue; }
         const veh = vehicleOf(car), seatTable = (veh && veh.seats) || CAR_SEATS;
+        {   // He must be AT the door and facing the car before he sits. Without this he slid in sideways from wherever he stood, which read as walking backwards.
+          const s0 = cmd.off || seatTable[cmd.seat || 'driver'] || seatTable.driver;
+          const door = seatWorld(p, car, [s0[0] + (s0[0] >= 0 ? 0.95 : -0.95), 0, s0[2]], t), q0 = evalPose(p, o.id, 'critter', t);
+          if (cmd.walk !== false && Math.hypot(q0.px - door.x, q0.pz - door.z) > 1.0) {
+            let te = ACTOR_MOTIONS.walk.fn(p, o.id, t, { to: [door.x, door.z], clip: cmd.walkClip });
+            const sw = seatWorld(p, car, s0, t);
+            te = ACTOR_MOTIONS.face.fn(p, o.id, te + 0.05, { to: [sw.x, sw.z] }) ?? te;
+            t = Math.max(t, te) + 0.1;
+          }
+        }
         const pos = cmd.off || seatTable[cmd.seat || 'driver'] || seatTable.driver, enter = cmd.dur ?? 0.9;
         if (veh && veh.doors && !cmd.off && cmd.door !== false) {       // the door opens before he gets in and shuts behind him (with sounds)
           const dn = cmd.seat || 'driver', to0 = Math.max(0, t - 0.7);
@@ -228,14 +261,15 @@ export function runScript(script) {
     else cameraMove(p, c.t || 0, c.dur ?? 1, v, c.ease || 'ease');
     if (c.shake) { setKey(p, 'camera', 'shake', c.t || 0, c.shake, 'out'); setKey(p, 'camera', 'shake', (c.t || 0) + (c.shakeDur || 0.6), 0, 'ease'); }
   }
-  for (const f of script.fx || []) (p.fx = p.fx || []).push({ type: f.type || 'explosion', t: +f.t || 0, at: f.at, on: f.on, y: f.y, radius: f.radius, strength: f.strength });
+  for (const f of script.fx || []) (p.fx = p.fx || []).push({ type: f.type || 'explosion', t: +f.t || 0, at: f.at, on: f.on, y: f.y, radius: f.radius, strength: f.strength, dur: f.dur, count: f.count, color: f.color });
   if (p.fx) {   // resolve positions: "at":[x,z] or [x,y,z], or "on":"<id>" (where that object is at time t)
     const pos = (id, t) => { const o = findObject(p, id); if (!o) return null; const q = evalPose(p, id, o.kind, t); return [q.px, q.py, q.pz]; };
     p.fx = p.fx.map((f) => {
       let position = Array.isArray(f.at) ? (f.at.length === 2 ? [f.at[0], f.y ?? 0.4, f.at[1]] : f.at.slice()) : null;
-      if (!position && f.on) { const q = pos(f.on, f.t); if (q) position = [q[0], q[1] + (f.y ?? (f.type === 'muzzle' ? 1.3 : 0.4)), q[2]]; else warnings.push(`fx: unknown object "${f.on}"`); }
-      if (!position) { warnings.push('fx needs "at" or "on"'); return null; }
-      return { type: f.type, t: f.t, position, radius: f.radius, strength: f.strength };
+      if (!position && f.on && !['speedlines', 'flash', 'impactframe', 'vignettepulse'].includes(f.type)) { const q = pos(f.on, f.t); if (q) position = [q[0], q[1] + (f.y ?? (f.type === 'muzzle' ? 1.3 : 0.4)), q[2]]; else warnings.push(`fx: unknown object "${f.on}"`); }
+      const SCREEN = ['speedlines', 'flash', 'impactframe', 'vignettepulse'];
+      if (!position && !SCREEN.includes(f.type)) { warnings.push('fx needs "at" or "on"'); return null; }
+      return { type: f.type, t: f.t, position, radius: f.radius, strength: f.strength, dur: f.dur, count: f.count, color: f.color };
     }).filter(Boolean);
   }
   const endAll = Math.max(0, ...Object.values(cursor));

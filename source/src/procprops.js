@@ -5,6 +5,7 @@
 //   proc-briefcase:  leather attache case with handle and clasps. Long side along z (hangs parallel to the body when carried).
 import * as THREE from 'three';
 import { ACTOR_UNITS, PROC_VEHICLE } from './bodies.js';
+import { evalPose } from './anim.js';
 
 const D = Math.PI / 180;
 
@@ -48,7 +49,7 @@ function buildCar(o, g) {
   for (const sx of [-0.79, 0.79]) { g.add(bar([0.62, 1.5], [1.22, 0.98], sx, 0.07, paint)); g.add(bar([-0.82, 1.5], [-1.12, 0.98], sx, 0.07, paint)); g.add(bar([-0.1, 1.5], [-0.1, 0.98], sx, 0.06, paint)); }
   // interior: dash, wheel, seats
   g.add(box(1.5, 0.2, 0.3, 0, 1.08, 0.98, dark));
-  const sw = new THREE.Group(); sw.position.set(0.42, 1.1, 0.56); sw.rotation.x = 0.47;
+  const sw = new THREE.Group(); sw.position.set(0.42, 1.1, 0.56); sw.rotation.order = 'XZY'; sw.rotation.x = 0.47;
   sw.add(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.018, 8, 28), dark)); sw.add(box(0.08, 0.08, 0.03, 0, 0, 0, chrome));
   g.add(sw); g.add(box(0.04, 0.04, 0.28, 0.42, 1.0, 0.74, dark));
   for (const sx of [0.42, -0.42]) {
@@ -85,9 +86,10 @@ function buildCar(o, g) {
     const tyre = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.26, 24), dark); tyre.rotation.z = Math.PI / 2; w.add(tyre);
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.27, 12), chrome); rim.rotation.z = Math.PI / 2; w.add(rim);
     w.add(box(0.28, 0.06, 0.34, 0, 0, 0, chrome));
+    w.rotation.order = 'YXZ'; w.userData.front = z > 0;
     g.add(w); wheels.push(w);
   }
-  return { wheels, doors, radius: 3.2, env: 0.85 };
+  return { wheels, sw, doors, radius: 3.2, env: 0.85 };
 }
 
 function buildBriefcase(o, g) {
@@ -130,7 +132,9 @@ export function buildProcProp(o) {
       }
       if (part && part.wheels) {      // distance rolled along the car's own forward axis
         const a = pose.ry * D, dist = (pose.px * Math.sin(a) + pose.pz * Math.cos(a)) / (gs * pose.s);
-        for (const w of part.wheels) w.rotation.x = dist / 0.33;
+        const r1 = evalPose(project, o.id, 'prop', time + 0.15).ry, steer = Math.max(-0.55, Math.min(0.55, (((r1 - pose.ry + 540) % 360) - 180) * D * 3));
+        for (const w of part.wheels) { w.rotation.x = dist / 0.33; w.rotation.y = w.userData.front ? steer : 0; }
+        if (part.sw) part.sw.rotation.z = -steer * 3.2;      // steering wheel turns ~3x the road wheels
       }
     },
   };

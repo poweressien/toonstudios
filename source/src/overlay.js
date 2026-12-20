@@ -40,3 +40,20 @@ function grainPattern(ctx, W, H, amt) {          // film grain: a noise tile dra
   for (let x = ox; x < W; x += 256) for (let y = oy; y < H; y += 256) ctx.drawImage(_noise, x, y);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
+
+// Screen-space effects: project.fx entries {type:'speedlines'|'flash'|'impactframe'|'vignettepulse', t, dur}
+export function drawScreenFx(ctx, W, H, p, t) {
+  for (const f of p.fx || []) {
+    const d = f.dur || (f.type === 'flash' ? 0.25 : 1.2), a = t - f.t; if (a < 0 || a > d) continue;
+    const k = a / d;
+    if (f.type === 'speedlines') {
+      ctx.save(); const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2, n = f.count || 70; ctx.fillStyle = `rgba(255,255,255,${(f.strength ?? 0.8) * Math.min(1, 4 * (1 - k))})`;
+      const seed = Math.floor(a * 24);                                   // lines re-roll 24 times a second like hand-drawn smears
+      let s = seed * 9301 + 49297; const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+      for (let i = 0; i < n; i++) { const ang = rnd() * Math.PI * 2, r0 = R * (0.38 + rnd() * 0.4), w = 0.01 + rnd() * 0.018; ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0); ctx.lineTo(cx + Math.cos(ang - w) * R * 1.05, cy + Math.sin(ang - w) * R * 1.05); ctx.lineTo(cx + Math.cos(ang + w) * R * 1.05, cy + Math.sin(ang + w) * R * 1.05); ctx.fill(); }
+      ctx.restore();
+    } else if (f.type === 'flash') { ctx.save(); ctx.fillStyle = `rgba(255,255,255,${(f.strength ?? 0.9) * (1 - k)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    else if (f.type === 'impactframe') { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = `rgba(255,255,255,${1 - k})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    else if (f.type === 'vignettepulse') { ctx.save(); const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.hypot(W, H) * 0.6); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(${f.color || '120,0,0'},${(f.strength ?? 0.7) * Math.sin(k * Math.PI)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  }
+}

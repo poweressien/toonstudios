@@ -111,7 +111,7 @@ function drive(p, o, cmd, t) {
   let ry = c0.ry || 0;
   for (let k = 0; k <= n; k++) {
     const tt = Math.min(T, k * dt), u = tt / T, f = u * u * (3 - 2 * u), s = at(total * f);
-    let h = s[2]; h = ry + ((((h - ry) % 360) + 540) % 360 - 180);
+    let h = s[2] + (cmd.reverse ? 180 : 0); h = ry + ((((h - ry) % 360) + 540) % 360 - 180);
     if (k === 0 && total * f < 0.01) h = ry; ry = h;
     setKey(p, o.id, 'px', t + tt, s[0], 'linear'); setKey(p, o.id, 'pz', t + tt, s[1], 'linear'); setKey(p, o.id, 'ry', t + tt, h, 'linear');
   }

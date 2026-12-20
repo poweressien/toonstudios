@@ -4,7 +4,7 @@ import { seekExact } from './video.js';
 import { exportMP4, frameTime } from './exporter.js';
 import { kit } from './kit.js';
 import { newProject } from './model.js';
-import { drawCaptions, activeCaptions, applyLook, hasLookFx } from './overlay.js';
+import { drawCaptions, drawScreenFx, activeCaptions, applyLook, hasLookFx } from './overlay.js';
 
 export function initFilm(api) {
   const { S, stage } = api;
@@ -75,7 +75,7 @@ export function initFilm(api) {
         const shutter = (p.shutter ?? 0.5) / fps;           // 180 degree shutter: sub-frames averaged = motion blur
         for (let k = 0; k < nb; k++) { stage.render(p, nb > 1 ? Math.max(0, t + (k / (nb - 1) - 0.5) * shutter) : t, { gizmos: false }); cx.globalAlpha = 1 / (k + 1); cx.drawImage(stage.canvas, 0, 0, W, H); }
         cx.globalAlpha = 1;
-        applyLook(cx, W, H, p); drawCaptions(cx, W, H, p, t); if (a > 0.003) { cx.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; cx.fillRect(0, 0, W, H); }
+        applyLook(cx, W, H, p); drawScreenFx(cx, W, H, p, t); drawCaptions(cx, W, H, p, t); if (a > 0.003) { cx.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; cx.fillRect(0, 0, W, H); }
         return comp;
       };
       try { return await exportMP4(stage, outP, prog, signal, { buffer }, { total, draw }); }

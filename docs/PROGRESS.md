@@ -1,0 +1,26 @@
+# ToonStudios production-engine progress (honest ledger)
+
+Status: INTERIM BUILD (v7.1). Not the finished studio. Directive sections done vs open:
+
+## Done and render-tested
+- Reverse driving: `drive` with `reverse:true` (nose stays forward). Top-down test PASS.
+- `seat`: actor now walks to the door, faces the car, then sits (no sideways slide). Render test PASS (entry clip rough, see limits).
+- Camera macros: orbit, sweep, whip, crashzoom, handheld; `follow` hard-starts. Orbit tested; others untested.
+- World FX: shockwave, stars, spark, fire, confetti, money, tyresmoke. Tested PASS.
+- Screen FX: speedlines, flash, impactframe, vignettepulse (preview, screenshot and export). Tested PASS.
+- proc-car steering: front wheels yaw and steering wheel rotates from heading change. Render runs clean; steer angle is subtle at test speed.
+- `S.test.shot` composited frame renderer; `tools/render-test/seq.mjs` frame-sequence tool.
+
+## Not built yet (directive sections)
+3 character engine (face/lip-sync/presets), 4 blending/state machines, 5 environment generators,
+6 suspension/collision/more vehicles, 7 ragdoll/destruction, 9 lighting/material/quality presets,
+10 weather VFX, 11 voice/mixing/licence ledger, 12 film project/continuity, 13 new MCP tools,
+14 automated QC, 15 performance.
+
+## Known limits
+- Sandbox cannot reach asset sites; no external assets were added.
+- Entry/sit pose can clip the door briefly.
+- Contact-sheet haze seen once around shockwave; unverified.
+
+## Setup
+`cd source && npm install && node build.mjs` then open site/ToonStudio.html. See site/CLAUDE_BRIEF.md.

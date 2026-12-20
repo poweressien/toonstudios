@@ -194,3 +194,5 @@ FILM, EFFECTS AND DIRECTING TOOLS (all optional; use them to make scenes feel di
 - Export in ToonStudio: Export > Video (MP4) renders every frame offline with sound (exact timing, upload-ready); WebM and PNG still exist.
 
 My story: 
+- REVERSE DRIVING: {"who":"car","do":"drive","path":[[x,z],...],"reverse":true,"speed":3} backs the car along the path rear-first (nose keeps pointing forward, smooth curve). Use "drive" (not "travel") for any car move; "travel" always turns the car to face its heading.
+- ALWAYS set "style":"badguys" (or night/storybook) and "quality":"cinema" for cartoon films, and watch motion with tools/render-test/seq.mjs (frame sequences), not single stills.
