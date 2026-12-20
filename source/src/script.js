@@ -183,6 +183,11 @@ export function runScript(script) {
         if (at) { setKey(p, o.id, 'px', t, at[0], 'hold'); setKey(p, o.id, 'pz', t, at[1], 'hold'); setKey(p, o.id, 'py', t, cmd.y ?? 0, 'hold'); }
         continue;
       }
+      if (cmd.do === 'edit') {                  // {"who":"tower","do":"edit","part":"roof","color":"#c00","scale":1.5,"pos":[0,3,0],"rot":[0,45,0],"show":false,"dur":1}  (proc-shape props; part "*" = all)
+        (p.edits = p.edits || []).push({ who: o.id, part: cmd.part || '*', t, dur: cmd.dur ?? 0, color: cmd.color, scale: cmd.scale, pos: cmd.pos, rot: cmd.rot, show: cmd.show });
+        p.edits.sort((a, b) => a.t - b.t); cursor[o.id] = t + (cmd.dur ?? 0);
+        continue;
+      }
       if (cmd.do === 'door') {                  // {"who":"car","do":"door","door":"driver","open":true,"dur":0.6}  (proc-car: driver | passenger | rear_left | rear_right)
         const to = cmd.open === false ? 0 : (cmd.angle ?? DOOR_OPEN_DEG);
         (p.doors = p.doors || []).push({ who: o.id, door: cmd.door || 'driver', t, dur: cmd.dur ?? 0.6, to });

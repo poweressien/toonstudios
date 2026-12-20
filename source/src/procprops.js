@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { ACTOR_UNITS, PROC_VEHICLE } from './bodies.js';
 import { evalPose } from './anim.js';
+import { PRESETS as SHAPE_PRESETS } from './shapes.js';
 
 const D = Math.PI / 180;
 
@@ -92,6 +93,53 @@ function buildCar(o, g) {
   return { wheels, sw, doors, radius: 3.2, env: 0.85 };
 }
 
+
+// ---- proc-shape: a prop built from "parts" so any object (building, table, robot, tower, car body...) can be authored from JSON and edited later.
+// part = {id, type:box|sphere|cylinder|cone|torus|capsule|prism|plane, size:[x,y,z] (metres; sphere/cylinder/cone use x=diameter,y=height), at:[x,y,z], rot:[deg x,y,z],
+//         color, metal, rough, glass(0-1 opacity), emissive, hidden}
+const SHAPES = {
+  box: (s) => new THREE.BoxGeometry(s[0], s[1], s[2]),
+  sphere: (s) => new THREE.SphereGeometry(0.5, 28, 18).scale(s[0], s[1] ?? s[0], s[2] ?? s[0]),
+  cylinder: (s) => new THREE.CylinderGeometry(s[0] / 2, s[0] / 2, s[1], 28).scale(1, 1, (s[2] ?? s[0]) / s[0]),
+  cone: (s) => new THREE.ConeGeometry(s[0] / 2, s[1], 28).scale(1, 1, (s[2] ?? s[0]) / s[0]),
+  torus: (s) => new THREE.TorusGeometry(s[0] / 2, (s[1] ?? s[0] * 0.15) / 2, 12, 32),
+  capsule: (s) => new THREE.CapsuleGeometry(s[0] / 2, Math.max(0.001, s[1] - s[0]), 6, 16),
+  prism: (s) => { const sh = new THREE.Shape([[-s[0] / 2, 0], [s[0] / 2, 0], [0, s[1]]].map((q) => new THREE.Vector2(q[0], q[1]))); const g = new THREE.ExtrudeGeometry(sh, { depth: s[2] ?? s[0], bevelEnabled: false }); g.translate(0, -s[1] / 2, -(s[2] ?? s[0]) / 2); return g; },
+  plane: (s) => new THREE.PlaneGeometry(s[0], s[1]).rotateX(-Math.PI / 2),
+};
+function buildShape(o, g) {
+  const meshes = {};
+  const pre = o.preset && SHAPE_PRESETS[o.preset] ? SHAPE_PRESETS[o.preset](o) : [];
+  [...pre, ...(o.parts || [])].forEach((pt, i) => {
+    const mk = SHAPES[pt.type || 'box'] || SHAPES.box, sz = pt.size || [1, 1, 1];
+    const m = mat(pt.color || '#9aa0a8', { roughness: pt.rough ?? 0.55, metalness: pt.metal ?? 0.1, ...(pt.glass != null ? { transparent: true, opacity: pt.glass, depthWrite: false } : {}), ...(pt.emissive ? { emissive: pt.emissive, emissiveIntensity: pt.emissiveIntensity ?? 0.8 } : {}) });
+    const mesh = new THREE.Mesh(mk(typeof sz === 'number' ? [sz, sz, sz] : sz), m);
+    const base = { at: pt.at || [0, 0, 0], rot: pt.rot || [0, 0, 0], scale: 1, color: new THREE.Color(pt.color || '#9aa0a8'), show: !pt.hidden };
+    mesh.userData.base = base; meshes[pt.id || 'p' + i] = mesh; g.add(mesh);
+    mesh.position.set(...base.at); mesh.rotation.set(base.rot[0] * D, base.rot[1] * D, base.rot[2] * D); mesh.visible = base.show;
+  });
+  return { shapes: meshes, radius: o.radius || 3 };
+}
+// per-part state at time t from the "edit" commands: {who,part,t,dur,color,scale,pos,rot,show}
+function applyEdits(part, project, id, time) {
+  const list = ((project && project.edits) || []).filter((e) => e.who === id);
+  for (const [name, mesh] of Object.entries(part.shapes)) {
+    const b = mesh.userData.base, st = { at: [...b.at], rot: [...b.rot], scale: [1, 1, 1], color: b.color.clone(), show: b.show };
+    for (const e of list) {
+      if (e.part !== '*' && e.part !== name) continue;
+      if (time < e.t) continue;
+      const x = e.dur > 0 ? Math.min(1, (time - e.t) / e.dur) : 1, k = x * x * (3 - 2 * x), lerp = (a, c) => a + (c - a) * k;
+      if (e.pos) st.at = st.at.map((v, i) => lerp(v, e.pos[i]));
+      if (e.rot) st.rot = st.rot.map((v, i) => lerp(v, e.rot[i]));
+      if (e.scale != null) { const t3 = typeof e.scale === 'number' ? [e.scale, e.scale, e.scale] : e.scale; st.scale = st.scale.map((v, i) => lerp(v, t3[i])); }
+      if (e.color) st.color.lerp(new THREE.Color(e.color), k);
+      if (e.show != null) st.show = k >= 1 || e.dur === 0 ? e.show : (e.show ? true : st.show);
+    }
+    mesh.position.set(...st.at); mesh.rotation.set(st.rot[0] * D, st.rot[1] * D, st.rot[2] * D); mesh.scale.set(...st.scale);
+    mesh.material.color.copy(st.color); mesh.visible = st.show;
+  }
+}
+
 function buildBriefcase(o, g) {
   const leather = mat(o.color || '#3b2314', { roughness: 0.6 }), chrome = mat('#cfd2d8', { roughness: 0.25, metalness: 0.8 }), dark = mat('#201208');
   g.add(box(0.11, 0.33, 0.46, 0, 0.165, 0, leather));
@@ -102,7 +150,7 @@ function buildBriefcase(o, g) {
   return { radius: 0.5 };
 }
 
-export const PROC = { 'proc-car': buildCar, 'proc-briefcase': buildBriefcase };
+export const PROC = { 'proc-car': buildCar, 'proc-briefcase': buildBriefcase, 'proc-shape': buildShape };
 
 export function buildProcProp(o) {
   const root = new THREE.Group(), inner = new THREE.Group(), warnings = [];
@@ -118,6 +166,7 @@ export function buildProcProp(o) {
       root.position.set(pose.px, pose.py, pose.pz);
       root.rotation.set(0, pose.ry * D, (pose.rz || 0) * D);
       root.scale.set(pose.s, pose.s * (pose.sy ?? 1), pose.s);
+      if (part && part.shapes) applyEdits(part, project, o.id, time);
       if (part && part.doors && project && project.doors) {          // door angle = last "door" command, eased
         for (const [name, d] of Object.entries(part.doors)) {
           let cur = 0;

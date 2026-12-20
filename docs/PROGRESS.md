@@ -24,3 +24,11 @@ Status: INTERIM BUILD (v7.1). Not the finished studio. Directive sections done v
 
 ## Setup
 `cd source && npm install && node build.mjs` then open site/ToonStudio.html. See site/CLAUDE_BRIEF.md.
+
+## v7.2 additions
+- Editable objects: `proc-shape` props built from `parts` (box, sphere, cylinder, cone, torus, capsule, prism, plane) with `edit` command (recolour, scale, move, rotate, hide/show) animated on the timeline. Tested PASS (recolour + render).
+- Styles: realistic, anime, lowpoly, noir added to badguys/night/storybook. Render tested (anime, realistic).
+- Limits: parts can't yet be grouped/parented or merged; no boolean cuts; realistic is a soft-shaded look, not photoreal.
+
+## v7.3 additions
+- Object library (source/src/shapes.js): 29 editable presets (buildings, nature, furniture, vehicles, street furniture, pool, road). All render with zero warnings (grid test); house/shop/tree/palm/hut/pine/bus checked visually.
