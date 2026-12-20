@@ -20,6 +20,15 @@ RULES
 - Commands run in listed order. A command starts at its "t", or "after":"<id>" (+ optional "gap" seconds), or right after that same actor's previous action ends. "say" lines take as long as the speech lasts, so dialogue can simply be listed one line after another.
 - Sets: stage (plain), street, living, kitchen, backyard.
 
+DIRECTOR RULES (read first; these exist because earlier films came out flat, boring and unusable)
+1. LOOK: for any "cartoon / animated film / Bad Guys / Kung Fu Panda / Spider-Verse" request set top-level "style":"badguys" (heist/action), "night" (neon) or "storybook" (soft). Never deliver the plain realistic render as a cartoon. Final render: "quality":"cinema" (motion blur, filmic tone, shadows). ToonStudio is a stylised engine: never promise photorealism, say so.
+2. WORLD: never finish a film on the bare "stage" set. Dress every location with real props (cr-/cc-/qs- road, building, light and sign pieces, trees, barriers, cones, vehicles, crowds) so something is in frame and moving past the camera. Set a sky (look.sky) and fog per scene.
+3. CARS: ferrari-458 and kv-* accept "color" per car, so two cars of one model can differ. Keep each hero car the same model, colour and driver in every scene of a film.
+4. CAMERA: one clear subject per shot, 1.5 to 3 s per shot, change angle every shot (wide, low tracking, over-shoulder, close-up, top). Keep the camera at least 3 units from any car body and never inside a prop, wall or ceiling. For speed: chase cars at 25+ units/s and keep roadside props near the lane so they streak past.
+5. ACTION: every scene needs a visible beat (overtake, near miss, skid, jump, impact, reveal). A shot of two cars driving in a straight line is not a scene.
+6. SOUND: three layers per scene (ambience, engine or movement, event effects) plus a music bed; match cuts with whoosh or impact sounds.
+7. CHECK: after building, screenshot every scene at start, middle and end. Fix any shot that is mostly empty, mostly one colour, blocked or clipped BEFORE exporting. Report limits honestly.
+
 ACTOR COMMANDS ("who" = actor id)
   walk, run, sneak  with "to":[x,z] (optional "clip" to change style, e.g. walk_cool_01, run_fast_01)
   face  with "to":[x,z]

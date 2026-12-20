@@ -149,6 +149,8 @@ export function buildGlbProp(o) {
       scene.traverse((n) => {
         if (veh.wheels && veh.wheels.includes(n.name)) wheels.push({ n, base: n.quaternion.clone() });
         if (!n.isMesh) return;
+        // clone materials per instance: SkeletonUtils.clone shares them, so repainting one car repainted every car of that model
+        n.material = Array.isArray(n.material) ? n.material.map((m) => m.clone()) : n.material.clone();
         for (const m of [].concat(n.material)) {
           if (glassRe && glassRe.test(m.name)) { m.transparent = true; m.opacity = veh.glassOpacity ?? 0.28; m.depthWrite = false; m.side = THREE.DoubleSide; }
           if (veh.paint && o.color && m.name === veh.paint) m.color.set(o.color);
