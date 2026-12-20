@@ -10,6 +10,7 @@ import { propUnits, vehicleOf } from './bodies.js';
 import { rotY } from './bind.js';
 import { CAR_SEATS, DOOR_OPEN_DEG } from './procprops.js';
 import { seatWorld } from './bind.js';
+import { buildWorld } from './shapes.js';
 
 const RAD = Math.PI / 180;
 import { videos } from './video.js';
@@ -56,6 +57,7 @@ export function runScript(script) {
   if (p.backdrop) videoWarn.push({ video: p.backdrop.video });
   for (const c of script.cast || []) addObject(p, { ...c, kind: 'critter' });
   for (const o of script.props || []) addObject(p, { ...o, kind: 'prop' });
+  for (const w of (script.world ? [].concat(script.world) : [])) for (const o of buildWorld(w, w.id || 'w')) addObject(p, o);   // world builder (shapes.js)
   const prefabWarn = [];
   for (const f of script.prefabs || []) {      // ready-made set layouts, see prefabs.js
     const items = expandPrefab(f);
@@ -183,6 +185,15 @@ export function runScript(script) {
         if (at) { setKey(p, o.id, 'px', t, at[0], 'hold'); setKey(p, o.id, 'pz', t, at[1], 'hold'); setKey(p, o.id, 'py', t, cmd.y ?? 0, 'hold'); }
         continue;
       }
+      if (cmd.do === 'destroy') {               // {"who":"tower","do":"destroy","part":"*","t":3,"force":5,"fade":3}  parts blast apart + dust/sparks/shockwave; works on proc-shape props
+        (p.destroys = p.destroys || []).push({ who: o.id, part: cmd.part || '*', t, force: cmd.force, lift: cmd.lift, center: cmd.center, fade: cmd.fade });
+        if (cmd.fx !== false) for (const ty of ['shockwave', 'spark', 'dust']) (p.fx = p.fx || []).push({ type: ty, t, on: o.id, y: 1, dur: ty === 'dust' ? 3 : undefined, strength: 0.7 });
+        continue;
+      }
+      if (cmd.do === 'express') {               // {"who":"ade","do":"express","mood":"menace","dur":2,"w":1}  (happy sad angry surprised worried smug fear disgust determined menace tired shout laugh wink)
+        (p.moods = p.moods || []).push({ who: o.id, mood: cmd.mood || 'neutral', t, dur: cmd.dur ?? 2, w: cmd.w ?? 1 });
+        continue;
+      }
       if (cmd.do === 'edit') {                  // {"who":"tower","do":"edit","part":"roof","color":"#c00","scale":1.5,"pos":[0,3,0],"rot":[0,45,0],"show":false,"dur":1}  (proc-shape props; part "*" = all)
         (p.edits = p.edits || []).push({ who: o.id, part: cmd.part || '*', t, dur: cmd.dur ?? 0, color: cmd.color, scale: cmd.scale, pos: cmd.pos, rot: cmd.rot, show: cmd.show });
         p.edits.sort((a, b) => a.t - b.t); cursor[o.id] = t + (cmd.dur ?? 0);
@@ -271,8 +282,8 @@ export function runScript(script) {
     const pos = (id, t) => { const o = findObject(p, id); if (!o) return null; const q = evalPose(p, id, o.kind, t); return [q.px, q.py, q.pz]; };
     p.fx = p.fx.map((f) => {
       let position = Array.isArray(f.at) ? (f.at.length === 2 ? [f.at[0], f.y ?? 0.4, f.at[1]] : f.at.slice()) : null;
-      if (!position && f.on && !['speedlines', 'flash', 'impactframe', 'vignettepulse'].includes(f.type)) { const q = pos(f.on, f.t); if (q) position = [q[0], q[1] + (f.y ?? (f.type === 'muzzle' ? 1.3 : 0.4)), q[2]]; else warnings.push(`fx: unknown object "${f.on}"`); }
-      const SCREEN = ['speedlines', 'flash', 'impactframe', 'vignettepulse'];
+      if (!position && f.on && !['speedlines', 'flash', 'impactframe', 'vignettepulse', 'rain', 'snow', 'fog', 'motes', 'lightning', 'embers'].includes(f.type)) { const q = pos(f.on, f.t); if (q) position = [q[0], q[1] + (f.y ?? (f.type === 'muzzle' ? 1.3 : 0.4)), q[2]]; else warnings.push(`fx: unknown object "${f.on}"`); }
+      const SCREEN = ['speedlines', 'flash', 'impactframe', 'vignettepulse', 'rain', 'snow', 'fog', 'motes', 'lightning', 'embers'];
       if (!position && !SCREEN.includes(f.type)) { warnings.push('fx needs "at" or "on"'); return null; }
       return { type: f.type, t: f.t, position, radius: f.radius, strength: f.strength, dur: f.dur, count: f.count, color: f.color };
     }).filter(Boolean);

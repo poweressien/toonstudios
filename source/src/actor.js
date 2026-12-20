@@ -18,6 +18,15 @@ const MOODS = {
   angry: { BrowDownLeft: 0.9, BrowDownRight: 0.9, NoseSneerLeft: 0.4, NoseSneerRight: 0.4, MouthPressLeft: 0.3, MouthPressRight: 0.3 },
   surprised: { BrowInnerUp: 0.8, BrowOuterUpLeft: 0.7, BrowOuterUpRight: 0.7, EyeWideLeft: 0.8, EyeWideRight: 0.8, JawOpen: 0.25 },
   worried: { BrowInnerUp: 0.7, BrowDownLeft: 0.2, BrowDownRight: 0.2, MouthFrownLeft: 0.3, MouthFrownRight: 0.3 },
+  fear: { BrowInnerUp: 0.9, EyeWideLeft: 0.9, EyeWideRight: 0.9, MouthStretchLeft: 0.5, MouthStretchRight: 0.5, JawOpen: 0.2 },
+  disgust: { NoseSneerLeft: 0.8, NoseSneerRight: 0.8, MouthUpperUpLeft: 0.5, MouthUpperUpRight: 0.5, BrowDownLeft: 0.4, BrowDownRight: 0.4, EyeSquintLeft: 0.4, EyeSquintRight: 0.4 },
+  determined: { BrowDownLeft: 0.6, BrowDownRight: 0.6, MouthPressLeft: 0.5, MouthPressRight: 0.5, EyeSquintLeft: 0.25, EyeSquintRight: 0.25 },
+  menace: { BrowDownLeft: 0.7, BrowDownRight: 0.7, MouthSmileLeft: 0.35, MouthSmileRight: 0.35, EyeSquintLeft: 0.45, EyeSquintRight: 0.45 },
+  tired: { EyeBlinkLeft: 0.55, EyeBlinkRight: 0.55, BrowInnerUp: 0.3, MouthFrownLeft: 0.2, MouthFrownRight: 0.2 },
+  shout: { JawOpen: 0.7, BrowDownLeft: 0.8, BrowDownRight: 0.8, MouthStretchLeft: 0.4, MouthStretchRight: 0.4 },
+  laugh: { MouthSmileLeft: 0.9, MouthSmileRight: 0.9, JawOpen: 0.45, CheekSquintLeft: 0.7, CheekSquintRight: 0.7, EyeSquintLeft: 0.5, EyeSquintRight: 0.5 },
+  wink: { EyeBlinkLeft: 1, MouthSmileLeft: 0.5, MouthSmileRight: 0.3, CheekSquintLeft: 0.5 },
+  neutral: {},
   smug: { MouthSmileLeft: 0.5, MouthSmileRight: 0.15, BrowOuterUpLeft: 0.5, EyeSquintLeft: 0.3, EyeSquintRight: 0.3 },
 };
 export const MOOD_NAMES = Object.keys(MOODS);
@@ -125,6 +134,19 @@ export function buildActor(o) {
         if (sp.v !== 'sil') setMorph(sp.v, sp.w);
         if (sp.jaw) setMorph('JawOpen', sp.jaw);
         if (sp.mood && MOODS[sp.mood]) for (const [k, v] of Object.entries(MOODS[sp.mood])) setMorph(k, v * (sp.moodW ?? 1));
+      }
+      for (const e of (project.moods || [])) {                 // "express" command: held facial expression with 0.25 s fade in / out
+        if (e.who !== o.id || !MOODS[e.mood] || time < e.t || time > e.t + e.dur + 0.5) continue;
+        const w = Math.min(1, (time - e.t) / 0.25, Math.max(0, (e.t + e.dur + 0.25 - time) / 0.25)) * (e.w ?? 1);
+        if (w > 0) for (const [k, v] of Object.entries(MOODS[e.mood])) setMorph(k, v * w);
+      }
+      if (o.body) {                                            // body proportions: {"height":1.1,"width":1.3,"head":1.2,"arms":1.1,"legs":1.1}
+        const B = o.body, sc = ACTOR_SCALE * pose.scale;
+        root.scale.set(sc * (B.width ?? 1), sc * (B.height ?? 1), sc * (B.width ?? 1));
+        model.traverse((n) => { if (!n.isBone) return; const nm = n.name || '';
+          if (/head$/i.test(nm) && B.head) n.scale.setScalar(B.head);
+          else if (/(upperarm|forearm|clavicle)$/i.test(nm) && B.arms) n.scale.setScalar(B.arms);
+          else if (/(thigh|calf)$/i.test(nm) && B.legs) n.scale.setScalar(B.legs); });
       }
     },
   };

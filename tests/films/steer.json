@@ -1,0 +1,1 @@
+{"name":"steer","set":"street","fps":24,"width":720,"height":1280,"quality":"standard","look":{"sky":"golden"},"cast":[],"props":[{"id":"car","glb":"proc-car","at":[0,0],"face":0,"color":"#8a1c1c"}],"timeline":[{"who":"car","do":"drive","path":[[0,0],[0,6],[5,11],[10,11]],"speed":4},{"who":"camera","do":"cut","t":0,"pos":[-8,7,6],"look":[3,0.8,6],"fov":45}],"camera":[]}

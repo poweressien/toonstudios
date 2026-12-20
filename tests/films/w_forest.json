@@ -1,0 +1,1 @@
+{"name": "forest", "set": "backyard", "fps": 24, "width": 540, "height": 540, "quality": "standard", "style": "anime", "cast": [], "props": [], "world": {"type": "forest", "seed": 3, "size": 40, "center": [0, 0]}, "timeline": [{"who": "camera", "do": "cut", "t": 0, "pos": [0, 25, 25], "look": [0, 0, 0], "fov": 55}], "camera": []}

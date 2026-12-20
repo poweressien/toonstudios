@@ -32,3 +32,14 @@ Status: INTERIM BUILD (v7.1). Not the finished studio. Directive sections done v
 
 ## v7.3 additions
 - Object library (source/src/shapes.js): 29 editable presets (buildings, nature, furniture, vehicles, street furniture, pool, road). All render with zero warnings (grid test); house/shop/tree/palm/hut/pine/bus checked visually.
+
+## v7.4 additions (all render-tested, tests/run.mjs ALL PASSED, 13 films)
+- World builder: city, village, compound, forest, desert, room (shapes.js buildWorld). Visually checked.
+- Weather overlays: rain, snow, fog, motes, embers, lightning. Rain + lightning visually checked; snow/fog/embers untested.
+- Destruction: `destroy` command on proc-shape props. Visually checked (parts blast, tumble, land).
+- Faces: `express` command, 9 new moods (only visually unverified close-up: needs a face close-up test).
+- Body proportions: `body` on cast. Width/height verified visually; head/arm/leg bone scale unverified.
+- Motions: fight/dance/jump/climb/run clips already in catalog (CMU mocap); documented.
+- Automated tests: `node tests/run.mjs` (renders every tests/films/*.json, fails on warnings or blank frames).
+## Still not built
+Ragdoll on actors, glass-specific shattering, grouping/merging parts, new MCP server-side tools (page-side commands are already reachable via set_scene), performance profiling, lip-sync upgrades, custom skeleton editing.

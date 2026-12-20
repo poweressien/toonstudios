@@ -44,8 +44,10 @@ function grainPattern(ctx, W, H, amt) {          // film grain: a noise tile dra
 // Screen-space effects: project.fx entries {type:'speedlines'|'flash'|'impactframe'|'vignettepulse', t, dur}
 export function drawScreenFx(ctx, W, H, p, t) {
   for (const f of p.fx || []) {
-    const d = f.dur || (f.type === 'flash' ? 0.25 : 1.2), a = t - f.t; if (a < 0 || a > d) continue;
+    const WEATHER = ['rain', 'snow', 'fog', 'motes', 'lightning', 'embers'].includes(f.type);
+    const d = f.dur || (WEATHER ? 600 : f.type === 'flash' ? 0.25 : 1.2), a = t - f.t; if (a < 0 || a > d) continue;
     const k = a / d;
+    if (WEATHER) { drawWeather(ctx, W, H, f, a, d); continue; }
     if (f.type === 'speedlines') {
       ctx.save(); const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2, n = f.count || 70; ctx.fillStyle = `rgba(255,255,255,${(f.strength ?? 0.8) * Math.min(1, 4 * (1 - k))})`;
       const seed = Math.floor(a * 24);                                   // lines re-roll 24 times a second like hand-drawn smears
@@ -56,4 +58,34 @@ export function drawScreenFx(ctx, W, H, p, t) {
     else if (f.type === 'impactframe') { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = `rgba(255,255,255,${1 - k})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
     else if (f.type === 'vignettepulse') { ctx.save(); const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.hypot(W, H) * 0.6); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(${f.color || '120,0,0'},${(f.strength ?? 0.7) * Math.sin(k * Math.PI)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   }
+}
+
+// Weather overlays (screen space, deterministic per time so preview, screenshots and export agree). {"do":"fx","type":"rain|snow|fog|motes|embers|lightning","t":0,"dur":20,"strength":0.8}
+function drawWeather(ctx, W, H, f, a, d) {
+  const st = f.strength ?? 0.8, fade = Math.min(1, a / 1.5, Math.max(0, (d - a) / 1.5)), n = Math.floor((f.count || 260) * st);
+  ctx.save();
+  if (f.type === 'fog') {
+    for (let i = 0; i < 5; i++) { const x = ((a * (6 + i * 3) + i * W * 0.37) % (W * 1.6)) - W * 0.3, y = H * (0.45 + i * 0.1), g = ctx.createRadialGradient(x, y, 0, x, y, W * 0.7);
+      g.addColorStop(0, `rgba(215,222,232,${0.28 * st * fade})`); g.addColorStop(1, 'rgba(215,222,232,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    ctx.fillStyle = `rgba(200,208,220,${0.12 * st * fade})`; ctx.fillRect(0, 0, W, H);
+  } else if (f.type === 'lightning') {
+    const cyc = (a % (f.every || 5)), fl = cyc < 0.12 ? 1 - cyc / 0.12 : (cyc > 0.3 && cyc < 0.38 ? 0.6 * (1 - (cyc - 0.3) / 0.08) : 0);
+    if (fl > 0) { ctx.fillStyle = `rgba(230,236,255,${fl * st * 0.75})`; ctx.fillRect(0, 0, W, H); }
+  } else {
+    let seed = 1234; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < n; i++) {
+      const bx = rnd(), by = rnd(), sp = 0.6 + rnd() * 0.8, sz = rnd();
+      if (f.type === 'rain') {
+        const y = ((by + a * sp * 1.6) % 1) * (H + 80) - 40, x = ((bx * W - a * 90 * sp * 0.3) % W + W) % W, len = H * (0.03 + sz * 0.035);
+        ctx.strokeStyle = `rgba(205,222,245,${(0.25 + sz * 0.3) * fade})`; ctx.lineWidth = Math.max(1, W / 540 * (0.8 + sz)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - len * 0.18, y + len); ctx.stroke();
+      } else if (f.type === 'snow') {
+        const y = ((by + a * sp * 0.12) % 1) * (H + 20) - 10, x = (((bx + Math.sin(a * 0.8 + i) * 0.015) * W) % W + W) % W;
+        ctx.fillStyle = `rgba(255,255,255,${(0.55 + sz * 0.4) * fade})`; ctx.beginPath(); ctx.arc(x, y, W / 540 * (1 + sz * 2.6), 0, 7); ctx.fill();
+      } else {          // motes / embers drift upward
+        const y = H - (((by + a * sp * 0.06) % 1) * (H + 20)), x = (((bx + Math.sin(a * 0.5 + i) * 0.03) * W) % W + W) % W, c = f.type === 'embers' ? '255,150,50' : '230,215,190';
+        ctx.fillStyle = `rgba(${c},${(0.35 + sz * 0.4) * fade})`; ctx.beginPath(); ctx.arc(x, y, W / 540 * (0.8 + sz * 1.6), 0, 7); ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
 }

@@ -135,6 +135,20 @@ function applyEdits(part, project, id, time) {
       if (e.color) st.color.lerp(new THREE.Color(e.color), k);
       if (e.show != null) st.show = k >= 1 || e.dur === 0 ? e.show : (e.show ? true : st.show);
     }
+    for (const e of ((project && project.destroys) || [])) {         // "destroy": parts blast outward, tumble and land (ballistic, deterministic)
+      if (e.who !== id || time < e.t || (e.part !== '*' && e.part !== name)) continue;
+      mesh.geometry.computeBoundingBox && !mesh.geometry.boundingBox && mesh.geometry.computeBoundingBox();
+      const hh = mesh.geometry.boundingBox ? (mesh.geometry.boundingBox.max.y - mesh.geometry.boundingBox.min.y) * 0.5 * Math.min(...st.scale) : 0.1;
+      let h = 2166136261; for (const ch of name + e.t) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+      const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; return ((h >>> 0) % 1000) / 1000; };
+      const dx = st.at[0] - (e.center ? e.center[0] : 0), dz = st.at[2] - (e.center ? e.center[2] : 0), L = Math.hypot(dx, dz) || 1, f = e.force ?? 4;
+      const vx = dx / L * f * (0.6 + r() * 0.8) + (r() - 0.5) * 1.5, vz = dz / L * f * (0.6 + r() * 0.8) + (r() - 0.5) * 1.5, vy = (2 + r() * 3) * (f / 4) * (e.lift ?? 1);
+      const sp = [(r() - 0.5) * 540, (r() - 0.5) * 540, (r() - 0.5) * 540];
+      const y0 = st.at[1], fl = hh, disc = vy * vy + 2 * 9.8 * Math.max(0, y0 - fl), tl = (vy + Math.sqrt(disc)) / 9.8, dt = Math.min(time - e.t, tl), settle = Math.min(1, Math.max(0, (time - e.t - tl) * 1.5));
+      st.at = [st.at[0] + vx * dt, Math.max(fl, y0 + vy * dt - 4.9 * dt * dt), st.at[2] + vz * dt];
+      st.rot = st.rot.map((v, i) => v + sp[i] * dt * (1 - settle));
+      if (e.fade && time - e.t > tl + e.fade) st.show = false;
+    }
     mesh.position.set(...st.at); mesh.rotation.set(st.rot[0] * D, st.rot[1] * D, st.rot[2] * D); mesh.scale.set(...st.scale);
     mesh.material.color.copy(st.color); mesh.visible = st.show;
   }

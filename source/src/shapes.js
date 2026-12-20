@@ -51,3 +51,40 @@ export const PRESETS = {
   pool(o) { const [w, , d] = dim(o, 6, 0.1, 3); return [B('rim', [0, 0.05, 0], [w + 0.6, 0.1, d + 0.6], '#d8d8d8'), B('water', [0, 0.11, 0], [w, 0.04, d], o.color || '#3aa7d9', { glass: 0.8, rough: 0.05 })]; },
   road(o) { const [w, , d] = dim(o, 6, 0.05, 30); const out = [B('asphalt', [0, 0.02, 0], [w, 0.04, d], '#3a3a3f')]; for (let z = -d / 2 + 2; z < d / 2; z += 4) out.push(B(`dash${z}`, [0, 0.05, z], [0.2, 0.02, 2], '#f2d94a')); return out; },
 };
+
+// ---- WORLD BUILDER: {"world":{"type":"city|village|forest|room|desert|compound","seed":1,"size":60,"center":[0,0],"colors":[...]}} -> list of editable props
+const rng = (seed) => { let s = (seed * 2654435761) >>> 0 || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+const PAL = ['#e8d9b8', '#d9a441', '#b8b2a6', '#c9d6e8', '#e3b8b0', '#b9d6c0', '#d8c2e6'];
+export function buildWorld(w, idBase = 'w') {
+  const r = rng(w.seed ?? 1), [cx, cz] = w.center || [0, 0], size = w.size || 60, out = []; let n = 0;
+  const add = (preset, x, z, extra = {}) => out.push({ id: `${idBase}_${preset}${n++}`, glb: 'proc-shape', preset, at: [cx + x, cz + z], face: extra.face ?? 0, gscale: extra.gscale ?? 0.6, ...extra, kind: 'prop' });
+  const pal = w.colors || PAL, half = size / 2;
+  if (w.type === 'city') {                      // grid of blocks: road cross + buildings + street furniture
+    const step = 18, nb = Math.max(1, Math.floor(size / step));
+    for (let i = -nb; i <= nb; i++) { add('road', i * step + step / 2, 0, { gscale: 0.6, size: [6, 0.05, size * 2] }); add('road', 0, i * step + step / 2, { face: 90, size: [6, 0.05, size * 2] }); }
+    for (let i = -nb; i <= nb; i++) for (let j = -nb; j <= nb; j++) {
+      const x = i * step + step / 2 + 0, z = j * step + step / 2;
+      for (const [dx, dz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) { const t = r(), pr = t < 0.45 ? 'apartment' : t < 0.7 ? 'shop' : t < 0.85 ? 'house' : 'tower';
+        add(pr, x + dx * 0.9, z + dz * 0.9, { color: pick(r, pal), size: pr === 'apartment' ? [8, 10 + Math.floor(r() * 5) * 3, 7] : undefined, face: dz < 0 ? 0 : 180 }); }
+      add('streetlight', x + 3.5, z + 3.5); add('tree', x - 3.5, z + 3.5, { gscale: 0.5 });
+    }
+  } else if (w.type === 'village' || w.type === 'compound') {
+    const nh = Math.floor(size / 9);
+    for (let i = 0; i < nh * 2; i++) add(r() < 0.6 ? 'house' : 'hut', (r() - 0.5) * size, (r() - 0.5) * size, { color: pick(r, pal), face: Math.floor(r() * 4) * 90 });
+    for (let i = 0; i < nh * 2; i++) add(pick(r, ['tree', 'palm', 'bush']), (r() - 0.5) * size * 1.2, (r() - 0.5) * size * 1.2, { gscale: 0.5 });
+    if (w.type === 'compound') { for (const [x, z, f] of [[0, -half, 0], [0, half, 0], [-half, 0, 90], [half, 0, 90]]) add('wall', x, z, { face: f, size: [size, 2.4, 0.3] }); add('gate', 0, -half); }
+  } else if (w.type === 'forest') {
+    for (let i = 0; i < (w.density ?? 60); i++) add(pick(r, ['pine', 'tree', 'tree', 'pine', 'bush', 'rock']), (r() - 0.5) * size, (r() - 0.5) * size, { gscale: 0.5 + r() * 0.3 });
+  } else if (w.type === 'desert') {
+    for (let i = 0; i < 18; i++) add(pick(r, ['rock', 'palm', 'bush']), (r() - 0.5) * size, (r() - 0.5) * size, { color: pick(r, ['#b59a6a', '#a8895a']) });
+  } else if (w.type === 'room') {                // interior: floor, 3 walls, window, furniture
+    const W = w.width || 8, D = w.depth || 7, H = w.height || 3;
+    out.push({ id: `${idBase}_room`, glb: 'proc-shape', at: [cx, cz], face: 0, gscale: 0.6, kind: 'prop', radius: 8, parts: [
+      { id: 'floor', type: 'box', at: [0, -0.05, 0], size: [W, 0.1, D], color: w.floor || '#a98457' }, { id: 'wall_back', type: 'box', at: [0, H / 2, -D / 2], size: [W, H, 0.15], color: w.wall || '#e9e2d3' },
+      { id: 'wall_left', type: 'box', at: [-W / 2, H / 2, 0], size: [0.15, H, D], color: w.wall || '#e9e2d3' }, { id: 'wall_right', type: 'box', at: [W / 2, H / 2, 0], size: [0.15, H, D], color: w.wall || '#e9e2d3' },
+      { id: 'window', type: 'box', at: [0, 1.7, -D / 2 + 0.1], size: [2, 1.3, 0.05], color: '#bfe3ff', glass: 0.5, emissive: '#6fa8dc', emissiveIntensity: 0.3 }, { id: 'rug', type: 'box', at: [0, 0.01, 0.4], size: [3, 0.02, 2], color: '#7a3b3b' }] });
+    add('sofa', -W / 4, -D / 2 + 1.2, { gscale: 0.6 }); add('table', 0, 0.4, { gscale: 0.6 }); add('tv', W / 4, -D / 2 + 0.6, { gscale: 0.6 }); add('chair', 1.2, 1.2, { gscale: 0.6, face: 200 }); add('bed', W / 2 - 1.2, 1.5, { gscale: 0.6 });
+  }
+  return out;
+}

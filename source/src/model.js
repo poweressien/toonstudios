@@ -78,6 +78,7 @@ export function addObject(p, spec) {
   if (spec.design) o.design = JSON.parse(JSON.stringify(spec.design));
   if (spec.type === 'text') o.text = spec.text || 'BONK!';
   if (spec.color) o.color = spec.color;
+  if (spec.body) o.body = spec.body;
   if (spec.solid != null) o.solid = !!spec.solid; if (spec.r != null) o.r = +spec.r;   // solid:true = people walk AROUND it (r = radius in metres, default 0.6)
   if (spec.phys) o.phys = typeof spec.phys === 'object' ? JSON.parse(JSON.stringify(spec.phys)) : { mode: 'dynamic' };
   p.objects.push(o);
