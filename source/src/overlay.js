@@ -62,7 +62,7 @@ export function drawScreenFx(ctx, W, H, p, t) {
 
 // Weather overlays (screen space, deterministic per time so preview, screenshots and export agree). {"do":"fx","type":"rain|snow|fog|motes|embers|lightning","t":0,"dur":20,"strength":0.8}
 function drawWeather(ctx, W, H, f, a, d) {
-  const st = f.strength ?? 0.8, fade = Math.min(1, a / 1.5, Math.max(0, (d - a) / 1.5)), n = Math.floor((f.count || 260) * st);
+  const st = f.strength ?? 0.8, fade = Math.min(1, a / 1.5, Math.max(0, (d - a) / 1.5)), n = Math.floor((f.count || 260) * st * Math.min(3, Math.max(0.6, W * H / (720 * 720) * 1.6)));
   ctx.save();
   if (f.type === 'fog') {
     for (let i = 0; i < 5; i++) { const x = ((a * (6 + i * 3) + i * W * 0.37) % (W * 1.6)) - W * 0.3, y = H * (0.45 + i * 0.1), g = ctx.createRadialGradient(x, y, 0, x, y, W * 0.7);

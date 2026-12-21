@@ -4,6 +4,9 @@
 //  - exports are background JOBS with progress, status and a Cancel that always works (no more 30-minute blocking request)
 //  - a page that is replaced by another tab does NOT fight to take the link back (two tabs used to kick each other off forever)
 //  - on connect the page tells the server what film it holds, so a restarted server never works from a blank scene
+import { PRESETS as SHAPE_PRESETS } from './shapes.js';
+import { PRESETS as LOOK_PRESETS } from './look.js';
+import { MOOD_NAMES } from './actor.js';
 import { kit } from './kit.js';
 import { drawCaptions, drawScreenFx, applyLook } from './overlay.js';
 import { kokoroStatus } from './speech.js';
@@ -46,6 +49,13 @@ export function initLive(api) {
     },
     async brief() { return { text: api.realBrief() }; },
     async catalog({ kind, filter }) {
+      // procedural library (no kit needed): kind "props" with filter "shapes" | "styles" | "moods" | "worlds" | "commands" lists what the engine can build
+      const lib = (filter || '').toLowerCase().trim();
+      if (kind === 'props' && /^(shapes?|presets?|library)$/.test(lib)) return Object.keys(SHAPE_PRESETS).map((id) => ({ id, kind: 'proc-shape preset', note: 'use {"glb":"proc-shape","preset":"' + id + '"}; edit with part ids' }));
+      if (kind === 'props' && lib === 'styles') return Object.keys(LOOK_PRESETS).map((id) => ({ id, kind: 'style' }));
+      if (kind === 'props' && lib === 'moods') return MOOD_NAMES.map((id) => ({ id, kind: 'mood', note: '{"do":"express","mood":"' + id + '"}' }));
+      if (kind === 'props' && lib === 'worlds') return ['city', 'village', 'compound', 'forest', 'desert', 'room'].map((id) => ({ id, kind: 'world', note: '"world":{"type":"' + id + '","seed":1,"size":40}' }));
+      if (kind === 'props' && lib === 'commands') return ['edit', 'destroy', 'shatter', 'fall', 'express', 'drive(reverse)', 'seat', 'orbit', 'sweep', 'whip', 'crashzoom', 'handheld', 'fx: rain snow fog motes embers lightning shockwave stars spark fire confetti money tyresmoke speedlines flash impactframe vignettepulse'].map((id) => ({ id, kind: 'command' }));
       if (!kit.ready()) throw new Error('Asset kit is not loaded in ToonStudio. Ask the user to press "Load asset kit..." and pick the kit folder.');
       const c = kit.catalog, f = (filter || '').toLowerCase(), hit = (...s) => !f || s.join(' ').toLowerCase().includes(f);
       if (kind === 'people') return c.avatars.filter((a) => hit(a.id, a.name, a.appearance, a.gender)).map((a) => ({ id: a.id, appearance: a.appearance, gender: a.gender, wardrobe: a.wardrobe !== false }));

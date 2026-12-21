@@ -110,24 +110,57 @@ const SHAPES = {
 function buildShape(o, g) {
   const meshes = {};
   const pre = o.preset && SHAPE_PRESETS[o.preset] ? SHAPE_PRESETS[o.preset](o) : [];
-  [...pre, ...(o.parts || [])].forEach((pt, i) => {
-    const mk = SHAPES[pt.type || 'box'] || SHAPES.box, sz = pt.size || [1, 1, 1];
-    const m = mat(pt.color || '#9aa0a8', { roughness: pt.rough ?? 0.55, metalness: pt.metal ?? 0.1, ...(pt.glass != null ? { transparent: true, opacity: pt.glass, depthWrite: false } : {}), ...(pt.emissive ? { emissive: pt.emissive, emissiveIntensity: pt.emissiveIntensity ?? 0.8 } : {}) });
-    const mesh = new THREE.Mesh(mk(typeof sz === 'number' ? [sz, sz, sz] : sz), m);
+  [...pre, ...(o.parts || []), ...expandCompose(o)].forEach((pt, i) => {
+    const mk = SHAPES[pt.type || 'box'] || SHAPES.box, sz = typeof pt.size === 'number' ? [pt.size, pt.size, pt.size] : (pt.size || [1, 1, 1]);
+    const mopts = { roughness: pt.rough ?? 0.55, metalness: pt.metal ?? 0.1, ...(pt.glass != null ? { transparent: true, opacity: pt.glass, depthWrite: false } : {}), ...(pt.emissive ? { emissive: pt.emissive, emissiveIntensity: pt.emissiveIntensity ?? 0.8 } : {}) };
+    const m = mat(pt.color || '#9aa0a8', mopts);
+    const mesh = new THREE.Mesh(mk(sz), m);
     const base = { at: pt.at || [0, 0, 0], rot: pt.rot || [0, 0, 0], scale: 1, color: new THREE.Color(pt.color || '#9aa0a8'), show: !pt.hidden };
-    mesh.userData.base = base; meshes[pt.id || 'p' + i] = mesh; g.add(mesh);
+    mesh.userData.base = base; mesh.userData.group = pt.group; const nm = pt.id || 'p' + i; meshes[nm] = mesh; g.add(mesh);
     mesh.position.set(...base.at); mesh.rotation.set(base.rot[0] * D, base.rot[1] * D, base.rot[2] * D); mesh.visible = base.show;
+    if (pt.glass != null && (pt.type || 'box') === 'box' && pt.shatter !== false) {        // glass panes carry hidden shards that appear on "shatter" / "destroy"
+      const thin = sz.indexOf(Math.min(...sz)), ax = [0, 1, 2].filter((k) => k !== thin), cols = 5, rows = 4, rr = mulberry(nm + 'shards');
+      mesh.userData.shards = [];
+      for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+        const s3 = [...sz]; s3[ax[0]] = sz[ax[0]] / cols * (0.8 + rr() * 0.25); s3[ax[1]] = sz[ax[1]] / rows * (0.8 + rr() * 0.25);
+        const sh = new THREE.Mesh(new THREE.BoxGeometry(...s3), mat(pt.color || '#bfe3ff', mopts)); const p3 = [0, 0, 0];
+        p3[ax[0]] = (c + 0.5 - cols / 2) * sz[ax[0]] / cols; p3[ax[1]] = (r + 0.5 - rows / 2) * sz[ax[1]] / rows; sh.position.set(...p3); sh.rotation[['x', 'y', 'z'][thin]] = (rr() - 0.5) * 0.5; sh.visible = false;
+        sh.userData.p3 = p3; sh.userData.half = Math.min(...s3) / 2; mesh.add(sh); mesh.userData.shards.push(sh);
+      }
+    }
   });
   return { shapes: meshes, radius: o.radius || 3 };
 }
-// per-part state at time t from the "edit" commands: {who,part,t,dur,color,scale,pos,rot,show}
+// compose: [{id, preset|parts, at:[x,y,z], rot:[0,deg,0] (or ry), scale, color, size}] -> one object made of several (parts are grouped as "@id", names "id.part")
+function expandCompose(o) {
+  const out = [];
+  (o.compose || []).forEach((c, ci) => {
+    const id = c.id || 'c' + ci, sub = c.preset && SHAPE_PRESETS[c.preset] ? SHAPE_PRESETS[c.preset](c) : (c.parts || []), ryd = c.ry ?? (c.rot ? c.rot[1] : 0) ?? 0, ry = ryd * D, cs = Math.cos(ry), sn = Math.sin(ry), at = c.at || [0, 0, 0], sc = c.scale ?? 1;
+    for (const p of sub) { const a = p.at || [0, 0, 0], x = a[0] * sc, y = a[1] * sc, z = a[2] * sc;
+      out.push({ ...p, id: `${id}.${p.id}`, group: id, at: [at[0] + x * cs + z * sn, at[1] + y, at[2] - x * sn + z * cs], rot: [p.rot ? p.rot[0] : 0, (p.rot ? p.rot[1] : 0) + ryd, p.rot ? p.rot[2] : 0], size: p.size == null ? p.size : typeof p.size === 'number' ? p.size * sc : p.size.map((v) => v * sc) }); }
+  });
+  return out;
+}
+const mulberry = (str) => { let h = 2166136261; for (const ch of String(str)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; return ((h >>> 0) % 1000) / 1000; }; };
+const selMatch = (spec, name, mesh) => spec === '*' || spec === name || (typeof spec === 'string' && spec[0] === '@' && mesh.userData.group === spec.slice(1));
+// deterministic ballistic flight with bounce: returns position/rotation at `time` for something launched at e.t from at0
+function fly(name, at0, rot0, e, time, floorY, center, extra) {
+  const r = mulberry(name + e.t), g = 9.8, f = e.force ?? 4, u = time - e.t;
+  let dx = at0[0] - (center ? center[0] : 0), dz = at0[2] - (center ? center[2] : 0), L = Math.hypot(dx, dz);
+  if (L < 0.4) { const a = r() * 6.283; dx = Math.cos(a); dz = Math.sin(a); L = 1; }
+  const vx = dx / L * f * (0.6 + r() * 0.8) + (r() - 0.5) * 1.5, vz = dz / L * f * (0.6 + r() * 0.8) + (r() - 0.5) * 1.5 + (extra || 0), vy = (2 + r() * 3) * (f / 4) * (e.lift ?? 1);
+  const sp = [(r() - 0.5) * 540, (r() - 0.5) * 540, (r() - 0.5) * 540], y0 = at0[1], vimp = Math.sqrt(vy * vy + 2 * g * Math.max(0, y0 - floorY)), tl = (vy + vimp) / g, rest = e.bounce ?? 0.35, tb = 2 * vimp * rest / g, tEnd = tl + tb;
+  let y; if (u <= tl) y = y0 + vy * u - 0.5 * g * u * u; else if (u <= tEnd) { const d = u - tl; y = floorY + vimp * rest * d - 0.5 * g * d * d; } else y = floorY;
+  y = Math.max(floorY, y); const dt = Math.min(u, tEnd), sdt = Math.min(u, tl) + 0.25 * Math.max(0, dt - tl);
+  return { at: [at0[0] + vx * dt, y, at0[2] + vz * dt], rot: rot0.map((v, i) => v + sp[i] * sdt), end: tEnd };
+}
+// per-part state at time t from the "edit" / "destroy" / "shatter" commands. part selector: "*" | "name" | "@group"
 function applyEdits(part, project, id, time) {
   const list = ((project && project.edits) || []).filter((e) => e.who === id);
   for (const [name, mesh] of Object.entries(part.shapes)) {
     const b = mesh.userData.base, st = { at: [...b.at], rot: [...b.rot], scale: [1, 1, 1], color: b.color.clone(), show: b.show };
     for (const e of list) {
-      if (e.part !== '*' && e.part !== name) continue;
-      if (time < e.t) continue;
+      if (!selMatch(e.part, name, mesh) || time < e.t) continue;
       const x = e.dur > 0 ? Math.min(1, (time - e.t) / e.dur) : 1, k = x * x * (3 - 2 * x), lerp = (a, c) => a + (c - a) * k;
       if (e.pos) st.at = st.at.map((v, i) => lerp(v, e.pos[i]));
       if (e.rot) st.rot = st.rot.map((v, i) => lerp(v, e.rot[i]));
@@ -135,22 +168,23 @@ function applyEdits(part, project, id, time) {
       if (e.color) st.color.lerp(new THREE.Color(e.color), k);
       if (e.show != null) st.show = k >= 1 || e.dur === 0 ? e.show : (e.show ? true : st.show);
     }
-    for (const e of ((project && project.destroys) || [])) {         // "destroy": parts blast outward, tumble and land (ballistic, deterministic)
-      if (e.who !== id || time < e.t || (e.part !== '*' && e.part !== name)) continue;
+    const sh = mesh.userData.shards; let shattered = false;
+    for (const e of [...((project && project.destroys) || []), ...((project && project.shatters) || [])]) {
+      if (e.who !== id || time < e.t || !selMatch(e.part, name, mesh)) continue;
+      if (sh) {                         // glass: the pane breaks into shards that fall and bounce
+        shattered = true;
+        for (const s of sh) { const q = fly(name + s.id + s.uuid.slice(0, 4), s.userData.p3, [0, 0, 0], { ...e, force: (e.force ?? 3) * 0.7, bounce: 0.25 }, time, -st.at[1] + s.userData.half, [0, 0, 0], (e.dir ?? 1) * (e.force ?? 3) * 0.5);
+          s.position.set(...q.at); s.rotation.set(q.rot[0] * D, q.rot[1] * D, q.rot[2] * D); s.visible = !(time - e.t > q.end + (e.fade ?? 4)); }
+        continue;
+      }
       mesh.geometry.computeBoundingBox && !mesh.geometry.boundingBox && mesh.geometry.computeBoundingBox();
       const hh = mesh.geometry.boundingBox ? (mesh.geometry.boundingBox.max.y - mesh.geometry.boundingBox.min.y) * 0.5 * Math.min(...st.scale) : 0.1;
-      let h = 2166136261; for (const ch of name + e.t) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-      const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; return ((h >>> 0) % 1000) / 1000; };
-      const dx = st.at[0] - (e.center ? e.center[0] : 0), dz = st.at[2] - (e.center ? e.center[2] : 0), L = Math.hypot(dx, dz) || 1, f = e.force ?? 4;
-      const vx = dx / L * f * (0.6 + r() * 0.8) + (r() - 0.5) * 1.5, vz = dz / L * f * (0.6 + r() * 0.8) + (r() - 0.5) * 1.5, vy = (2 + r() * 3) * (f / 4) * (e.lift ?? 1);
-      const sp = [(r() - 0.5) * 540, (r() - 0.5) * 540, (r() - 0.5) * 540];
-      const y0 = st.at[1], fl = hh, disc = vy * vy + 2 * 9.8 * Math.max(0, y0 - fl), tl = (vy + Math.sqrt(disc)) / 9.8, dt = Math.min(time - e.t, tl), settle = Math.min(1, Math.max(0, (time - e.t - tl) * 1.5));
-      st.at = [st.at[0] + vx * dt, Math.max(fl, y0 + vy * dt - 4.9 * dt * dt), st.at[2] + vz * dt];
-      st.rot = st.rot.map((v, i) => v + sp[i] * dt * (1 - settle));
-      if (e.fade && time - e.t > tl + e.fade) st.show = false;
+      const q = fly(name, st.at, st.rot, e, time, hh, e.center, 0); st.at = q.at; st.rot = q.rot;
+      if (e.fade && time - e.t > q.end + e.fade) st.show = false;
     }
     mesh.position.set(...st.at); mesh.rotation.set(st.rot[0] * D, st.rot[1] * D, st.rot[2] * D); mesh.scale.set(...st.scale);
-    mesh.material.color.copy(st.color); mesh.visible = st.show;
+    mesh.material.color.copy(st.color); mesh.visible = st.show; mesh.material.visible = !shattered;
+    if (sh && !shattered) for (const s of sh) s.visible = false;
   }
 }
 

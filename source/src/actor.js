@@ -29,6 +29,18 @@ const MOODS = {
   neutral: {},
   smug: { MouthSmileLeft: 0.5, MouthSmileRight: 0.15, BrowOuterUpLeft: 0.5, EyeSquintLeft: 0.3, EyeSquintRight: 0.3 },
 };
+// "fall" command: knock-down / stunt fall with slide, bounce, limb flail and optional get-up. {who,t,dir:back|forward|left|right,dist,dur,flail,rise}
+function fallState(project, id, time) {
+  let res = null;
+  for (const e of project.falls || []) {
+    if (e.who !== id || time < e.t) continue;
+    const dur = e.dur ?? 0.7, u = time - e.t, k = Math.min(1, u / dur);
+    let ang = k < 1 ? k * k : 1 - 0.06 * Math.exp(-(u - dur) * 7) * Math.abs(Math.cos((u - dur) * 14));
+    if (e.rise != null && time >= e.rise) { const v = Math.min(1, (time - e.rise) / (e.riseDur ?? 1.2)); ang *= 1 - v * v * (3 - 2 * v); }
+    res = { ang, e, u, dur, slide: Math.min(1, u / (dur * 1.5)) };
+  }
+  return res;
+}
 export const MOOD_NAMES = Object.keys(MOODS);
 
 const clean = (n) => n.replace(/^(AK|AA_VI)_\d+_/, '').toLowerCase();
@@ -93,6 +105,16 @@ export function buildActor(o) {
       root.rotation.x = ps && ps.spec.lie ? -Math.PI / 2 * ps.w : 0;
       root.scale.setScalar(ACTOR_SCALE * pose.scale);
       if (ps && ps.spec.lie) root.position.y += 0.3 * ps.w * pose.scale;
+      const fl = fallState(project, o.id, time);
+      if (fl) {
+        const dir = fl.e.dir || 'back', a = fl.ang * Math.PI / 2, hd = pose.ry * D, sl = fl.slide * (2 - fl.slide) * (fl.e.dist ?? 1.5) * ACTOR_SCALE * (1 - 0.0);
+        const fx = Math.sin(hd), fz = Math.cos(hd), lx = Math.cos(hd), lz = -Math.sin(hd);
+        if (dir === 'back') { root.rotation.x = -a; root.position.x -= fx * sl; root.position.z -= fz * sl; }
+        else if (dir === 'forward') { root.rotation.x = a; root.position.x += fx * sl; root.position.z += fz * sl; }
+        else if (dir === 'left') { root.rotation.z = -a; root.position.x += lx * sl; root.position.z += lz * sl; }
+        else { root.rotation.z = a; root.position.x -= lx * sl; root.position.z -= lz * sl; }
+        root.position.y += 0.3 * fl.ang * pose.scale * ACTOR_SCALE / 1.75;
+      }
       if (!mixer) return;
       // ---- which clip(s) are playing
       const list = (project.clips && project.clips[o.id]) || [];
@@ -124,6 +146,12 @@ export function buildActor(o) {
       for (const b of snap) { b.p.copy(b.n.position); b.q.copy(b.n.quaternion); }
       try { root.updateMatrixWorld(true); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyReach(model, root, project, o.id, time); applyLook(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
 
+      if (fl) {                                                          // limbs flop and settle
+        const amp = (fl.e.flail ?? 1) * Math.exp(-fl.u * 1.3) * (fl.ang > 0.02 ? 1 : 0);
+        model.traverse((n) => { if (!n.isBone || !/(upperarm|forearm|thigh|calf|spine|neck|head)$/i.test(n.name || '')) return;
+          let h = 7; for (const ch of n.name) h = (h * 31 + ch.charCodeAt(0)) % 1000; const ph = h / 160;
+          n.rotateX(Math.sin(fl.u * 11 + ph) * 0.7 * amp); n.rotateZ(Math.sin(fl.u * 9 + ph * 1.7) * 0.5 * amp); });
+      }
       // ---- face: blinks, speech, mood
       for (const m of morphMeshes) m.mesh.morphTargetInfluences.fill(0);
       const ph = (time * 0.37 + o.id.length * 0.31) % 1;       // deterministic blink every ~2.7s

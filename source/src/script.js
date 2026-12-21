@@ -56,7 +56,11 @@ export function runScript(script) {
   }
   if (p.backdrop) videoWarn.push({ video: p.backdrop.video });
   for (const c of script.cast || []) addObject(p, { ...c, kind: 'critter' });
-  for (const o of script.props || []) addObject(p, { ...o, kind: 'prop' });
+  for (const o of script.props || []) {          // "repeat":{"n":5,"step":[8,0],"turn":0,"colors":["#hex",...]} clones the prop n times as id_0..id_n-1 (each independently editable)
+    if (!o.repeat) { addObject(p, { ...o, kind: 'prop' }); continue; }
+    const R = o.repeat, n = R.n || 2, st = R.step || [5, 0], at0 = o.at || [0, 0];
+    for (let i = 0; i < n; i++) { const { repeat, ...rest } = o; addObject(p, { ...rest, id: `${o.id}_${i}`, at: [at0[0] + st[0] * i, at0[1] + st[1] * i], face: (o.face || 0) + (R.turn || 0) * i, color: R.colors ? R.colors[i % R.colors.length] : o.color, kind: 'prop' }); }
+  }
   for (const w of (script.world ? [].concat(script.world) : [])) for (const o of buildWorld(w, w.id || 'w')) addObject(p, o);   // world builder (shapes.js)
   const prefabWarn = [];
   for (const f of script.prefabs || []) {      // ready-made set layouts, see prefabs.js
@@ -188,6 +192,18 @@ export function runScript(script) {
       if (cmd.do === 'destroy') {               // {"who":"tower","do":"destroy","part":"*","t":3,"force":5,"fade":3}  parts blast apart + dust/sparks/shockwave; works on proc-shape props
         (p.destroys = p.destroys || []).push({ who: o.id, part: cmd.part || '*', t, force: cmd.force, lift: cmd.lift, center: cmd.center, fade: cmd.fade });
         if (cmd.fx !== false) for (const ty of ['shockwave', 'spark', 'dust']) (p.fx = p.fx || []).push({ type: ty, t, on: o.id, y: 1, dur: ty === 'dust' ? 3 : undefined, strength: 0.7 });
+        continue;
+      }
+      if (cmd.do === 'fall') {                  // {"who":"ade","do":"fall","t":2,"dir":"back|forward|left|right","dist":1.5,"dur":0.7,"flail":1,"rise":5}  knocked down / stunt fall (rise = time he starts getting up)
+        (p.falls = p.falls || []).push({ who: o.id, t, dir: cmd.dir, dist: cmd.dist, dur: cmd.dur, flail: cmd.flail, rise: cmd.rise, riseDur: cmd.riseDur });
+        p.audio.push({ t: t + (cmd.dur ?? 0.7) * 0.95, id: cmd.sfx || 'body-fall', vol: 0.8 });
+        (p.fx = p.fx || []).push({ type: 'dust', t: t + (cmd.dur ?? 0.7), on: o.id, y: 0.1 });
+        continue;
+      }
+      if (cmd.do === 'shatter') {               // {"who":"shop","do":"shatter","part":"window"|"*"|"@group","t":3,"force":3,"dir":1}  glass panes (parts with "glass") burst into shards, with sound
+        (p.shatters = p.shatters || []).push({ who: o.id, part: cmd.part || '*', t, force: cmd.force, dir: cmd.dir, fade: cmd.fade });
+        p.audio.push({ t, id: 'glass-break', vol: cmd.vol ?? 0.8 });
+        (p.fx = p.fx || []).push({ type: 'spark', t, on: o.id, y: 1.2, strength: 0.5 });
         continue;
       }
       if (cmd.do === 'express') {               // {"who":"ade","do":"express","mood":"menace","dur":2,"w":1}  (happy sad angry surprised worried smug fear disgust determined menace tired shout laugh wink)

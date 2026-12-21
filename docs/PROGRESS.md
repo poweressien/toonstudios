@@ -43,3 +43,16 @@ Status: INTERIM BUILD (v7.1). Not the finished studio. Directive sections done v
 - Automated tests: `node tests/run.mjs` (renders every tests/films/*.json, fails on warnings or blank frames).
 ## Still not built
 Ragdoll on actors, glass-specific shattering, grouping/merging parts, new MCP server-side tools (page-side commands are already reachable via set_scene), performance profiling, lip-sync upgrades, custom skeleton editing.
+
+## v7.5 additions
+- destroy: outward kick for centre parts + bounce; rain scales with frame area (9:16 portrait gets proper density).
+- shatter: glass parts burst into 20 shards (render-tested).
+- compose / group selectors (@group) and prop `repeat` clone (render-tested: house+tower+bench as one object, group recolour).
+- fall: character knock-down with slide, flail, bounce, get-up (render-tested; not true physics ragdoll: scripted, deterministic).
+- Faces: moods verified in tight close-up (laugh, shout, angry, surprised). Subtle at wide shots; use close cameras. Happy smile is weak on these avatars.
+- Library lookups through the existing catalog tool (filter shapes/styles/moods/worlds/commands); no server change needed.
+- Tests: tests/films now 16.
+## Honest limits
+- fall is scripted, not simulated ragdoll; no actor-vs-world collision.
+- Server-side MCP tool list is unchanged (new features work through set_scene/patch_scene/catalog).
+- Performance profiling not done; large world (city size 60+) untested for frame rate in real browsers.
