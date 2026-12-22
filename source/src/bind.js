@@ -45,12 +45,12 @@ export function seatPose(project, o, pose, time) {
   for (const e of list) {
     if (e.who !== o.id || time < e.t) continue;
     const car = findObject(project, e.car); if (!car) continue;
-    const enterW = sm((time - e.t) / Math.max(0.01, e.enter ?? 0.9));
+    const enterW = sm((time - e.t - (e.lead || 0)) / Math.max(0.01, (e.enter ?? 0.9) - (e.lead || 0)));
     const exitW = e.t1 != null ? sm((time - e.t1) / Math.max(0.01, e.exit ?? 0.9)) : 0;
     const w = enterW * (1 - exitW); if (w <= 0) continue;
     const s = seatWorld(project, car, e.pos, time);
     pose.px += (s.x - pose.px) * w; pose.pz += (s.z - pose.pz) * w;
-    pose.py = (pose.py || 0) + (s.y - (pose.py || 0)) * w;
+    pose.py = (pose.py || 0) + (s.y - (pose.py || 0)) * w + Math.sin(Math.PI * Math.min(enterW, 1)) * (1 - exitW) * 0.12;      // hips lift over the door sill
     const target = s.ry + (e.yaw || 0), d = ((((target - pose.ry) % 360) + 540) % 360) - 180;
     pose.ry += d * w;
     best = Math.max(best, w);
@@ -66,7 +66,7 @@ export function seatFeet(project, o, time) {
     if (e.who !== o.id || time < e.t) continue;
     const car = findObject(project, e.car); if (!car) continue;
     const veh = vehicleOf(car), rel = veh && veh.feet; if (!rel) continue;
-    const enterW = sm((time - e.t) / Math.max(0.01, e.enter ?? 0.9)), exitW = e.t1 != null ? sm((time - e.t1) / Math.max(0.01, e.exit ?? 0.9)) : 0;
+    const enterW = sm((time - e.t - (e.lead || 0)) / Math.max(0.01, (e.enter ?? 0.9) - (e.lead || 0))), exitW = e.t1 != null ? sm((time - e.t1) / Math.max(0.01, e.exit ?? 0.9)) : 0;
     const w = enterW * (1 - exitW); if (w <= 0 || (best && best.w >= w)) continue;
     const at = (r) => { const q = seatWorld(project, car, [e.pos[0] + r[0], e.pos[1] + r[1], e.pos[2] + r[2]], time); return new THREE.Vector3(q.x, q.y, q.z); };
     best = { w, l: at(rel.l), r: at(rel.r) };

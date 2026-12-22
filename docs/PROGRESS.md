@@ -56,3 +56,10 @@ Ragdoll on actors, glass-specific shattering, grouping/merging parts, new MCP se
 - fall is scripted, not simulated ragdoll; no actor-vs-world collision.
 - Server-side MCP tool list is unchanged (new features work through set_scene/patch_scene/catalog).
 - Performance profiling not done; large world (city size 60+) untested for frame rate in real browsers.
+
+## v7.6
+- proc-car: suspension (pitch/roll/bounce on a tilt group), wheel roll integrates travel along nose (no back-and-forth spin on turns).
+- physics: `phys:{mode:"kinematic"}` — cars/scripted props shove dynamic props (verified: car knocks an orange barrel away in frame sequence).
+- seat: actor stands facing the car (`lead`), then slides in and sits; hip lift; default entry smoother (use dur ~1.8).
+- tests/films/first_lesson.json: boy-learns-to-drive film with kinematic car + barrel.
+- Not live-verified: live site still v7.5 until deployed. Limits: no ragdoll physics on characters, hands not gripping wheel.

@@ -90,7 +90,11 @@ function buildCar(o, g) {
     w.rotation.order = 'YXZ'; w.userData.front = z > 0;
     g.add(w); wheels.push(w);
   }
-  return { wheels, sw, doors, radius: 3.2, env: 0.85 };
+  // body group: everything except the wheels rides on a pivot at axle height so the body can pitch (brake dive / launch squat), roll in turns and bounce on the road
+  const tilt = new THREE.Group(), PIV = 0.35; tilt.position.y = PIV;
+  for (const ch of g.children.slice()) { if (wheels.includes(ch)) continue; ch.position.y -= PIV; tilt.add(ch); }
+  g.add(tilt);
+  return { wheels, sw, doors, tilt, radius: 3.2, env: 0.85 };
 }
 
 
@@ -227,11 +231,25 @@ export function buildProcProp(o) {
           d.grp.rotation.y = -d.side * cur * D;
         }
       }
-      if (part && part.wheels) {      // distance rolled along the car's own forward axis
-        const a = pose.ry * D, dist = (pose.px * Math.sin(a) + pose.pz * Math.cos(a)) / (gs * pose.s);
-        const r1 = evalPose(project, o.id, 'prop', time + 0.15).ry, steer = Math.max(-0.55, Math.min(0.55, (((r1 - pose.ry + 540) % 360) - 180) * D * 3));
+      if (part && part.wheels) {
+        const gsc = gs * pose.s, P = (t) => evalPose(project, o.id, 'prop', Math.max(0, t)), fwd = (ry) => [Math.sin(ry * D), Math.cos(ry * D)];
+        // distance rolled: integrate signed travel along the nose direction (cached), so turning or reversing never makes the wheels jump or spin the wrong way
+        const dt = 1 / 30; let c = part._roll;
+        if (!c || time < c.t - 1e-6) c = part._roll = { t: 0, d: 0, prev: P(0) };
+        while (c.t + dt <= time + 1e-9) { const n = P(c.t + dt), f = fwd(c.prev.ry); c.d += (n.px - c.prev.px) * f[0] + (n.pz - c.prev.pz) * f[1]; c.prev = n; c.t += dt; }
+        const nn = time - c.t > 1e-9 ? P(time) : c.prev, f2 = fwd(c.prev.ry), dist = (c.d + (nn.px - c.prev.px) * f2[0] + (nn.pz - c.prev.pz) * f2[1]) / gsc;
+        const r1 = P(time + 0.15).ry, steer = Math.max(-0.55, Math.min(0.55, (((r1 - pose.ry + 540) % 360) - 180) * D * 3));
         for (const w of part.wheels) { w.rotation.x = dist / 0.33; w.rotation.y = w.userData.front ? steer : 0; }
         if (part.sw) part.sw.rotation.z = -steer * 3.2;      // steering wheel turns ~3x the road wheels
+        if (part.tilt) {                                      // suspension: nose dips when braking, squats when launching, leans outward in a turn, bounces on the road
+          const sp = (t) => { const a0 = P(t - 0.1), b0 = P(t + 0.1), f = fwd(P(t).ry); return ((b0.px - a0.px) * f[0] + (b0.pz - a0.pz) * f[1]) / 0.2 / gsc; };
+          let pitch = 0; for (let u = 0; u <= 1.2; u += 0.06) { const tt = time - u, ac = (sp(tt + 0.05) - sp(tt - 0.05)) / 0.1; pitch += -ac * 0.012 * Math.exp(-3 * u) * Math.cos(8 * u) * 0.06 * 8; }
+          const s0 = sp(time), wr = (((P(time + 0.15).ry - P(Math.max(0, time - 0.15)).ry + 540) % 360) - 180) * D / 0.3, mv = Math.min(1, Math.abs(s0) / 1.2);
+          part.tilt.rotation.order = 'YXZ';
+          part.tilt.rotation.x = Math.max(-0.09, Math.min(0.09, pitch)) + 0.004 * Math.sin(time * 17) * mv;
+          part.tilt.rotation.z = Math.max(-0.07, Math.min(0.07, s0 * wr * 0.05));
+          part.tilt.position.y = 0.35 + (0.012 * Math.sin(time * 19) + 0.007 * Math.sin(time * 31 + 1)) * mv;
+        }
       }
     },
   };

@@ -244,8 +244,8 @@ export function runScript(script) {
         }
         const q = evalPose(p, o.id, 'critter', t);
         for (const ch of ['px', 'pz', 'ry']) setKey(p, o.id, ch, t, q[ch], 'hold');
-        (p.seats = p.seats || []).push({ who: o.id, car: car.id, seat: cmd.seat || 'driver', pos, yaw: cmd.yaw || 0, t, enter, t1: null, exit: 0.9 });
-        cursor[o.id] = ACTOR_MOTIONS.play.fn(p, o.id, t, { clip: cmd.clip || 'sit_chair_idle_neutral_01', dur: enter, then: 'hold', loop: true, fade: 0.45 });
+        (p.seats = p.seats || []).push({ who: o.id, car: car.id, seat: cmd.seat || 'driver', pos, yaw: cmd.yaw || 0, t, enter, lead: cmd.lead ?? enter * 0.35, t1: null, exit: 0.9 });
+        { const lead = cmd.lead ?? enter * 0.35; cursor[o.id] = ACTOR_MOTIONS.play.fn(p, o.id, t + lead, { clip: cmd.clip || 'sit_chair_idle_neutral_01', dur: enter - lead, then: 'hold', loop: true, fade: 0.4 }); }
         continue;
       }
       if (cmd.do === 'unseat') {                // actor gets out: {"who":"chidi","do":"unseat","to":[x,z]}  (default: beside the door)

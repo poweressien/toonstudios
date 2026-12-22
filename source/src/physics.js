@@ -19,6 +19,12 @@ export function collectBodies(stage, project) {
     rig.apply(pose, 0, project); rig.root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(rig.root), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     const sz = (o.phys.size && o.phys.size.length === 3) ? o.phys.size : [Math.max(0.05, size.x), Math.max(0.05, size.y), Math.max(0.05, size.z)];
+    if (o.phys.mode === 'kinematic') {                 // a car/prop that follows its own animation but shoves dynamic props out of the way
+      const th = (pose.ry || 0) * Math.PI / 180, dx = c.x - pose.px, dz = c.z - pose.pz, lx = dx * Math.cos(th) - dz * Math.sin(th), lz = dx * Math.sin(th) + dz * Math.cos(th), swap = Math.abs(Math.sin(th)) > 0.7;
+      const size = o.phys.size && o.phys.size.length === 3 ? o.phys.size : (swap ? [sz[2], sz[1], sz[0]] : sz);
+      bodies.push({ id: o.id, mode: 'kinematic', shape: 'box', size, position: [c.x, c.y, c.z], yaw: pose.ry || 0, kin: { lx, lz, cy: c.y, pose: (t) => evalPose(project, o.id, 'prop', t) } });
+      continue;
+    }
     bodies.push({
       id: o.id, shape: o.phys.shape || 'box', size: sz, position: [c.x, c.y, c.z], yaw: pose.ry || 0,
       mode: o.phys.mode === 'static' ? 'static' : 'dynamic', mass: o.phys.mass ?? 10, velocity: o.phys.velocity, release: o.phys.release || 0,
@@ -36,24 +42,30 @@ export function simulate({ bodies, explosions = [], duration, fps = 24, substeps
   try {
     world.createCollider(R.ColliderDesc.cuboid(200, 0.5, 200).setTranslation(0, -0.5, 0).setFriction(0.8));
     const live = bodies.map((b) => {
-      const desc = b.mode === 'static' ? R.RigidBodyDesc.fixed() : R.RigidBodyDesc.dynamic().setCcdEnabled(true);
+      const desc = b.mode === 'static' ? R.RigidBodyDesc.fixed() : b.mode === 'kinematic' ? R.RigidBodyDesc.kinematicPositionBased() : R.RigidBodyDesc.dynamic().setCcdEnabled(true);
       desc.setTranslation(...b.position).setRotation(q4(b.yaw));
       const body = world.createRigidBody(desc);
       const [x, y, z] = b.size;
       const col = b.shape === 'ball' ? R.ColliderDesc.ball(Math.max(x, z) / 2) : b.shape === 'cylinder' ? R.ColliderDesc.cylinder(y / 2, Math.max(x, z) / 2) : R.ColliderDesc.cuboid(x / 2, y / 2, z / 2);
       col.setRestitution(b.restitution ?? 0.15).setFriction(b.friction ?? 0.7);
       if (b.mode === 'dynamic') col.setMass(Math.max(0.05, b.mass));
+      if (b.mode === 'kinematic') col.setFriction(0.4).setRestitution(0.1);
       world.createCollider(col, body);
       const held = b.mode === 'dynamic' && b.release > 0;
       if (held) body.setEnabled(false); else if (b.mode === 'dynamic' && b.velocity) body.setLinvel({ x: b.velocity[0], y: b.velocity[1], z: b.velocity[2] }, true);
       return { b, body, held, frames: [] };
     });
     const total = Math.round(duration * fps), fired = new Set(), hits = [], lastHit = new Map();
-    const record = () => { for (const l of live) { const p = l.body.translation(), q = l.body.rotation(); l.frames.push([p.x, p.y, p.z, q.x, q.y, q.z, q.w]); } };
+    const record = () => { for (const l of live) { if (l.b.mode === 'kinematic') continue; const p = l.body.translation(), q = l.body.rotation(); l.frames.push([p.x, p.y, p.z, q.x, q.y, q.z, q.w]); } };
     record();
     for (let f = 0; f < total; f++) {
       for (let s = 0; s < substeps; s++) {
         const t = (f + (s + 1) / substeps) / fps;
+        for (const l of live) if (l.b.mode === 'kinematic') {          // drive the kinematic body to where its animation puts it at this instant
+          const k = l.b.kin, ps = k.pose(t), th = (ps.ry || 0) * Math.PI / 180, h = th / 2;
+          l.body.setNextKinematicTranslation({ x: ps.px + k.lx * Math.cos(th) + k.lz * Math.sin(th), y: k.cy, z: ps.pz - k.lx * Math.sin(th) + k.lz * Math.cos(th) });
+          l.body.setNextKinematicRotation({ x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) });
+        }
         for (const l of live) if (l.held && t >= l.b.release) { l.held = false; l.body.setEnabled(true); const v = l.b.velocity || [0, 0, 0]; l.body.setLinvel({ x: v[0], y: v[1], z: v[2] }, true); }
         explosions.forEach((e, i) => {
           if (fired.has(i) || t < e.t) return; fired.add(i);
@@ -76,7 +88,7 @@ export function simulate({ bodies, explosions = [], duration, fps = 24, substeps
       }
       record();
     }
-    return { fps, hits, frames: Object.fromEntries(live.map((l) => [l.b.id, l.frames])), bodies: Object.fromEntries(bodies.map((b) => [b.id, b])) };
+    return { fps, hits, frames: Object.fromEntries(live.filter((l) => l.b.mode !== 'kinematic').map((l) => [l.b.id, l.frames])), bodies: Object.fromEntries(bodies.map((b) => [b.id, b])) };
   } finally { world.free(); }
 }
 
