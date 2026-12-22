@@ -96,8 +96,16 @@ function exitCar(p, o, cmd, t) {
   return te;
 }
 function drive(p, o, cmd, t) {
-  const path = cmd.path || (cmd.to ? [cmd.to] : null); if (!path || !path.length) throw new Error('drive needs "path":[[x,z],...] (or "to")');
-  const c0 = evalPose(p, o.id, 'prop', t), pts = [[c0.px, c0.pz], ...path.map((q) => [q[0], q[1]])];
+  let path = cmd.path || (cmd.to ? [cmd.to] : null); if (!path || !path.length) throw new Error('drive needs "path":[[x,z],...] (or "to")');
+  // A drive that starts (almost) as the previous one ends, in the same gear, is ONE journey: rebuild it as a single curve so the car does not brake to a stop between commands.
+  const log = p._drives || (p._drives = {}), prev = log[o.id];
+  if (prev && !!prev.reverse === !!cmd.reverse && t <= prev.end + 0.75 && cmd.stop !== true) {
+    for (const ch of ['px', 'pz', 'ry']) removeKeysInRange(getKeys(p, o.id, ch, true), prev.t - 1e-3, prev.end + 1e-3);
+    if (p.audio) p.audio = p.audio.filter((x) => x !== prev.sound);
+    for (const ch of ['px', 'pz', 'ry']) setKey(p, o.id, ch, prev.t, prev.from[ch], 'linear');
+    path = [...prev.path, ...path]; t = prev.t; cmd = { ...cmd, speed: cmd.speed || prev.speed };
+  }
+  const c0 = evalPose(p, o.id, 'prop', t), pts = [[c0.px, c0.pz], ...path.map((q) => [q[0], q[1]])].filter((q, i, a) => !i || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 0.05);   // repeated points make the curve double back
   // Catmull-Rom through the points, sampled by arc length
   const cr = (a, b, c, d, u) => a.map((_, i) => 0.5 * ((2 * b[i]) + (-a[i] + c[i]) * u + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * u * u + (-a[i] + 3 * b[i] - 3 * c[i] + d[i]) * u * u * u));
   const poly = [];
@@ -105,17 +113,22 @@ function drive(p, o, cmd, t) {
   poly.push(pts[pts.length - 1]);
   const cum = [0]; for (let i = 1; i < poly.length; i++) cum.push(cum[i - 1] + Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]));
   const total = cum[cum.length - 1]; if (total < 0.05) return t + 0.1;
-  const speed = cmd.speed || 7, T = Math.max(1, (total / speed) * 1.3), dt = 0.125, n = Math.ceil(T / dt);
+  // speed profile: smooth pull-away, steady cruise, smooth braking
+  const speed = cmd.speed || 7, R = Math.min(1.2, total / speed), T = total / speed + R, dt = 0.125, n = Math.ceil(T / dt);
+  const ramp = (x) => speed * R * (x * x * x - x * x * x * x / 2);          // distance covered after fraction x of a ramp
+  const dist = (tm) => (tm < R ? ramp(tm / R) : tm > T - R ? total - ramp((T - tm) / R) : speed * R / 2 + speed * (tm - R));
   const at = (s) => { let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const u = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]); return [poly[i - 1][0] + (poly[i][0] - poly[i - 1][0]) * u, poly[i - 1][1] + (poly[i][1] - poly[i - 1][1]) * u, Math.atan2(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]) / D]; };
   for (const ch of ['px', 'pz', 'ry']) removeKeysInRange(getKeys(p, o.id, ch, true), t - 1e-3, t + T + 1e-3);
   let ry = c0.ry || 0;
   for (let k = 0; k <= n; k++) {
-    const tt = Math.min(T, k * dt), u = tt / T, f = u * u * (3 - 2 * u), s = at(total * f);
+    const tt = Math.min(T, k * dt), d = dist(tt), s = at(d);
     let h = s[2] + (cmd.reverse ? 180 : 0); h = ry + ((((h - ry) % 360) + 540) % 360 - 180);
-    if (k === 0 && total * f < 0.01) h = ry; ry = h;
+    if (k === 0 && d < 0.01) h = ry; ry = h;
     setKey(p, o.id, 'px', t + tt, s[0], 'linear'); setKey(p, o.id, 'pz', t + tt, s[1], 'linear'); setKey(p, o.id, 'ry', t + tt, h, 'linear');
   }
-  if (cmd.sound !== false) sfx(p, t, 'oc-car-engine-slow', 0.3, { loop: true, dur: +T.toFixed(2) });
+  let sound = null;
+  if (cmd.sound !== false) { sfx(p, t, 'oc-car-engine-slow', 0.3, { loop: true, dur: +T.toFixed(2) }); sound = (p.audio || [])[p.audio.length - 1]; }
+  log[o.id] = { t, end: t + T, path, speed, reverse: cmd.reverse, from: { px: c0.px, pz: c0.pz, ry: c0.ry || 0 }, sound };
   return t + T;
 }
 

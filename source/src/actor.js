@@ -7,6 +7,7 @@ import { repaintActor, addAccessories } from './wardrobe.js';
 import { applyLook, applyReach, applyCarry, applySeatLegs } from './ik.js';
 import { applyBody, poseState } from './rigfx.js';
 import { bodies } from './bodies.js';
+import { rampProfile } from './ramp.js';
 
 export const ACTOR_SCALE = 1.75;           // real metres -> ToonStudio units (a person ends up ~3 units tall)
 const D = Math.PI / 180;
@@ -42,6 +43,22 @@ function fallState(project, id, time) {
   return res;
 }
 export const MOOD_NAMES = Object.keys(MOODS);
+
+// Walk/run clips must stay in place (the engine does the travelling). Any net drift left in a position track
+// moves the body twice and snaps back on every loop, so take that straight-line drift out.
+const inPlaceCache = new WeakMap();
+function inPlace(clip) {
+  let c = inPlaceCache.get(clip); if (c) return c;
+  c = clip.clone();
+  for (const tr of c.tracks) {
+    if (!tr.name.endsWith('.position')) continue;
+    const v = tr.values, n = tr.times.length, t0 = tr.times[0], span = tr.times[n - 1] - t0;
+    if (n < 2 || span <= 0) continue;
+    const d = [0, 1, 2].map((k) => v[(n - 1) * 3 + k] - v[k]);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) v[i * 3 + k] -= d[k] * (tr.times[i] - t0) / span;
+  }
+  inPlaceCache.set(clip, c); return c;
+}
 
 const clean = (n) => n.replace(/^(AK|AA_VI)_\d+_/, '').toLowerCase();
 
@@ -92,7 +109,7 @@ export function buildActor(o) {
   const act = (name) => {
     if (!clips || !clips[name]) return null;
     let a = actions.get(name);
-    if (!a) { a = mixer.clipAction(clips[name]); a.play(); a.enabled = false; actions.set(name, a); }
+    if (!a) { a = mixer.clipAction(/walk|run|sneak/.test(name) ? inPlace(clips[name]) : clips[name]); a.play(); a.enabled = false; actions.set(name, a); }
     return a;
   };
 
@@ -122,7 +139,9 @@ export function buildActor(o) {
       for (let i = 0; i < list.length; i++) if (list[i].t <= time + 1e-6) idx = i; else break;
       const local = (e, t) => {
         const c = clips[e.clip]; if (!c) return null;
-        let lt = (t - e.t) * (e.speed || 1) + (e.off || 0);
+        // walk cycle advances with distance covered, so feet slow down with the body
+        const el = e.ramp ? rampProfile(e.ramp.v * (e.ramp.T - e.ramp.R), e.ramp.v, e.ramp.R).dist(t - e.t) / e.ramp.v : t - e.t;
+        let lt = el * (e.speed || 1) + (e.off || 0);
         if (e.loop === false) lt = Math.min(lt, c.duration - 1e-3); else lt = ((lt % c.duration) + c.duration) % c.duration;
         return Math.max(0, lt);
       };
