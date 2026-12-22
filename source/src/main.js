@@ -1,4 +1,3 @@
-import { motionCheck } from './motioncheck.js';
 import { Stage } from './stage.js';
 import { Timeline } from './timeline.js';
 import { newProject, addObject, removeObject, findObject, kindOf, resetCamera } from './model.js';
@@ -601,8 +600,6 @@ async function doExport(kind, hooks = {}) {
   const gone = new Promise((_, rej) => { const f = () => rej(new Error('cancelled')); if (ac.signal.aborted) f(); else ac.signal.addEventListener('abort', f, { once: true }); });
   gone.catch(() => {});
   const guard = (pr) => Promise.race([pr, gone]);
-  const faults = motionCheck(S.project);                     // re-checked here so hand edits are covered too
-  if (faults.length) { toast(`${faults.length} motion problem(s): ${faults[0]}`, 8000); console.warn(faults.join('\n')); }
   S.exporting = true; S.playing = false; S.exportAC = ac;
   // Browser voices cannot be rendered to a file, so for WebM we record the tab's own sound while the video records.
   let tabStream = null, browserVoiceNote = '', failure = null, mp4r = null;

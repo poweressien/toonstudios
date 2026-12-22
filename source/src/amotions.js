@@ -1,4 +1,3 @@
-import { rampProfile } from './ramp.js';
 // Motions for realistic (GLB) actors. They write px/pz/ry keys (so the normal timeline still works)
 // plus clip entries into project.clips[id] and speech entries into project.speech[id].
 import { setKey, evalPose, getKeys, removeKeysInRange } from './anim.js';
@@ -119,27 +118,22 @@ export function locomotion(p, id, t0, o, def) {
   const nat = ((ci && ci.speed_mps) || NAT[clip] || 1.3) * ACTOR_SCALE;   // measured from the clip's foot travel (catalog), else table
   const speed = o.speed || nat;
   const turn = turnKeys(p, id, t0, null, dx, dz);
-  const prof = rampProfile(total, speed, 0.45);
-  const ts = t0 + turn, te = ts + prof.T;   // start moving only after the body has turned to face the way it walks (no sideways sliding)
+  const ts = t0 + turn, te = ts + total / speed;   // start moving only after the body has turned to face the way it walks (no sideways sliding)
   removeKeysInRange(getKeys(p, id, 'px', true), ts, te + 1e-3); removeKeysInRange(getKeys(p, id, 'pz', true), ts, te + 1e-3);
   setKey(p, id, 'px', ts, pose.px, 'linear'); setKey(p, id, 'pz', ts, pose.pz, 'linear');
-  // position follows the speed profile along the planned route; heading eases round each corner
-  const pts = [[pose.px, pose.pz], ...wps], cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  const n = Math.max(2, Math.ceil(prof.T * 12));
-  for (let k = 1; k <= n; k++) {
-    const tt = prof.T * k / n, d = prof.dist(tt); let i = 1; while (i < pts.length - 1 && cum[i] < d) i++;
-    const u = Math.min(1, (d - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]));
-    setKey(p, id, 'px', ts + tt, pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u, 'linear'); setKey(p, id, 'pz', ts + tt, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u, 'linear');
-  }
-  const timeAt = (d) => { let lo = 0, hi = prof.T; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (prof.dist(m) < d) lo = m; else hi = m; } return ts + hi; };
-  let hd = Math.atan2(dx, dz) / D;
-  for (let i = 1; i < pts.length - 1; i++) {
-    const nh = Math.atan2(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) / D, dd = ((((nh - hd) % 360) + 540) % 360) - 180, at = timeAt(cum[i]), ct = Math.min(0.45, (at - ts) * 0.5 + 0.05);
-    setKey(p, id, 'ry', at - ct / 2, hd, 'ease'); hd += dd; setKey(p, id, 'ry', at + ct / 2, hd, 'ease');
-  }
+  let t = ts, cx = pose.px, cz = pose.pz, heading = Math.atan2(dx, dz) / D, hd = heading;
+  wps.forEach((w, i) => {
+    t += Math.hypot(w[0] - cx, w[1] - cz) / speed;
+    setKey(p, id, 'px', t, w[0], 'linear'); setKey(p, id, 'pz', t, w[1], 'linear');
+    const nxt = wps[i + 1];
+    if (nxt) {   // ease the body round the corner while walking (no stopping, no sliding)
+      const nh = Math.atan2(nxt[0] - w[0], nxt[1] - w[1]) / D, dd = ((((nh - hd) % 360) + 540) % 360) - 180, ct = Math.min(0.45, (t - ts) * 0.5 + 0.05);
+      setKey(p, id, 'ry', t - ct / 2, hd, 'ease'); hd += dd; setKey(p, id, 'ry', t + ct / 2, hd, 'ease');
+    }
+    cx = w[0]; cz = w[1];
+  });
   dropClipsBetween(p, id, t0, te);
-  putClip(p, id, { t: ts, clip, loop: true, speed: Math.max(0.4, Math.min(2, speed / nat)), fade: 0.2, ramp: { R: prof.R, T: prof.T, v: speed } });
+  putClip(p, id, { t: ts, clip, loop: true, speed: Math.max(0.4, Math.min(2, speed / nat)), fade: 0.2 });
   backToIdle(p, id, te, 0.3);
   if (p.footsteps) {   // automatic footsteps: surface sound under the whole walk (trimmed to the walk length)
     const run = /^run/.test(clip), sid = run ? 'footsteps-run' : 'footsteps-' + p.footsteps, seg = run ? 2.5 : 3.3, vol = Math.min(1, (o.stepVol ?? 0.55) * (run ? 1.1 : 1));

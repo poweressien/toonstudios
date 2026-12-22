@@ -1,4 +1,3 @@
-import { motionCheck, repeatedScenes } from './motioncheck.js';
 // Scene Script: a JSON recipe that builds a whole cartoon with the motion library.
 // This is the bridge for having Claude write scenes: Claude outputs this JSON, you paste it in.
 import { newProject, addObject, findObject, cameraCut, cameraMove, resetCamera } from './model.js';
@@ -23,16 +22,6 @@ function camVals(c) {
   if (c.look) { v.tx = c.look[0]; v.ty = c.look[1]; v.tz = c.look[2]; }
   if (c.fov != null) v.fov = c.fov;
   return v;
-}
-
-// true when a new shot starts so close to the current view that cutting to it would look like a jump
-function nearShot(p, t, v) {
-  if (t <= 0.05 || v.cx == null || v.tx == null) return false;
-  const c = evalPose(p, 'camera', 'camera', t - 0.02);
-  const a = [c.tx - c.cx, c.ty - c.cy, c.tz - c.cz], b = [v.tx - v.cx, v.ty - v.cy, v.tz - v.cz];
-  const la = Math.hypot(...a) || 1, lb = Math.hypot(...b) || 1;
-  const ang = Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / la / lb))) * 180 / Math.PI;
-  return ang < 30 && Math.hypot(v.cx - c.cx, v.cy - c.cy, v.cz - c.cz) < la * 0.35 && Math.abs((v.fov ?? c.fov) - c.fov) < 12;
 }
 
 export function runScript(script) {
@@ -126,8 +115,7 @@ export function runScript(script) {
           }
         } else if (cmd.do === 'sweep') {
           // {"who":"camera","do":"sweep","t":2,"dur":3,"from":{"pos":[..],"look":[..],"fov":40},"to":{"pos":[..],"look":[..],"fov":34}}  crane / dolly / push-in in one command
-          if (cmd.cut === true || !nearShot(p, t, camVals(cmd.from || {}))) cameraCut(p, t, camVals(cmd.from || {}));   // a tiny jump reads as a glitch: glide instead
-          cameraMove(p, t, cmd.dur || 3, camVals(cmd.to || {}), cmd.ease || 'ease');
+          cameraCut(p, t, camVals(cmd.from || {})); cameraMove(p, t, cmd.dur || 3, camVals(cmd.to || {}), cmd.ease || 'ease');
         } else if (cmd.do === 'whip') {
           // fast whip-pan to a new view with blur-like shake: {"who":"camera","do":"whip","t":4,"pos":[..],"look":[..],"dur":0.3}
           const d = cmd.dur || 0.3; cameraMove(p, t, d, v, 'in'); setKey(p, 'camera', 'shake', t, cmd.amount ?? 1.2, 'out'); setKey(p, 'camera', 'shake', t + d + 0.15, 0, 'ease');
@@ -319,7 +307,6 @@ export function runScript(script) {
   const endAll = Math.max(0, ...Object.values(cursor));
   if (!script.duration && endAll + 0.5 > p.duration) p.duration = Math.ceil((endAll + 0.5) * 2) / 2;
   delete p.cursors;
-  try { warnings.push(...motionCheck(p)); } catch (e) { warnings.push('motion check failed: ' + e.message); }
   p.warnings = warnings;
   return { project: p, warnings, cursors: cursor };
 }
@@ -341,7 +328,6 @@ export function runAny(script) {
   if (typeof script === 'string') script = JSON.parse(script);
   if (!Array.isArray(script.scenes)) { const r = runScript(script); return { projects: [r.project], warnings: r.warnings }; }
   const { scenes, ...base } = script, projects = [], warnings = [];
-  warnings.push(...repeatedScenes(scenes));
   scenes.forEach((sc, i) => {
     const r = runScript({ ...base, name: base.name ? base.name + ' ' + (i + 1) : 'Scene ' + (i + 1), ...sc });
     projects.push(r.project); warnings.push(...r.warnings.map((w) => `scene ${i + 1}: ${w}`));
