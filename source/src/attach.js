@@ -60,10 +60,15 @@ export const doorAngle = (project, carId, side, time) => {
   for (const e of project.vdoors || []) if (e.car === carId && e.side === side) a = Math.max(a, 62 * (sm((time - e.t) / 0.5) - sm((time - e.tc) / 0.5)));
   return a;
 };
-function travelled(project, id, time, fps = 8) {            // metres the vehicle has rolled by `time`
-  let px = null, pz = null, d = 0;
-  for (let t = 0; t < time; t += 1 / fps) { const p = evalPose(project, id, 'prop', Math.min(t, time)); if (px !== null) d += Math.hypot(p.px - px, p.pz - pz) * 1; px = p.px; pz = p.pz; }
-  const p = evalPose(project, id, 'prop', time); if (px !== null) d += Math.hypot(p.px - px, p.pz - pz);
+export function travelled(project, id, time, fps = 12) {     // SIGNED distance rolled by `time`: forward adds, reversing subtracts
+  let prev = null, d = 0;
+  const step = (t) => {
+    const p = evalPose(project, id, 'prop', t);
+    if (prev) { const a = (p.ry || 0) * D; d += (p.px - prev.px) * Math.sin(a) + (p.pz - prev.pz) * Math.cos(a); }
+    prev = p;
+  };
+  for (let i = 0; i / fps < time; i++) step(i / fps);
+  step(time);
   return d;
 }
 export function applyVehicle(rig, o, project, pose, time) {
@@ -74,8 +79,9 @@ export function applyVehicle(rig, o, project, pose, time) {
   if (rig.wheels === undefined) { rig.wheels = []; rig.root.traverse((n) => { if (/wheel/i.test(n.name || '') && n.children.length === 0 && n.isMesh) { const b = new THREE.Box3().setFromObject(n); rig.wheels.push({ n, r: Math.max(0.05, (b.max.y - b.min.y) / 2), front: /front/i.test(n.name) }); n.rotation.order = 'YXZ'; } }); }
   if (rig.wheels.length) {
     const d = travelled(project, o.id, time), a = evalPose(project, o.id, 'prop', time).ry, b = evalPose(project, o.id, 'prop', time + 0.15).ry;
-    const steer = Math.max(-0.5, Math.min(0.5, (((b - a + 540) % 360) - 180) * D * 3));
-    for (const w of rig.wheels) { w.n.rotation.x = -d / w.r; if (w.front) w.n.rotation.y = steer; }
+    const gear = travelled(project, o.id, time + 0.15) < d ? -1 : 1;             // reversing flips which way the wheels point
+    const steer = gear * Math.max(-0.5, Math.min(0.5, (((b - a + 540) % 360) - 180) * D * 3));
+    for (const w of rig.wheels) { w.n.rotation.x = d / w.r; if (w.front) w.n.rotation.y = steer; }
   }
 }
 

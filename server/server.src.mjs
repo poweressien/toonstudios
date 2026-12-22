@@ -93,7 +93,7 @@ const summary = (b) => `Built "${b.name}": ${b.duration.toFixed(1)} s, ${b.objec
 function makeServer() {
 const server = new McpServer({ name: 'toonstudio', version: '1.0.0' }, {
   instructions: `ToonStudio is the user's 3D animation tool (realistic people with motion capture, wardrobe, voices, props, sound). You drive it live.
-Workflow: 1) toonstudio_status (is the page connected?). 2) toonstudio_brief once, to learn the scene format and every id you may use. 3) toonstudio_set_scene with a full scene, or toonstudio_patch_scene to change it. 4) toonstudio_screenshot at several times to LOOK at the result and fix problems (framing, overlapping people, props). 5) When it looks right, toonstudio_export (WebM records in real time in the user's browser; the user may have to click once in the tab). Scenes are short: 10-30 s. Always check screenshots before telling the user it is done.`,
+Workflow: 1) toonstudio_status (is the page connected?). Never guess an asset id: use toonstudio_find (ranked search with ready-to-paste snippets). 2) toonstudio_brief once, to learn the scene format and every id you may use. 3) toonstudio_set_scene with a full scene, or toonstudio_patch_scene to change it. 4) toonstudio_screenshot at several times to LOOK at the result and fix problems (framing, overlapping people, props). Then toonstudio_validate (automatic quality check: missing assets, floating or overlapping people, camera with no subject, audio problems) and fix every error it reports. 5) When it looks right, toonstudio_export (WebM records in real time in the user's browser; the user may have to click once in the tab). Scenes are short: 10-30 s. Always check screenshots before telling the user it is done.`,
 });
 const J = z.record(z.any());
 const tool = (name, desc, shape, fn) => server.tool(name, desc, shape, async (a) => { try { return await fn(a); } catch (e) { return fail(e); } });
@@ -108,13 +108,20 @@ tool('toonstudio_catalog', 'Search the asset kit. kind: people | clips | props |
 tool('toonstudio_set_scene', 'Replace the whole scene with a Scene Script (JSON object as in the brief) and build it. Returns duration and warnings.', { script: J }, async ({ script }) => {
   scene = { cast: [], props: [], audio: [], timeline: [], camera: [], ...script }; return text(summary(await build()));
 });
-tool('toonstudio_patch_scene', 'Change the current scene without resending it, then rebuild. Add or replace cast/props (by id), append timeline commands, audio, camera moves; remove ids; change settings (name, set, fps, width, height). reset:true starts empty.', {
+tool('toonstudio_patch_scene', 'Change a scene without resending the film (default: the scene currently selected; pass scene_index to patch another), then rebuild. Add or replace cast/props (by id), append timeline commands, audio, camera moves; remove ids; change settings (name, set, fps, width, height). reset:true starts empty.', {
   set: J.optional(), add_cast: z.array(J).optional(), add_props: z.array(J).optional(), add_audio: z.array(J).optional(), add_timeline: z.array(J).optional(), add_camera: z.array(J).optional(), scene_index: z.number().optional(),
   remove_ids: z.array(z.string()).optional(), clear_timeline: z.boolean().optional(), reset: z.boolean().optional(), discard_hand_edits: z.boolean().optional(),
 }, async (a) => {
   await adoptPageScript();
   if (pageEdited && !a.discard_hand_edits) throw new Error('The user edited this film by hand in ToonStudio since it was built. Patching rebuilds from the script and would discard those edits, so nothing was changed. Ask the user; if they agree, call again with discard_hand_edits:true.');
-  pageEdited = false; patch(a); return text(summary(await build())); });
+  pageEdited = false;
+  const multi = Array.isArray(scene.scenes) && scene.scenes.length > 1;
+  if (multi && a.scene_index === undefined) {         // default = the scene the user is looking at (it used to be scene 0)
+    try { const st = await ask('state', {}, 15000); const c = (st.scenes || []).find((x) => x.current); if (c) a = { ...a, scene_index: c.index }; } catch (e) { /* keep scene 0 */ }
+  }
+  patch(a); const out = summary(await build());
+  if (multi && a.scene_index) { try { await ask('scenes', { action: 'select', index: a.scene_index }, 60000); } catch (e) { /* stay on scene 0 */ } }   // building reloads the film at scene 0: go back to the patched scene
+  return text(out); });
 tool('toonstudio_scenes', 'Films: list or change the scenes of the film open in ToonStudio. action: list | select | add | duplicate | remove (index = scene number from 0). A film is built with toonstudio_set_scene using {"scenes":[...]}; patch_scene then takes scene_index.', { action: z.enum(['list', 'select', 'add', 'duplicate', 'remove']), index: z.number().optional() }, async (a) => text(await ask('scenes', a, 90000)));
 tool('toonstudio_get_scene', 'Return the current Scene Script (the film JSON) exactly as the open ToonStudio page holds it. Use it to see what is loaded before editing.', {}, async () => {
   await adoptPageScript();
@@ -124,6 +131,57 @@ tool('toonstudio_screenshot', 'Render the scene at one or more times (seconds) a
   const content = [];
   for (const t of times) { const r = await ask('shot', { t, width: width || 960 }, 60000); content.push({ type: 'text', text: `t = ${t}s` }, { type: 'image', data: r.data, mimeType: r.mime }); }
   return { content };
+});
+async function runValidate(scene, step) {
+  const r = await ask('validate', { scene: scene === undefined ? 'current' : scene, step }, 120000);
+  const lines = [`QC ${r.ok ? 'PASSED' : 'FAILED'}: ${r.errors} error(s), ${r.warnings} warning(s), ${r.info} note(s) across ${r.scenes} scene(s).`];
+  for (const sev of ['error', 'warning', 'info']) for (const i of r.issues.filter((x) => x.severity === sev)) lines.push(`[${sev.toUpperCase()}] ${i.code} (${i.scene}${i.t !== undefined ? ' @' + i.t + 's' : ''}${i.object ? ', ' + i.object : ''}): ${i.message}${i.fix ? ' FIX: ' + i.fix : ''}`);
+  if (!r.issues.length) lines.push('No problems found.');
+  return lines.join('\n');
+}
+tool('toonstudio_validate', 'Production quality check (read-only). Inspects the built scene at sampled times and reports problems: missing models/avatars/audio, broken or NaN transforms, characters floating or sinking, characters overlapping, camera with no subject or inside an object, loud or late audio, build warnings. scene: "current" (default), "all", or a scene number. Run it after building a scene and before exporting; fix every error, then run it again.', { scene: z.union([z.literal('current'), z.literal('all'), z.number()]).optional(), step: z.number().min(0.1).max(5).optional() }, async ({ scene, step }) => text(await runValidate(scene, step)));
+
+// ---- asset discovery: ranked search so Claude never guesses an id
+const FIND_KINDS = ['any', 'person', 'prop', 'kit', 'sound', 'music', 'clip', 'command', 'world', 'style', 'mood'];
+tool('toonstudio_find', 'FIND ASSETS AND CAPABILITIES by meaning instead of guessing ids. query: plain words ("red sports car", "door slam", "old man", "glass window break", "tunnel", "punching fight clip", "scary music"); typos are tolerated. kind narrows it: person (characters), prop (models), kit (built-in procedural: tunnel, bridge, water, editable shapes), sound, music, clip (mocap motions), command (what the script can do: hit, ragdoll, break, fall, ...), world, style, mood. category narrows by category text (e.g. "vehicles", "impacts", "doors"). limit 1-40 (default 12). inspect: an exact id for full detail, notes and similar assets. Call with NO arguments for an overview of everything available. Every result includes a ready-to-paste "use" snippet in the script format; ids you take from here are guaranteed to exist.', { query: z.string().optional(), kind: z.enum(FIND_KINDS).optional(), category: z.string().optional(), limit: z.number().int().min(1).max(40).optional(), inspect: z.string().optional() }, async (a) => {
+  const r = await ask('find', a, 30000), warn = r.kitLoaded ? '' : 'NOTE: the asset kit is not loaded in ToonStudio, so only built-in procedural things are searchable. Ask the user to press "Load asset kit...".\n';
+  if (r.overview) {
+    const o = r.overview, L = [warn + `ToonStudio can use ${o.total} assets and capabilities. Search them with toonstudio_find { query, kind }.`];
+    for (const [k, v] of Object.entries(o.kinds)) L.push(`- ${k}: ${v.count}  (${v.categories.slice(0, 10).join('; ')})`);
+    L.push('Examples: {query:"door slam"}  {query:"police officer", kind:"person"}  {kind:"sound", category:"impacts"}  {inspect:"ferrari-458"}');
+    return text(L.join('\n'));
+  }
+  if ('found' in r) {
+    if (!r.found) return text(warn + `No asset with the exact id "${a.inspect}".` + (r.didYouMean && r.didYouMean.length ? ' Did you mean: ' + r.didYouMean.join(', ') + '?' : '') + ' Search with toonstudio_find { query }.');
+    const x = r.asset, L = [warn + `${x.id}  [${x.kind}${x.category ? ' | ' + x.category : ''}]  ${x.name}`];
+    if (x.description) L.push('about: ' + x.description);
+    const d = Object.entries(x.details || {}).filter(([, v]) => v !== undefined && v !== '' && v !== null).map(([k, v]) => `${k}: ${v}`); if (d.length) L.push('details: ' + d.join(' | '));
+    L.push('use: ' + x.use); if (x.related.length) L.push('similar: ' + x.related.join(', '));
+    return text(L.join('\n'));
+  }
+  if (!r.count) return text(warn + `Nothing matched "${r.query}"${r.kind !== 'any' ? ' in kind ' + r.kind : ''}. Try fewer or different words, drop the kind, or call toonstudio_find with no arguments for an overview.`);
+  const L = [warn + `${r.count} result(s) for "${r.query}"${r.kind !== 'any' ? ' (kind ' + r.kind + ')' : ''}:`];
+  r.results.forEach((x, i) => { L.push(`${i + 1}. ${x.id}  [${x.kind}${x.category ? ' | ' + x.category : ''}]${x.info ? ' ' + x.info : ''}${x.fuzzy ? '  (closest spelling)' : ''}`); L.push('   use: ' + x.use); });
+  return text(L.join('\n'));
+});
+
+// ---- projects: named snapshots of the whole film, kept in the user's browser
+tool('toonstudio_project', 'PROJECTS. action: info (title, scenes, total length, every asset used and which do NOT exist with suggestions) | list (saved projects in this browser) | save (name) | load (name) | duplicate (name -> to) | delete (name) | validate (quality-check ALL scenes). Saved projects keep the whole film including manual edits and survive page reloads (they live in the browser that has ToonStudio open). Save before big changes; load restores the film exactly.', { action: z.enum(['info', 'list', 'save', 'load', 'duplicate', 'delete', 'validate']), name: z.string().optional(), to: z.string().optional() }, async (a) => {
+  const need = (v, what) => { if (!v) throw new Error(`action ${a.action} needs "${what}".`); };
+  if (a.action === 'validate') return text(await runValidate('all'));
+  if (a.action === 'list') { const r = await ask('project_store', { op: 'list' }, 20000); return text(r.projects.length ? 'Saved projects in this browser (newest first):\n' + r.projects.map((p) => `- ${p.name}: ${p.scenes} scene(s), ${p.duration} s, ${p.kb} KB, saved ${p.saved}`).join('\n') : 'No saved projects in this browser yet. Use action save with a name.'); }
+  if (a.action === 'save') { need(a.name, 'name'); const r = await ask('project_store', { op: 'save', name: a.name }, 30000); return text(`Saved "${r.saved.name}": ${r.saved.scenes} scene(s), ${r.saved.duration} s, ${r.saved.kb} KB.`); }
+  if (a.action === 'load') { need(a.name, 'name'); const r = await ask('project_store', { op: 'load', name: a.name }, 90000); await adoptPageScript(); return text(`Loaded "${r.loaded.name}": ${r.loaded.scenes} scene(s), ${r.loaded.duration} s (film title "${r.loaded.title}"). Use toonstudio_screenshot to look at it.`); }
+  if (a.action === 'duplicate') { need(a.name, 'name'); need(a.to, 'to'); const r = await ask('project_store', { op: 'duplicate', name: a.name, to: a.to }, 30000); return text(`Copied "${r.from}" to "${r.duplicated.name}".`); }
+  if (a.action === 'delete') { need(a.name, 'name'); const r = await ask('project_store', { op: 'delete', name: a.name }, 20000); return text(`Deleted "${r.deleted}".`); }
+  const st = await ask('state', {}, 15000), as = await ask('assets', {}, 20000), sc = st.scenes || [];
+  const L = [`Project "${st.project}": ${sc.length} scene(s), ${sc.reduce((t, x) => t + x.duration, 0).toFixed(1)} s total, ${st.fps} fps, ${st.size[0]}x${st.size[1]}.`];
+  sc.forEach((x) => L.push(`  ${x.index}${x.current ? '*' : ' '} "${x.name}" ${x.duration} s, ${x.objects} object(s)`));
+  const n = (k) => as[k].length;
+  L.push(`Assets used: ${n('people')} people, ${n('props')} props, ${n('sounds')} sounds, ${n('clips')} clips.`);
+  L.push(as.missing.length ? 'MISSING (will not render): ' + as.missing.map((m) => `${m.kind} "${m.id}"${m.didYouMean.length ? ' (did you mean ' + m.didYouMean.join(', ') + '?)' : ''}`).join('; ') : 'Every asset exists.');
+  L.push(`Build warnings: ${(st.warnings || []).length}${(st.warnings || []).length ? ' - ' + st.warnings.slice(0, 3).join(' | ') : ''}.`);
+  return text(L.join('\n'));
 });
 tool('toonstudio_control', 'Playback in the page: action play | pause | seek (with t seconds).', { action: z.enum(['play', 'pause', 'seek']), t: z.number().optional() }, async (a) => text(await ask('control', a, 15000)));
 const fmtJob = (j) => !j || j.state === 'none' ? 'No export has been started.' :

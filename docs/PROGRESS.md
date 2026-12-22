@@ -63,3 +63,6 @@ Ragdoll on actors, glass-specific shattering, grouping/merging parts, new MCP se
 - seat: actor stands facing the car (`lead`), then slides in and sits; hip lift; default entry smoother (use dur ~1.8).
 - tests/films/first_lesson.json: boy-learns-to-drive film with kinematic car + barrel.
 - Not live-verified: live site still v7.5 until deployed. Limits: no ragdoll physics on characters, hands not gripping wheel.
+
+## Stages 1-6 (merged on top of v7.5, 2026-12-21)
+Quality-control tool (`toonstudio_validate`), environment kits (tunnel, bridge, water), physics ragdoll/hit reactions with prop and car collisions, physics destruction for any prop, asset discovery (`toonstudio_find`), project snapshots (`toonstudio_project`), opt-in audio ducking (`duck`), 12 automated suites. Details, files, limits and test results: `docs/UPGRADE_LEDGER.md`. Command routing: `destroy` / `shatter` keep their v7 behaviour on editable shapes and use physics fragments on every other prop.

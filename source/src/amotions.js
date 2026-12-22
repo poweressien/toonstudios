@@ -15,6 +15,9 @@ const NAT = {
   run_funny_02: 3.0, run_injured: 2.2,
 };
 
+// The catalog's measured speeds run ahead of what the planted foot really covers, which shows as skating. Per-clip correction:
+const FOOT_CAL = { walk_neutral_01: 0.75, walk_cool_01: 0.78 };
+
 // Friendly names -> [clip, default seconds, mood]
 export const ALIAS = {
   wave: ['wave_01', 3], laugh: ['gestic_laugh_loud', 3, 'happy'], bigLaugh: ['gestic_laugh_extreme', 4, 'happy'], cheer: ['cheer_01', 3, 'happy'],
@@ -116,7 +119,7 @@ export function locomotion(p, id, t0, o, def) {
   if (total < 0.05) return t0 + 0.1;
   const clip = o.clip || def.clip;
   const ci = clipInfo(clip, setOf(p, id));
-  const nat = ((ci && ci.speed_mps) || NAT[clip] || 1.3) * ACTOR_SCALE;   // measured from the clip's foot travel (catalog), else table
+  const nat = ((ci && ci.speed_mps) || NAT[clip] || 1.3) * ACTOR_SCALE * (FOOT_CAL[clip] || 1);   // measured from the clip's foot travel (catalog), else table
   const speed = o.speed || nat;
   const turn = turnKeys(p, id, t0, null, dx, dz);
   const prof = rampProfile(total, speed, 0.45);

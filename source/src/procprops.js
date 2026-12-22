@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { ACTOR_UNITS, PROC_VEHICLE } from './bodies.js';
 import { evalPose } from './anim.js';
 import { PRESETS as SHAPE_PRESETS } from './shapes.js';
+import { ENV_KIT } from './envkit.js';
 
 const D = Math.PI / 180;
 
@@ -202,7 +203,7 @@ function buildBriefcase(o, g) {
   return { radius: 0.5 };
 }
 
-export const PROC = { 'proc-car': buildCar, 'proc-briefcase': buildBriefcase, 'proc-shape': buildShape };
+export const PROC = { 'proc-car': buildCar, 'proc-briefcase': buildBriefcase, 'proc-shape': buildShape, ...ENV_KIT };
 
 export function buildProcProp(o) {
   const root = new THREE.Group(), inner = new THREE.Group(), warnings = [];
@@ -219,6 +220,7 @@ export function buildProcProp(o) {
       root.rotation.set(0, pose.ry * D, (pose.rz || 0) * D);
       root.scale.set(pose.s, pose.s * (pose.sy ?? 1), pose.s);
       if (part && part.shapes) applyEdits(part, project, o.id, time);
+      if (part && part.update) part.update(time);                    // animated kits (proc-water)
       if (part && part.doors && project && project.doors) {          // door angle = last "door" command, eased
         for (const [name, d] of Object.entries(part.doors)) {
           let cur = 0;

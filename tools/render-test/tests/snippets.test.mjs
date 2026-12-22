@@ -1,0 +1,35 @@
+// Every snippet that toonstudio_find hands out must actually work: build one scene from the top results of several searches.
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { launch, check, summary } from '../lib.mjs';
+const here = path.resolve('../..'); const tmp = path.join(os.tmpdir(), 'discover-snip-' + process.pid + '.mjs'); fs.copyFileSync(path.join(here, 'source/src/discover.js'), tmp);
+const D = await import(tmp); const cat = JSON.parse(fs.readFileSync(path.join(here, 'site/catalog.json'), 'utf8')); const ix = D.buildIndex(cat, { presets: ['shop'], commands: ['orbit', 'sweep', 'whip', 'crashzoom', 'handheld', 'seat', 'edit'] });
+const pick = (q, kind) => D.search(ix, { query: q, kind, limit: 1 })[0];
+const people = ['police officer', 'business woman'].map((q) => pick(q, 'person')), props = ['red sports car', 'dining table', 'danfo bus'].map((q) => pick(q, 'prop')), kits = ['tunnel', 'suspension bridge', 'sea water'].map((q) => pick(q, 'kit')), sounds = [pick('door slam', 'sound'), pick('scary music', 'music')], clip = pick('dancing cool', 'clip');
+const cmds = ['orbit', 'sweep', 'whip', 'crashzoom', 'handheld'].map((c) => D.inspect(ix, c));
+console.log('snippets test'); console.log('  using:', [...people, ...props, ...kits, ...sounds, clip].map((r) => r.id).join(', '));
+check('every query returned a result', [...people, ...props, ...kits, ...sounds, clip].every(Boolean));
+const J = (r) => JSON.parse(r.use.split('   (')[0]);
+const cast = people.map((r, i) => ({ ...J(r), id: 'p' + i, at: [-4 + i * 4, 0] }));
+const mk = (r, i, x) => ({ ...J(r), id: 'o' + i, at: [x, -14 - (i % 2) * 6] });
+const pr = [...props, ...kits].map((r, i) => mk(r, i, -30 + i * 14));
+const audio = sounds.map((r, i) => ({ ...J(r), t: i }));
+const tl = [{ ...J(clip), who: 'p0', t: 0 }, ...cmds.map((c, i) => ({ ...J({ use: c.use }), t: 0.5 + i * 0.5 })), { do: 'cut', pos: [0, 4, 16], look: [0, 1.5, -4], t: 0, who: 'camera' }];
+const film = { fps: 24, width: 640, height: 360, scenes: [{ name: 'from-find', duration: 6, set: 'stage', look: { sky: 'day' }, cast, props: pr, audio, timeline: tl }] };
+const t = await launch(); const ev = (fn, ...a) => t.eval(fn, ...a);
+const r = await t.load(film, 9000);
+check('a scene built only from search results has no warnings', r.warnings.length === 0, JSON.stringify(r.warnings));
+const q = await ev(() => (window.__toon.S || window.__toon).test.validate({ step: 1 }));
+const errs = q.issues.filter((i) => i.severity === 'error');
+check('quality check finds no errors (all ids exist)', errs.length === 0, JSON.stringify(errs));
+const built = await ev((ids) => { const T = window.__toon.S || window.__toon; return ids.filter((id) => !T.stage.rigs.get(id)); }, [...cast, ...pr].map((o) => o.id));
+check('every character and prop from the results was actually built', built.length === 0, 'missing rigs: ' + built.join());
+await ev(() => (window.__toon.S || window.__toon).test.seek(2)); await t.shot('/tmp/out/snippets.png');
+// QC: a misspelt id comes back with the real one
+await t.load({ fps: 24, width: 640, height: 360, scenes: [{ name: 'typo', duration: 2, set: 'stage', cast: [{ id: 'a', avatar: 'police_male_o1', at: [0, 0] }], props: [{ id: 'c', glb: 'ferari-458', at: [5, 0] }], audio: [{ t: 0, id: 'race-enginee' }], timeline: [{ do: 'cut', pos: [0, 3, 12], look: [0, 1, 0], t: 0, who: 'camera' }] }] }, 3000);
+const q2 = await ev(() => (window.__toon.S || window.__toon).test.validate({ step: 2 })); const fix = (c) => (q2.issues.find((i) => i.code === c) || {}).fix || '';
+console.log('  hints:', fix('MISSING_AVATAR'), '|', fix('MISSING_PROP'), '|', fix('AUDIO_MISSING'));
+check('QC suggests the real avatar for a typo', /police_male_01/.test(fix('MISSING_AVATAR')));
+check('QC suggests the real prop for a typo', /ferrari-458/.test(fix('MISSING_PROP')));
+check('QC suggests the real sound for a typo', /race-engine/.test(fix('AUDIO_MISSING')));
+check('no page errors', t.errors.length === 0, t.errors.join('|'));
+fs.unlinkSync(tmp); await t.close(); summary('snippets');

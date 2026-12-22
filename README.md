@@ -12,6 +12,10 @@ source/, tools/   build sources and the Python scripts that made the kit
 ## New in v3
 MP4 export, multi-scene films, physics props, explosions/smoke/muzzle, captions, look-at and reach, automatic footsteps. See site/README.md. Example: site/examples/film-compound-physics.json
 
+## New in stages 1-6 (merged on v7.5)
+
+Quality-control tool for Claude (`toonstudio_validate`), procedural tunnel / suspension bridge / sea (`proc-tunnel`, `proc-bridge`, `proc-water`), physics knock-downs (`hit`, `ragdoll`) that collide with props and cars, physics destruction for any prop (`break`, `breakable`), asset search for Claude (`toonstudio_find`), named project snapshots (`toonstudio_project`), audio ducking (`duck`), and a headless test suite (`tools/render-test/run-all.sh`). Full list, limits and test results: `docs/UPGRADE_LEDGER.md`.
+
 ## Deploy (about 10 minutes)
 
 1. **GitHub:** create a repo, push this folder. (Repo is ~125 MB; every file is under GitHub's 100 MB limit.)

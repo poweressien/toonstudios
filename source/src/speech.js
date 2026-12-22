@@ -213,9 +213,10 @@ export function stopAudio() {
   try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
 }
 
-function playBuffer(buf, when, offset, vol = 1, loop = false, dur = 0) {
+function playBuffer(buf, when, offset, vol = 1, loop = false, dur = 0, duck = null) {
   const c = audioCtx(), src = c.createBufferSource(), g = c.createGain();
   src.buffer = buf; src.loop = loop; g.gain.value = vol;
+  if (duck && !dur) schedule(g.gain, vol, duck.wins, duck.opt, c.currentTime - duck.t);        // music dips under dialogue (opt-in per scene)
   src.connect(g); g.connect(c.destination);
   const st = c.currentTime + Math.max(0, when);
   src.start(st, Math.max(0, offset));
@@ -248,9 +249,11 @@ export async function startAudio(project, t) {
   }
   for (const v of videoAudioEntries(project)) if (v.t + v.dur >= t) playBuffer(v.buf, v.t - t, t - v.t, v.vol, false, 0);
   const tok = live.token;
+  const dk = duckOptions(project), dw = dk ? mergeWindows(windowsOf(project, dk, (e) => { const c = cache.get(skey(e)); return c ? c.buffer.duration : entryDur(e); }), dk.attack + dk.release) : null;
   for (const a of [...(project.audio || []), ...(project.autoAudio || [])]) {
     const path = pathOf(a); if (!path) continue;
-    const go = (buf) => { if (tok === live.token && a.t + (a.dur ? a.dur : a.loop ? 1e9 : buf.duration) >= t) playBuffer(buf, a.t - t, t - a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0); };
+    const duck = dk && dw.length && isDuckable(path, dk) ? { wins: dw, opt: dk, t } : null;
+    const go = (buf) => { if (tok === live.token && a.t + (a.dur ? a.dur : a.loop ? 1e9 : buf.duration) >= t) playBuffer(buf, a.t - t, t - a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0, duck); };
     const buf = decoded.get(path);
     if (buf) go(buf); else loadKitAudio(path).then(go).catch(() => {});
   }
@@ -262,13 +265,16 @@ export async function prepareSceneAudio(project) {
 
 // ---------------------------------------------------------------- mix to WAV
 import { videoAudioEntries } from './video.js';
+import { duckOptions, isDuckable, windowsOf, mergeWindows, schedule } from './duck.js';
 export async function mixToBuffer(project) {
   const sr = 44100, len = Math.ceil(project.duration * sr);
   const oc = new OfflineAudioContext(2, len, sr);
   let n = 0;
-  const add = (buf, t, vol, loop, dur = 0) => {
+  const dk = duckOptions(project), dw = dk ? mergeWindows(windowsOf(project, dk, (e) => { const c = cache.get(skey(e)); return c ? c.buffer.duration : entryDur(e); }), dk.attack + dk.release) : null;
+  const add = (buf, t, vol, loop, dur = 0, duck = false) => {
     const s = oc.createBufferSource(), g = oc.createGain();
     s.buffer = buf; s.loop = loop; g.gain.value = vol; s.connect(g); g.connect(oc.destination);
+    if (duck && dw && dw.length && !dur) schedule(g.gain, vol, dw, dk, 0);                         // music dips under dialogue (opt-in per scene)
     s.start(Math.max(0, t), t < 0 ? -t : 0);
     if (dur) { const end = Math.min(project.duration, t + dur); g.gain.setValueAtTime(vol, Math.max(0, end - 0.12)); g.gain.linearRampToValueAtTime(0, end); s.stop(end + 0.02); }
     else if (loop) s.stop(project.duration);
@@ -281,7 +287,7 @@ export async function mixToBuffer(project) {
     const path = pathOf(a); if (!path) continue;
     let b = decoded.get(path);
     if (!b) { try { b = await loadKitAudio(path); } catch (e) { continue; } }
-    add(b, a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0);
+    add(b, a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0, !!dk && isDuckable(path, dk));
   }
   for (const v of videoAudioEntries(project)) add(v.buf, v.t, v.vol, false, v.dur);
   if (!n) return null;

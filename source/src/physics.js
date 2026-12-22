@@ -66,11 +66,11 @@ export function simulate({ bodies, explosions = [], duration, fps = 24, substeps
           l.body.setNextKinematicTranslation({ x: ps.px + k.lx * Math.cos(th) + k.lz * Math.sin(th), y: k.cy, z: ps.pz - k.lx * Math.sin(th) + k.lz * Math.cos(th) });
           l.body.setNextKinematicRotation({ x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) });
         }
-        for (const l of live) if (l.held && t >= l.b.release) { l.held = false; l.body.setEnabled(true); const v = l.b.velocity || [0, 0, 0]; l.body.setLinvel({ x: v[0], y: v[1], z: v[2] }, true); }
+        for (const l of live) if (l.held && t >= l.b.release) { l.held = false; l.body.setEnabled(true); const v = l.b.velocity || [0, 0, 0]; l.body.setLinvel({ x: v[0], y: v[1], z: v[2] }, true); if (l.b.angvel) l.body.setAngvel({ x: l.b.angvel[0], y: l.b.angvel[1], z: l.b.angvel[2] }, true); }
         explosions.forEach((e, i) => {
           if (fired.has(i) || t < e.t) return; fired.add(i);
           for (const l of live) {
-            if (l.b.mode !== 'dynamic') continue;
+            if (l.b.mode !== 'dynamic' || l.b.frag) continue;      // fragments are launched by their own break, not by explosions
             const p = l.body.translation(), ax = p.x - e.position[0], ay = p.y - e.position[1], az = p.z - e.position[2], d = Math.hypot(ax, ay, az), radius = e.radius ?? 5;
             if (d >= radius) continue;
             l.held = false; l.body.setEnabled(true);

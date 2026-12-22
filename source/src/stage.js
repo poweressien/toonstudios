@@ -16,6 +16,8 @@ import { activeBackdrop, fitTexture } from './video.js';
 import { separate } from './collide.js';
 import { applySeats, applyCarries, carriedAt, applyVehicle } from './attach.js';
 import { physicsReady, collectBodies, simulate, applySim } from './physics.js';
+import { bakeRagdolls, hasRagdolls } from './ragdoll.js';
+import { planBreaks, applyFrags, clearFrags, collectBreaks, breakSound } from './destroy.js';
 
 const LOOKS = {
   day: { hs: 0xffffff, hg: 0xb8a58c, hi: 1.55, sc: 0xffffff, si: 1.9, sp: [6, 12, 9] },
@@ -70,8 +72,10 @@ export class Stage {
 
   physKey(project) {
     const bodies = project.objects.filter((o) => o.phys && o.kind === 'prop');
-    if (!bodies.length) return '';
-    return JSON.stringify([project.duration, project.fps, (project.fx || []).filter((f) => f.type === 'explosion'), bodies.map((o) => { const p = evalPose(project, o.id, 'prop', 0); return [o.id, o.phys, p.px, p.py, p.pz, p.ry, p.s]; })]);
+    const rag = (project.ragdolls || []).filter((c) => project.objects.some((o) => o.id === c.who));
+    const brk = (project.breaks || []).concat(project.objects.filter((o) => o.breakable).map((o) => [o.id, o.breakable, o.pieces]));
+    if (!bodies.length && !rag.length && !brk.length) return '';
+    return JSON.stringify([brk, rag, project.duration, project.fps, (project.fx || []).filter((f) => f.type === 'explosion'), bodies.map((o) => { const p = evalPose(project, o.id, 'prop', 0); return [o.id, o.phys, p.px, p.py, p.pz, p.ry, p.s]; })]);
   }
 
   // compute (or reuse) the physics result for this project; resolves when pose overrides are ready
@@ -81,14 +85,43 @@ export class Stage {
     if (key === this.simKey && this.sim) return this.sim;
     await physicsReady();
     const bodies = collectBodies(this, project);
+    const plan = planBreaks(this, project); bodies.push(...plan.bodies);                           // broken props: fragments are ordinary bodies, released at the break time
     this.sim = simulate({ bodies, explosions: (project.fx || []).filter((f) => f.type === 'explosion').map((f) => ({ t: f.t, position: f.position, radius: f.radius, strength: f.strength })), duration: project.duration, fps: project.fps });
     this.simKey = key;
     // contact effects: every hard impact gets a sound and a dust puff (exported with the film)
-    project.autoAudio = (this.sim.hits || []).slice(0, 40).map((h) => ({ t: h.t, id: 'thud', vol: Math.min(0.8, 0.15 + h.strength * 0.05), auto: true }));
-    project.autoFx = (this.sim.hits || []).filter((h) => h.strength > 4).slice(0, 40).map((h) => ({ type: 'dust', t: h.t, position: h.position, auto: true }));
+    const propHits = (this.sim.hits || []).filter((h) => !String(h.id).startsWith('frag:'));
+    project.autoAudio = propHits.slice(0, 40).map((h) => ({ t: h.t, id: 'thud', vol: Math.min(0.8, 0.15 + h.strength * 0.05), auto: true }));
+    project.autoFx = propHits.filter((h) => h.strength > 4).slice(0, 40).map((h) => ({ type: 'dust', t: h.t, position: h.position, auto: true }));
+    if (this.breakInfo && this.breakInfo.size) {                                                    // the break itself: sound + dust; a few fragment impacts with the material's sound
+      for (const [id, b] of this.breakInfo) {
+        if (b.sound) project.autoAudio.push({ t: b.t, id: breakSound(b.type), vol: 0.9, auto: true });
+        if (b.dust) project.autoFx.push({ type: 'dust', t: b.t, position: b.centre, auto: true });
+        let last = -9, n = 0;
+        for (const h of (this.sim.hits || []).filter((x) => String(x.id).startsWith(`frag:${id}:`)).sort((p, q) => p.t - q.t)) { if (h.t - last < 0.12 || n >= 10) continue; last = h.t; n++; project.autoAudio.push({ t: h.t, id: breakSound(b.type), vol: Math.min(0.5, 0.15 + h.strength * 0.03), auto: true }); }
+      }
+    }
+    if (hasRagdolls(project)) {                                                                   // knocked-down actors: bake, then add their body-hit sounds
+      const rg = await bakeRagdolls(this, project);
+      project.autoAudio = (project.autoAudio || []).concat(rg.hits.map((h) => ({ ...h, auto: true })));
+      if (rg.pending || plan.pending) { this.simKey = ''; this._ragRetryAt = performance.now() + 500; }          // an actor model was still loading: bake again shortly
+    }
     return this.sim;
   }
 
+
+  // sky: deeper overhead, the plain (fog) colour from mid-frame down so the horizon still blends
+  skyTexture(color) {
+    const key = color.getHex(); this._skies = this._skies || new Map();
+    let tex = this._skies.get(key);
+    if (!tex) {
+      const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+      const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256), top = color.clone().multiplyScalar(0.62);
+      gr.addColorStop(0, '#' + top.getHexString()); gr.addColorStop(0.55, '#' + color.getHexString()); gr.addColorStop(1, '#' + color.getHexString());
+      g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+      tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; this._skies.set(key, tex);
+    }
+    return tex;
+  }
 
   // render level: draft = flat; standard = real sun shadows; cinema = shadows + filmic tone mapping (+ supersampling, motion blur, grain, glow at export)
   applyQuality(project, styled) {
@@ -122,7 +155,8 @@ export class Stage {
       if (r.shadow) { this.scene.remove(r.shadow); r.shadow.geometry.dispose(); r.shadow.material.dispose(); }
       disposeTree(r.root);
     }
-    this.rigs.clear(); this.sim = null; this.simKey = '';
+    this.rigs.clear(); this.sim = null; this.simKey = ''; clearFrags(this);
+    this._qKey = '';                     // fresh meshes must be told to cast and receive shadows again
     if (this.setName !== project.set) {
       if (this.setGroup) this.scene.remove(this.setGroup);
       const s = buildSet(project.set);
@@ -171,7 +205,7 @@ export class Stage {
     const time = t;
     if (!this._simBusy) {
       const key = this.physKey(project);
-      if (key && key !== this.simKey) { this._simBusy = true; this.ensurePhysics(project).catch((e) => { this.warnings = [...(this.warnings || []), 'physics: ' + e.message]; this.simKey = key; }).finally(() => { this._simBusy = false; if (this.onPhysics) this.onPhysics(); }); }
+      if (key && key !== this.simKey && performance.now() >= (this._ragRetryAt || 0)) { this._simBusy = true; this.ensurePhysics(project).catch((e) => { this.warnings = [...(this.warnings || []), 'physics: ' + e.message]; this.simKey = key; }).finally(() => { this._simBusy = false; if (this.onPhysics) this.onPhysics(); }); }
       else if (!key) this.sim = null;
     }
     const poses = new Map();
@@ -200,18 +234,20 @@ export class Stage {
       if (this.sim && o.phys && o.kind === 'prop' && !carriedAt(project, o.id, time) && applySim(this.sim, o.id, time, rig.root)) { pose.px = rig.root.position.x; pose.pz = rig.root.position.z; pose.py = Math.max(0, rig.root.position.y - 0.5); }
       finish(o, rig, pose);
     }
+    if (this.breakT && this.breakT.size) for (const [id, bt] of this.breakT) { const rg = this.rigs.get(id); if (rg) { const vis = !(this.sim && time >= bt - 1e-6); rg.root.visible = vis; if (rg.shadow) rg.shadow.visible = vis; } }   // the intact prop is gone once it has broken
+    applyFrags(this, this.sim, time);
     const styled = !!resolveLook(project.style);        // toon style (look.js) owns shadows, lights and tone when it is on
     if (!styled && this.toon.cur) this.toon._disable();
     this.applyQuality(project, styled);
     for (const id of applyAttachments(project, this.rigs, time)) { const r = this.rigs.get(id); if (r && r.shadow) r.shadow.visible = false; }   // carried props: no ground shadow
     // sky / light mood of the scene
     const L = LOOKS[(project.look && project.look.sky) || 'day'] || LOOKS.day;
-    this.hemi.color.setHex(L.hs); this.hemi.groundColor.setHex(L.hg); this.hemi.intensity = L.hi * (this.realShadows ? 0.5 : 1); this.sun.color.setHex(L.sc); this.sun.intensity = L.si * (this.realShadows ? 1.45 : 1);   // real shadows need contrast between sun and sky this.sun.position.set(...L.sp);
+    this.hemi.color.setHex(L.hs); this.hemi.groundColor.setHex(L.hg); this.hemi.intensity = L.hi * (this.realShadows ? 0.5 : 1); this.sun.color.setHex(L.sc); this.sun.intensity = L.si * (this.realShadows ? 1.45 : 1);   // real shadows need contrast between sun and sky
     if (L.fog) { this._lookBg = this._lookBg || new THREE.Color(); this._lookBg.setHex(L.bg); this.scene.fog = this.scene.fog || new THREE.Fog(L.bg, L.fog[0], L.fog[1]); this.scene.fog.color.setHex(L.bg); this.scene.fog.near = L.fog[0]; this.scene.fog.far = L.fog[1]; } else this.scene.fog = null;
     // imported video behind (or instead of) the 3D set
     const bd = activeBackdrop(project, time);
     if (bd) { fitTexture(bd.v, this.aspect); this.scene.background = bd.v.tex; if (this.setGroup) this.setGroup.visible = !!project.backdrop.keepSet; }
-    else { if (L.fog) this.scene.background = this._lookBg; else if (this.bgColor) this.scene.background = this.bgColor; if (this.setGroup) this.setGroup.visible = true; }
+    else { const base = L.fog ? this._lookBg : this.bgColor; if (base) this.scene.background = this.skyTexture(base); if (this.setGroup) this.setGroup.visible = true; }
     const cp = evalPose(project, 'camera', 'camera', time);
     const cam = this.camera;
     cam.fov = cp.fov;
@@ -223,6 +259,11 @@ export class Stage {
       cam.position.y += Math.cos(f * 1.7) * a * 0.3 + Math.sin(f * 3.3) * a * 0.12;
     }
     cam.lookAt(cp.tx, cp.ty, cp.tz);
+    if (!styled) {                                      // sun comes from the mood's direction; its shadow area follows what the camera looks at
+      this.sun.target.position.set(cp.tx, 0, cp.tz); this.sun.target.updateMatrixWorld();
+      const [ox, oy, oz] = L.sp, k = 30 / Math.hypot(ox, oy, oz);
+      this.sun.position.set(cp.tx + ox * k, oy * k, cp.tz + oz * k);
+    }
     cam.aspect = this.aspect;
     cam.updateProjectionMatrix();
 

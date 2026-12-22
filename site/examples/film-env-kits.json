@@ -1,0 +1,11 @@
+{"fps":24,"width":960,"height":540,"name":"Environment kits demo","scenes":[{"name":"Tunnel to bridge","duration":8,"set":"stage","look":{"sky":"golden","grade":"warm","vignette":0.3},
+ "cast":[{"id":"dm","avatar":"male_adult_04","at":[-3,-8],"face":180},{"id":"dg","avatar":"female_adult_12","at":[-3,2],"face":180}],
+ "props":[{"id":"tun","glb":"proc-tunnel","at":[0,-60],"length":80,"width":16},
+  {"id":"brg","glb":"proc-bridge","at":[0,-180],"length":160,"width":16},
+  {"id":"sea","glb":"proc-water","at":[0,-180],"size":600,"y":-9},
+  {"id":"merc","glb":"ferrari-458","at":[-3,-8],"face":180,"color":"#050506"},
+  {"id":"gtr","glb":"ferrari-458","at":[-3,2],"face":180,"color":"#050506"}],
+ "timeline":[
+  {"who":"dm","do":"seat","car":"merc","seat":"driver","door":false,"t":0},{"who":"dg","do":"seat","car":"gtr","seat":"driver","door":false,"t":0},
+  {"who":"merc","do":"travel","to":[-3,-170],"speed":22,"t":0.3},{"who":"gtr","do":"travel","to":[-3,-160],"speed":22,"t":0.3},
+  {"who":"camera","do":"follow","target":"merc","off":[7,1.4,-5],"lookoff":[0,0.8,-2],"t":0,"dur":8}]}]}

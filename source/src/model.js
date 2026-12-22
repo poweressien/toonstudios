@@ -75,6 +75,8 @@ export function addObject(p, spec) {
   const id = spec.id || uid('p');
   const o = { id, kind: 'prop', type: spec.glb ? 'glb' : spec.design ? 'custom' : spec.type || 'crate', name: spec.name || spec.design?.name || (spec.glb ? spec.glb.replace(/-/g, ' ') : T.label) };
   if (spec.glb) { o.glb = spec.glb; if (spec.gscale) o.gscale = spec.gscale; if (spec.anim) o.anim = spec.anim; if (spec.animSpeed) o.animSpeed = spec.animSpeed; if (spec.animOffset) o.animOffset = spec.animOffset; if (spec.parts) o.parts = spec.parts; if (spec.preset) o.preset = spec.preset; if (spec.compose) o.compose = spec.compose; if (spec.size) o.size = spec.size; if (spec.roof) o.roof = spec.roof; if (spec.radius) o.radius = spec.radius; }
+  if (spec.breakable) { o.breakable = spec.breakable; if (spec.pieces != null) o.pieces = spec.pieces; }                                                              // breaks by itself when an explosion reaches it (destroy.js)
+  if (spec.glb && /^proc-/.test(spec.glb)) for (const k of ['length', 'width', 'height', 'towerHeight', 'towers', 'lights', 'lightColor', 'wave', 'speed', 'size']) if (spec[k] != null) o[k] = spec[k];   // parameters of procedural kits (proc-tunnel, proc-bridge, proc-water)
   if (spec.design) o.design = JSON.parse(JSON.stringify(spec.design));
   if (spec.type === 'text') o.text = spec.text || 'BONK!';
   if (spec.color) o.color = spec.color;

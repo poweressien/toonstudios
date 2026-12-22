@@ -50,6 +50,7 @@ export function runScript(script) {
   if (Array.isArray(script.fade)) p.fade = [+script.fade[0] || 0, +script.fade[1] || 0];     // [fade in s, fade out s] (to black, in exports)
   if (['draft', 'standard', 'cinema'].includes(script.quality)) p.quality = script.quality;      // render level
   if (script.motionBlur != null) p.motionBlur = Math.max(0, Math.min(1, +script.motionBlur));
+  if (script.duck) p.duck = script.duck;                       // audio ducking, see duck.js
   if (script.look && typeof script.look === 'object') p.look = { sky: script.look.sky || null, grade: script.look.grade || null, vignette: +script.look.vignette || 0, bars: +script.look.bars || 0, grain: script.look.grain != null ? +script.look.grain : undefined, glow: script.look.glow != null ? +script.look.glow : undefined };
   if (Array.isArray(script.captions)) p.captions = script.captions.filter((c) => c && c.text).map((c) => ({ t: +c.t || 0, dur: +c.dur || 2, text: String(c.text), pos: c.pos === 'top' ? 'top' : 'bottom' }));
 
@@ -201,7 +202,7 @@ export function runScript(script) {
         if (at) { setKey(p, o.id, 'px', t, at[0], 'hold'); setKey(p, o.id, 'pz', t, at[1], 'hold'); setKey(p, o.id, 'py', t, cmd.y ?? 0, 'hold'); }
         continue;
       }
-      if (cmd.do === 'destroy') {               // {"who":"tower","do":"destroy","part":"*","t":3,"force":5,"fade":3}  parts blast apart + dust/sparks/shockwave; works on proc-shape props
+      if (cmd.do === 'destroy' && (o.glb === 'proc-shape' || o.parts || o.preset)) {               // {"who":"tower","do":"destroy","part":"*","t":3,"force":5,"fade":3}  parts blast apart + dust/sparks/shockwave; works on proc-shape props
         (p.destroys = p.destroys || []).push({ who: o.id, part: cmd.part || '*', t, force: cmd.force, lift: cmd.lift, center: cmd.center, fade: cmd.fade });
         if (cmd.fx !== false) for (const ty of ['shockwave', 'spark', 'dust']) (p.fx = p.fx || []).push({ type: ty, t, on: o.id, y: 1, dur: ty === 'dust' ? 3 : undefined, strength: 0.7 });
         continue;
@@ -212,7 +213,7 @@ export function runScript(script) {
         (p.fx = p.fx || []).push({ type: 'dust', t: t + (cmd.dur ?? 0.7), on: o.id, y: 0.1 });
         continue;
       }
-      if (cmd.do === 'shatter') {               // {"who":"shop","do":"shatter","part":"window"|"*"|"@group","t":3,"force":3,"dir":1}  glass panes (parts with "glass") burst into shards, with sound
+      if (cmd.do === 'shatter' && (o.glb === 'proc-shape' || o.parts || o.preset)) {               // {"who":"shop","do":"shatter","part":"window"|"*"|"@group","t":3,"force":3,"dir":1}  glass panes (parts with "glass") burst into shards, with sound
         (p.shatters = p.shatters || []).push({ who: o.id, part: cmd.part || '*', t, force: cmd.force, dir: cmd.dir, fade: cmd.fade });
         p.audio.push({ t, id: 'glass-break', vol: cmd.vol ?? 0.8 });
         (p.fx = p.fx || []).push({ type: 'spark', t, on: o.id, y: 1.2, strength: 0.5 });
@@ -225,6 +226,16 @@ export function runScript(script) {
       if (cmd.do === 'edit') {                  // {"who":"tower","do":"edit","part":"roof","color":"#c00","scale":1.5,"pos":[0,3,0],"rot":[0,45,0],"show":false,"dur":1}  (proc-shape props; part "*" = all)
         (p.edits = p.edits || []).push({ who: o.id, part: cmd.part || '*', t, dur: cmd.dur ?? 0, color: cmd.color, scale: cmd.scale, pos: cmd.pos, rot: cmd.rot, show: cmd.show });
         p.edits.sort((a, b) => a.t - b.t); cursor[o.id] = t + (cmd.dur ?? 0);
+        continue;
+      }
+      if (cmd.do === 'ragdoll' || cmd.do === 'hit' || cmd.do === 'knockdown') {      // {"who":"tunde","do":"hit","t":2,"push":[1,0],"force":7}  (see ragdoll.js)
+        const hit = cmd.do !== 'ragdoll';
+        (p.ragdolls = p.ragdolls || []).push({ who: o.id, t, dur: cmd.dur ?? (hit ? 2.2 : undefined), push: cmd.push, force: cmd.force, lift: cmd.lift, recover: cmd.recover ?? hit, blend: cmd.blend, sound: cmd.sound, land: cmd.land });
+        if (cmd.sound !== false) p.audio.push({ t: t + 0.02, id: cmd.hitSound || 'oc-punch-regular', vol: 0.8 });
+        continue;
+      }
+      if (cmd.do === 'break' || cmd.do === 'smash' || cmd.do === 'destroy' || cmd.do === 'shatter') {      // (destroy/shatter on editable shapes are handled above)        // {"who":"table","do":"break","t":3,"type":"wood","from":[2,0],"force":6}  (see destroy.js)
+        (p.breaks = p.breaks || []).push({ who: o.id, t, type: cmd.type || (cmd.do === 'shatter' ? 'glass' : 'wood'), from: cmd.on ? { on: cmd.on } : cmd.from, force: cmd.force, pieces: cmd.pieces, tint: cmd.tint, sound: cmd.sound });
         continue;
       }
       if (cmd.do === 'door') {                  // {"who":"car","do":"door","door":"driver","open":true,"dur":0.6}  (proc-car: driver | passenger | rear_left | rear_right)
@@ -240,7 +251,7 @@ export function runScript(script) {
         {   // He must be AT the door and facing the car before he sits. Without this he slid in sideways from wherever he stood, which read as walking backwards.
           const s0 = cmd.off || seatTable[cmd.seat || 'driver'] || seatTable.driver;
           const door = seatWorld(p, car, [s0[0] + (s0[0] >= 0 ? 0.95 : -0.95), 0, s0[2]], t), q0 = evalPose(p, o.id, 'critter', t);
-          if (cmd.walk !== false && Math.hypot(q0.px - door.x, q0.pz - door.z) > 1.0) {
+          if (cmd.walk !== false && !(cmd.door === false && t <= 0.05) && Math.hypot(q0.px - door.x, q0.pz - door.z) > 1.0) {      // door:false at t=0 means "already in the car"
             let te = ACTOR_MOTIONS.walk.fn(p, o.id, t, { to: [door.x, door.z], clip: cmd.walkClip });
             const sw = seatWorld(p, car, s0, t);
             te = ACTOR_MOTIONS.face.fn(p, o.id, te + 0.05, { to: [sw.x, sw.z] }) ?? te;

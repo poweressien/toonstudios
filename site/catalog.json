@@ -10398,7 +10398,7 @@
      "wheel-front-right"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10419,7 +10419,7 @@
      "wheel-back-right"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10440,7 +10440,7 @@
      "wheel-back-left"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10461,7 +10461,7 @@
      "wheel-back-left"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10482,7 +10482,7 @@
      "wheel-back-left"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10504,7 +10504,7 @@
      "wheel-front-right"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10525,7 +10525,7 @@
      "wheel-back-left"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10546,7 +10546,7 @@
      "wheel-front-left"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10567,7 +10567,7 @@
      "wheel-front-right"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10588,7 +10588,7 @@
      "wheel-back-left"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10609,7 +10609,7 @@
      "wheel-back-right"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10630,7 +10630,7 @@
      "wheel-front-right"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10651,7 +10651,7 @@
      "wheel-back-left"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10672,7 +10672,7 @@
      "wheel-front-right"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10693,7 +10693,7 @@
      "wheel-back-left"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10714,7 +10714,7 @@
      "wheel-back-left"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10735,7 +10735,7 @@
      "wheel-back-left"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },
@@ -10756,7 +10756,7 @@
      "wheel-back-left"
     ],
     "autoRadius": true,
-    "spin": -1
+    "spin": 1
    },
    "note": "Stylised low-poly car with SEPARATE wheels: they spin when it drives (travel). Front = +z. Use like any prop; doors/seats not modelled."
   },

@@ -17,6 +17,8 @@ import { ACTOR_MOTIONS, ALIAS, clipInfo } from './amotions.js';
 import { MOOD_NAMES } from './actor.js';
 import { startAudio, stopAudio, prepareAll, prepareSceneAudio, mixToWav, mixToBuffer, hasBrowserVoices, importAudioFile, loadKitAudio, browserVoices, KOKORO_VOICES, cache, userAudio, entryDur, audioCtx, pathOf, kokoroStatus } from './speech.js';
 import { SKIN, HAIR, FABRIC_NAMES, ACCESSORIES, wardrobe } from './wardrobe.js';
+import { validateScene, summarize, boundsOf } from './qc.js';
+import { ragdollObstacles } from './ragdoll.js';
 import { initLive } from './live.js';
 import { solidsAt } from './collide.js';
 import { importVideoFile, restoreVideos, syncPreview, videoList, missingVideo } from './video.js';
@@ -526,17 +528,25 @@ $('#btnNew').onclick = () => { if (!confirm('Start a new empty project? Unsaved 
 $('#btnDemo').onclick = () => loadScript(DEMO);
 $('#btnSave').onclick = () => (S.scenes.length > 1 ? saveFilm(S.film.all(), S.sceneIdx, sourceEdited() ? null : S.lastScript) : saveProject(S.project));
 $('#btnOpen').onclick = () => $('#fileOpen').click();
+// open a parsed project or film file (the Open button, and the MCP project tool); returns { scenes, name }
+function openProjectData(p, label) {
+  if (p.format === 'toonfilm' && Array.isArray(p.scenes) && p.scenes.length) {
+    S.scenes = p.scenes; S.sceneIdx = Math.min(p.idx || 0, p.scenes.length - 1); S.project = S.scenes[S.sceneIdx]; S.selected = null; S.t = 0; S.history.length = 0;
+    setSource(p.source); afterProjectChange(true); toast('Opened film ' + label + ' (' + p.scenes.length + ' scenes)'); prepareVoices(false);
+    return { scenes: p.scenes.length, name: S.scenes[0].name };
+  }
+  if (!p.objects || !p.tracks) throw new Error('Not a ToonStudio project');
+  snap(true); S.project = p; S.film.reset(p); setSource(null); S.selected = null; S.t = 0; afterProjectChange(true); toast('Opened ' + label); prepareVoices(false);
+  return { scenes: 1, name: p.name };
+}
+// the whole film as one saveable object (keeps manual edits; carries the source script only while it is still accurate)
+function snapshotFilm() {
+  const clean = S.film.all().map((p) => { const c = { ...p }; delete c.warnings; return c; });
+  return { format: 'toonfilm', idx: S.sceneIdx, scenes: clean, ...(!sourceEdited() && S.lastScript ? { source: S.lastScript } : {}) };
+}
 $('#fileOpen').onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
-  try {
-    const p = JSON.parse(await f.text());
-    if (p.format === 'toonfilm' && Array.isArray(p.scenes) && p.scenes.length) {
-      S.scenes = p.scenes; S.sceneIdx = Math.min(p.idx || 0, p.scenes.length - 1); S.project = S.scenes[S.sceneIdx]; S.selected = null; S.t = 0; S.history.length = 0;
-      setSource(p.source); afterProjectChange(true); toast('Opened film ' + f.name + ' (' + p.scenes.length + ' scenes)'); prepareVoices(false); e.target.value = ''; return;
-    }
-    if (!p.objects || !p.tracks) throw new Error('Not a ToonStudio project');
-    snap(true); S.project = p; S.film.reset(p); setSource(null); S.selected = null; S.t = 0; afterProjectChange(true); toast('Opened ' + f.name); prepareVoices(false);
-  } catch (err) { toast('Could not open: ' + err.message, 4000); }
+  try { openProjectData(JSON.parse(await f.text()), f.name); } catch (err) { toast('Could not open: ' + err.message, 4000); }
   e.target.value = '';
 };
 
@@ -896,8 +906,12 @@ stage.onPhysics = () => frame();
 try { window.__toon = { S, stage, solidsAt }; } catch (e) { /* debug hook only */ }
 restoreVideos().then(() => { if (S.project && S.project.backdrop) frame(); });
 S.film = initFilm({ S, stage, afterProjectChange, prepareVoices, prepareAll, mixToBuffer, stopAudio });
-initLive({ S, videoList, missingVideo, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast });
+initLive({ S, videoList, missingVideo, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast, openProjectData, snapshotFilm });
 S.test = { liveLoad, seek, frame,
+  // ---- hooks used by tools/render-test/tests (QC, ragdoll, destruction, env kits)
+  speechWindows: () => Object.values(S.project.speech || {}).flat().map((e) => ({ t: e.t, dur: entryDur(e) })),
+  mixRms: async (slice = 0.25) => { const b = await mixToBuffer(S.project); if (!b) return []; const d = b.getChannelData(0), n = Math.round(slice * b.sampleRate), out = []; for (let i = 0; i + n <= d.length; i += n) { let s = 0; for (let k = i; k < i + n; k++) s += d[k] * d[k]; out.push(Math.sqrt(s / n)); } return out; },
+  validate: (o) => summarize(validateScene({ S, stage, kit, seek }, o)), ragObstacles: (id) => ragdollObstacles(S.project, id), frags: () => { const fr = stage.frags || [], vis = fr.filter((f) => f.mesh.visible); return { total: fr.length, visible: vis.length, pos: vis.map((f) => [f.mesh.position.x, f.mesh.position.y, f.mesh.position.z]), byProp: fr.reduce((a, f) => { a[f.brk] = (a[f.brk] || 0) + 1; return a; }, {}), types: [...new Set(fr.map((f) => f.type))], glassTransparent: fr.filter((f) => f.type === 'glass').every((f) => f.mesh.material.transparent) }; }, fragsOf: (id) => { const fr = (stage.frags || []).filter((f) => f.brk === id && f.mesh.visible); return fr.map((f) => [f.mesh.position.x, f.mesh.position.y, f.mesh.position.z]); }, propVisible: (id) => { const r = stage.rigs.get(id); return r ? r.root.visible : null; }, autoAudio: () => (S.project.autoAudio || []).map((a) => ({ t: a.t, id: a.id })), bone: (id, re) => { const r = stage.rigs.get(id); let out = null; const rx = new RegExp(re, 'i'); r && r.root.traverse((n) => { if (!out && n.isBone && rx.test(n.name)) { n.updateWorldMatrix(true, false); const e = n.matrixWorld.elements; out = [e[12], e[13], e[14]]; } }); return out; }, rootPos: (id) => { const r = stage.rigs.get(id); return r ? r.root.position.toArray() : null; }, bounds: (id) => { const r = stage.rigs.get(id); return r ? boundsOf(r) : null; }, waterSample: (id) => { const r = stage.rigs.get(id); let a = null; r && r.root.traverse((n) => { if (n.isMesh && n.geometry.attributes.position.count > 5000) a = n.geometry.attributes.position; }); return a ? Array.from({ length: 40 }, (_, i) => +a.array[(i * 211 % a.count) * 3 + 1].toFixed(4)) : null; },
   // composited frame (3D + colour grade + screen FX + captions): what the MCP screenshot and the MP4 export show
   async shot(t, width = 540) {
     seek(t, true); frame(); await new Promise((r) => setTimeout(r, 80)); seek(t, true); frame();

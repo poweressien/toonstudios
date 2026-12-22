@@ -1,0 +1,51 @@
+// End-to-end MCP: real server process + real headless ToonStudio page + real MCP client. No simulation.
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import puppeteer from 'puppeteer-core';
+import chromium from '@sparticuz/chromium';
+import { check, summary } from '../lib.mjs';
+const ROOT = path.resolve('../..'), PORT = 8790, SECRET = 'qa-test-secret-0001';
+const sdk = (p) => import(pathToFileURL(path.join(ROOT, 'server/node_modules/@modelcontextprotocol/sdk/dist/esm', p)).href);
+const { Client } = await sdk('client/index.js'); const { StreamableHTTPClientTransport } = await sdk('client/streamableHttp.js');
+const srv = spawn('node', ['server/toonstudio-live.mjs'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), TOONSTUDIO_SECRET: SECRET, TOONSTUDIO_PUBLIC: path.join(ROOT, 'site') }, stdio: ['ignore', 'pipe', 'pipe'] });
+srv.stdout.on('data', (d) => process.stdout.write('[srv] ' + d)); srv.stderr.on('data', (d) => process.stdout.write('[srv-err] ' + d));
+await new Promise((r) => setTimeout(r, 2500));
+const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), headless: 'shell', args: [...chromium.args, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], defaultViewport: { width: 1280, height: 900 } });
+const page = await browser.newPage(); const perr = []; page.on('pageerror', (e) => perr.push(String(e).slice(0, 200)));
+await page.evaluateOnNewDocument((s, port) => { localStorage.setItem('toon.liveCloud', 'localhost:' + port); localStorage.setItem('toon.liveToken', s); localStorage.setItem('toon.live', '1'); }, SECRET, PORT);
+await page.goto(`http://localhost:${PORT}/ToonStudio.html`, { waitUntil: 'load', timeout: 60000 });
+const client = new Client({ name: 'qa', version: '1' }); await client.connect(new StreamableHTTPClientTransport(new URL(`http://localhost:${PORT}/mcp/${SECRET}`)));
+const call = async (name, args = {}) => { const r = await client.callTool({ name, arguments: args }); return r; };
+const txt = (r) => (r.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+console.log('mcp test');
+const tools = (await client.listTools()).tools.map((t) => t.name);
+for (const n of ['toonstudio_status', 'toonstudio_brief', 'toonstudio_catalog', 'toonstudio_set_scene', 'toonstudio_patch_scene', 'toonstudio_screenshot', 'toonstudio_scenes', 'toonstudio_export', 'toonstudio_control', 'toonstudio_get_scene', 'toonstudio_validate', 'toonstudio_find', 'toonstudio_project']) check('tool registered: ' + n, tools.includes(n));
+let st = ''; for (let i = 0; i < 40; i++) { st = txt(await call('toonstudio_status')); if (/connected/i.test(st) && !/not connected/i.test(st)) break; await new Promise((r) => setTimeout(r, 1500)); }
+check('page connected to the MCP server', !/not connected/i.test(st), st.slice(0, 200));
+const good = { fps: 24, width: 640, height: 360, scenes: [{ name: 'good', duration: 3, set: 'stage', look: { sky: 'day' }, cast: [{ id: 'a', avatar: 'male_adult_04', at: [-1.5, 0], face: 90 }, { id: 'b', avatar: 'female_adult_12', at: [1.5, 0], face: -90 }], props: [{ id: 'car', glb: 'ferrari-458', at: [0, -6], face: 180 }], audio: [{ t: 0, id: 'race-engine', vol: 0.5, loop: true }], timeline: [{ do: 'cut', pos: [0, 1.6, 7], look: [0, 1.2, 0], t: 0, who: 'camera' }] }] };
+const set = await call('toonstudio_set_scene', { script: good }); console.log('  set_scene:', txt(set).slice(0, 120).replace(/\n/g, ' '));
+check('set_scene accepted', !set.isError);
+const v1 = txt(await call('toonstudio_validate', {})); console.log('  validate(good):', v1.slice(0, 160).replace(/\n/g, ' '));
+check('validate reports PASSED on a clean scene', /QC PASSED/.test(v1));
+const shot = await call('toonstudio_screenshot', { times: [0.5], width: 480 });
+check('screenshot returns an image', (shot.content || []).some((c) => c.type === 'image' && c.data.length > 2000));
+const bad = JSON.parse(JSON.stringify(good)); bad.scenes[0].cast.push({ id: 'ghost', avatar: 'no_such_avatar_99', at: [4, 0] }); bad.scenes[0].audio.push({ t: 0, id: 'no-such-sound' });
+await call('toonstudio_set_scene', { script: bad });
+const v2 = txt(await call('toonstudio_validate', {})); console.log('  validate(bad):\n' + v2.split('\n').map((l) => '    ' + l.slice(0, 150)).join('\n'));
+check('validate reports FAILED on a broken scene', /QC FAILED/.test(v2));
+check('report names the missing avatar with a fix', /MISSING_AVATAR/.test(v2) && /FIX:/.test(v2));
+check('report names the missing sound', /AUDIO_MISSING/.test(v2));
+
+// ---- multi-scene: patch_scene must edit the CURRENT scene by default and stay on it
+const mk = (n, avatar) => ({ name: n, duration: 2, set: 'stage', cast: [{ id: 'p', avatar, at: [0, 0], face: 180 }], props: [], timeline: [{ do: 'cut', pos: [0, 1.6, 7], look: [0, 1.2, 0], t: 0, who: 'camera' }] });
+await call('toonstudio_set_scene', { script: { fps: 24, width: 640, height: 360, scenes: [mk('one', 'male_adult_04'), mk('two', 'female_adult_12'), mk('three', 'male_adult_04')] } });
+await call('toonstudio_scenes', { action: 'select', index: 2 });
+const pr = txt(await call('toonstudio_patch_scene', { add_props: [{ id: 'marker', glb: 'ferrari-458', at: [6, -6] }] }));
+const lst = txt(await call('toonstudio_scenes', { action: 'list' })); console.log('  after patch:', lst.replace(/\s+/g, ' ').slice(0, 330));
+const sc = JSON.parse(txt(await call('toonstudio_get_scene')));
+const where = (sc.scenes || []).map((s, i) => ((s.props || []).some((p) => p.id === 'marker') ? i : -1)).filter((i) => i >= 0);
+check('patch_scene without scene_index edits the selected scene (2), not scene 0', where.length === 1 && where[0] === 2, 'marker found in scenes ' + JSON.stringify(where));
+check('the view stays on the patched scene afterwards', /"current":\s*true/.test(lst) && JSON.parse(lst.slice(lst.indexOf('{')).replace(/^[^{]*/, '') || '{}').scenes.find((s) => s.current).index === 2);
+check('page had no runtime errors', perr.length === 0, perr.join('|'));
+await client.close(); await browser.close(); srv.kill(); summary('mcp');

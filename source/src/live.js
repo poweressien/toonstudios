@@ -10,6 +10,8 @@ import { MOOD_NAMES } from './actor.js';
 import { kit } from './kit.js';
 import { drawCaptions, drawScreenFx, applyLook } from './overlay.js';
 import { kokoroStatus } from './speech.js';
+import { validateScene, summarize } from './qc.js';
+import { buildIndex, search, inspect as inspectAsset, overview, suggest, scriptAssets } from './discover.js';
 
 export function initLive(api) {
   const btn = document.getElementById('btnLive');
@@ -29,6 +31,12 @@ export function initLive(api) {
   const objects = () => api.S.project.objects.map((o) => ({ id: o.id, kind: o.kind, avatar: o.avatar, glb: o.glb }));
   const warnings = (w = []) => [...w, ...(api.stage.warnings || [])].filter((x, i, a) => a.indexOf(x) === i);
   const voices = () => ({ ...api.S.voice, engine: kokoroStatus() });
+  let ixCache = null, ixFor = undefined;
+  const searchIndex = () => {                                   // rebuilt when the asset kit (un)loads
+    const cat = kit.ready() ? kit.catalog : null;
+    if (!ixCache || ixFor !== cat) { ixCache = buildIndex(cat, { presets: Object.keys(SHAPE_PRESETS), worlds: ['city', 'village', 'compound', 'forest', 'desert', 'room'], styles: Object.keys(LOOK_PRESETS), moods: MOOD_NAMES, commands: ['edit', 'express', 'seat', 'orbit', 'sweep', 'whip', 'crashzoom', 'handheld', 'compose', 'repeat'] }); ixFor = cat; }
+    return ixCache;
+  };
 
   // ---- export jobs
   let job = null, lastEmit = 0;
@@ -76,6 +84,45 @@ export function initLive(api) {
       const src = api.stage.renderer.domElement, w = Math.min(width || 960, src.width), h = Math.round((src.height * w) / src.width);
       const c = document.createElement('canvas'); c.width = w; c.height = h; { const cx = c.getContext('2d'); cx.drawImage(src, 0, 0, w, h); applyLook(cx, w, h, api.S.project); drawScreenFx(cx, w, h, api.S.project, t); drawCaptions(cx, w, h, api.S.project, t); }
       return { mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.86).split(',')[1] };
+    },
+    // ---- asset discovery: ranked search over every asset and capability (see discover.js)
+    async find({ query, kind, category, limit = 12, inspect: id }) {
+      const ix = searchIndex();
+      if (id) { const r = inspectAsset(ix, id); if (r) return { found: true, kitLoaded: kit.ready(), asset: r }; return { found: false, kitLoaded: kit.ready(), didYouMean: ['person', 'prop', 'sound', 'clip', 'kit'].flatMap((k) => suggest(ix, k, id, 2)).slice(0, 5) }; }
+      if (!query && !kind && !category) return { kitLoaded: kit.ready(), overview: overview(ix) };
+      const results = search(ix, { query, kind, category, limit: Math.max(1, Math.min(40, limit)) });
+      return { kitLoaded: kit.ready(), query: query || '', kind: kind || 'any', count: results.length, results };
+    },
+    // every asset the open film uses and which ones do not exist (works on the live project, so manual edits count)
+    async assets() {
+      const ix = searchIndex(), films = api.S.film.all();
+      return scriptAssets(ix, { scenes: films.map((p) => ({ cast: p.objects.filter((o) => o.avatar).map((o) => ({ avatar: o.avatar })), props: p.objects.filter((o) => o.glb).map((o) => ({ glb: o.glb })), audio: (p.audio || []).filter((a) => a.id).map((a) => ({ id: a.id })) })) });
+    },
+    // named film snapshots kept in this browser (localStorage), so they survive reloads and sessions
+    async project_store({ op, name, to }) {
+      const KEY = 'toon.proj.', ok = (n) => /^[\w][\w .\-]{0,59}$/.test(n || '');
+      const read = (n) => { const r = localStorage.getItem(KEY + n); return r ? JSON.parse(r) : null; };
+      const meta = (n, r) => ({ name: n, saved: r.saved, scenes: r.data.scenes.length, duration: +r.data.scenes.reduce((a, p) => a + p.duration, 0).toFixed(2), kb: Math.round(JSON.stringify(r).length / 1024) });
+      const write = (n, data) => { const rec = { saved: new Date().toISOString(), data }; try { localStorage.setItem(KEY + n, JSON.stringify(rec)); } catch (e) { throw new Error('This browser has no room left to store the project (' + e.message + '). Delete an old project first.'); } return meta(n, rec); };
+      if (op === 'list') { const out = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(KEY)) { try { out.push(meta(k.slice(KEY.length), JSON.parse(localStorage.getItem(k)))); } catch (e) { /* skip a damaged entry */ } } } return { projects: out.sort((a, b) => (a.saved < b.saved ? 1 : -1)) }; }
+      if (!ok(name)) throw new Error('Give the project a name of letters, numbers, spaces, dots, dashes or underscores (max 60).');
+      if (op === 'save') return { saved: write(name, api.snapshotFilm()) };
+      const r = read(name); if (!r) throw new Error('No saved project named "' + name + '" in this browser. Use action list to see the saved names.');
+      if (op === 'load') { const o = api.openProjectData(JSON.parse(JSON.stringify(r.data)), name); return { loaded: { ...meta(name, r), title: o.name } }; }
+      if (op === 'delete') { localStorage.removeItem(KEY + name); return { deleted: name }; }
+      if (op === 'duplicate') { if (!ok(to)) throw new Error('Give the copy a valid name ("to").'); if (read(to)) throw new Error('A project named "' + to + '" already exists; delete it first or pick another name.'); return { duplicated: write(to, r.data), from: name }; }
+      throw new Error('unknown project_store op ' + op);
+    },
+    async validate({ scene = 'current', step }) {       // production QC: read-only inspection of the built scene(s)
+      const f = api.S.film, home = api.S.sceneIdx, total = f.all().length;                  // (film.total() is the total DURATION, not the scene count)
+      const targets = scene === 'all' ? Array.from({ length: total }, (_, i) => i) : scene === 'current' ? [home] : [Math.max(0, Math.min(total - 1, +scene || 0))];
+      const issues = [];
+      for (const i of targets) {
+        if (i !== api.S.sceneIdx) { await budget(f.go(i), 30000); await settle(15000); }
+        issues.push(...validateScene({ ...api, kit }, { step }));
+      }
+      if (api.S.sceneIdx !== home) { await budget(f.go(home), 30000); await settle(15000); }
+      return { scenes: targets.length, ...summarize(issues) };
     },
     async scenes({ action, index }) {
       const f = api.S.film, idx = api.S.sceneIdx;

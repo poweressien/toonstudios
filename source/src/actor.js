@@ -1,3 +1,4 @@
+import { travelled } from './attach.js';
 // Realistic actor: a GLB avatar driven by mocap clips (project.clips[id]) + lip-sync/face (project.speech[id]).
 // The object keeps using ToonStudio's normal px/pz/ry/scale channels, so dragging, keys and camera all still work.
 import * as THREE from 'three';
@@ -8,6 +9,7 @@ import { applyLook, applyReach, applyCarry, applySeatLegs } from './ik.js';
 import { applyBody, poseState } from './rigfx.js';
 import { bodies } from './bodies.js';
 import { rampProfile } from './ramp.js';
+import { applyRagdoll, ragdollOffset } from './ragdoll.js';
 
 export const ACTOR_SCALE = 1.75;           // real metres -> ToonStudio units (a person ends up ~3 units tall)
 const D = Math.PI / 180;
@@ -58,6 +60,20 @@ function inPlace(clip) {
     for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) v[i * 3 + k] -= d[k] * (tr.times[i] - t0) / span;
   }
   inPlaceCache.set(clip, c); return c;
+}
+
+// Some walk captures lean back a few degrees. Tip the spine so hips-to-neck leans slightly INTO the walk instead.
+function straighten(model, root, want, weight) {
+  let pel = null, neck = null, spine = null;
+  model.traverse((n) => { if (!n.isBone) return; const k = n.name || ''; if (/pelvis$/i.test(k)) pel = pel || n; else if (/neck$/i.test(k)) neck = neck || n; else if (/spine$/i.test(k)) spine = spine || n; });
+  if (!pel || !neck || !spine || !spine.parent) return;
+  const d = neck.getWorldPosition(new THREE.Vector3()).sub(pel.getWorldPosition(new THREE.Vector3()));
+  const h = root.rotation.y, lean = Math.atan2(d.x * Math.sin(h) + d.z * Math.cos(h), d.y);
+  if (lean >= want) return;
+  const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(h), 0, -Math.sin(h)), (want - lean) * weight);
+  const parent = spine.parent.getWorldQuaternion(new THREE.Quaternion());
+  spine.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
+  spine.updateWorldMatrix(false, true);
 }
 
 const clean = (n) => n.replace(/^(AK|AA_VI)_\d+_/, '').toLowerCase();
@@ -117,6 +133,7 @@ export function buildActor(o) {
     model, root, height: 3, radius: 0.45, shadowR: 1.25, warnings, actor: true, avatar: o.avatar,
     apply(pose, time, project) {
       root.position.set(pose.px, pose.py, pose.pz);
+      const rgo = ragdollOffset(project, o.id, time); if (rgo) { root.position.x = rgo.x; root.position.z = rgo.z; }       // after a knock-down he stands up where he fell
       root.rotation.order = 'YXZ'; root.rotation.y = pose.ry * D;
       const ps = poseState(project, o.id, time);
       root.rotation.x = ps && ps.spec.lie ? -Math.PI / 2 * ps.w : 0;
@@ -163,7 +180,9 @@ export function buildActor(o) {
       mixer.update(0);
       if (!snap) { snap = []; model.traverse((n) => { if (n.isBone) snap.push({ n, p: new THREE.Vector3(), q: new THREE.Quaternion() }); }); }
       for (const b of snap) { b.p.copy(b.n.position); b.q.copy(b.n.quaternion); }
-      try { root.updateMatrixWorld(true); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyReach(model, root, project, o.id, time); applyLook(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
+      try { root.updateMatrixWorld(true); const gait = (e) => (e && /^(walk|run)_(neutral|cool|fast|slow|stroll)/.test(e.clip) ? (/^run/.test(e.clip) ? 9 : 4) * D : 0);
+        const gc = gait(cur), gp = w < 1 ? gait(prev) : 0;          // faded with the clips, so starting and stopping never pops
+        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyReach(model, root, project, o.id, time); applyLook(model, root, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
 
       if (fl) {                                                          // limbs flop and settle
         const amp = (fl.e.flail ?? 1) * Math.exp(-fl.u * 1.3) * (fl.ang > 0.02 ? 1 : 0);
@@ -173,9 +192,12 @@ export function buildActor(o) {
       }
       // ---- face: blinks, speech, mood
       for (const m of morphMeshes) m.mesh.morphTargetInfluences.fill(0);
-      const ph = (time * 0.37 + o.id.length * 0.31) % 1;       // deterministic blink every ~2.7s
+      const seed = [...o.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 997;   // each person blinks on their own clock
+      const ph = (time * (0.3 + seed * 0.14) + seed) % 1;     // deterministic blink every 2-3s
       const bl = ph > 0.94 ? Math.sin(((ph - 0.94) / 0.06) * Math.PI) : 0;
       setMorph('EyeBlinkLeft', bl); setMorph('EyeBlinkRight', bl);
+      const gaze = Math.floor(time / 1.3 + seed * 9), gk = ((gaze * 7919 + Math.floor(seed * 997)) % 5) - 2;   // small eye movements: no frozen stare
+      if (gk) { const v = Math.abs(gk) * 0.09; setMorph(gk > 0 ? 'EyeLookOutLeft' : 'EyeLookInLeft', v); setMorph(gk > 0 ? 'EyeLookInRight' : 'EyeLookOutRight', v); }
       const sp = speechState(project, o.id, time);
       if (sp) {
         if (sp.v !== 'sil') setMorph(sp.v, sp.w);
@@ -251,13 +273,13 @@ export function buildGlbProp(o) {
   }
   const _spin = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
   return {
-    root, radius: veh ? 3.2 : 1, height: 2, warnings, dims, useEnv: !!veh, envIntensity: 0.9,
-    apply(pose, time) {
+    root, radius: veh ? 3.2 : 1, height: 2, warnings, dims, useEnv: !!veh, envIntensity: 0.4,
+    apply(pose, time, project) {
       root.position.set(pose.px, pose.py, pose.pz);
       root.rotation.set(0, pose.ry * D, (pose.rz || 0) * D);
       root.scale.set(pose.s, pose.s * (pose.sy ?? 1), pose.s);
       if (wheels.length) {                      // wheels roll with the distance driven along the car's own forward axis
-        const a = pose.ry * D, dist = (pose.px * Math.sin(a) + pose.pz * Math.cos(a)) / (gs * pose.s);
+        const dist = travelled(project, o.id, time) / (gs * pose.s);
         _spin.setFromAxisAngle(_ax, (veh.spin ?? -1) * dist / wheelR);
         for (const w of wheels) w.n.quaternion.copy(w.base).multiply(_spin);
       }

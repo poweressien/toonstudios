@@ -20462,6 +20462,46 @@ var init_v4 = __esm({
 });
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/types.js
+function limitIssues(schema) {
+  let count = 0;
+  let limited;
+  function build2() {
+    const def = schema._zod.def;
+    const item = def.type === "array" ? def.element : def.valueType;
+    const counted = clone(item);
+    counted._zod.run = (payload, ctx) => {
+      if (count >= MAX_ISSUES)
+        return payload;
+      const result = item._zod.run(payload, ctx);
+      count += result.issues.length;
+      return result;
+    };
+    return clone(schema, { ...def, [def.type === "array" ? "element" : "valueType"]: counted });
+  }
+  schema._zod.run = (payload, ctx) => {
+    const outer = count;
+    count = 0;
+    try {
+      const result = (limited ?? (limited = build2()))._zod.run(payload, ctx);
+      if (count >= MAX_ISSUES) {
+        if (result.issues.length === 0)
+          result.issues.push({ code: "custom", input: payload.value });
+        for (const issue2 of result.issues)
+          Object.assign(issue2, { continue: false });
+      }
+      return result;
+    } finally {
+      count = outer;
+    }
+  };
+  return schema;
+}
+function arrayOf(item) {
+  return limitIssues(array(item));
+}
+function recordOf(value) {
+  return limitIssues(record(string2(), value));
+}
 function assertCompleteRequestPrompt(request) {
   if (request.params.ref.type !== "ref/prompt") {
     throw new TypeError(`Expected CompleteRequestPrompt, but got ${request.params.ref.type}`);
@@ -20474,10 +20514,11 @@ function assertCompleteRequestResourceTemplate(request) {
   }
   void request;
 }
-var LATEST_PROTOCOL_VERSION, DEFAULT_NEGOTIATED_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS, RELATED_TASK_META_KEY, JSONRPC_VERSION, AssertObjectSchema, ProgressTokenSchema, CursorSchema, TaskCreationParamsSchema, TaskMetadataSchema, RelatedTaskMetadataSchema, RequestMetaSchema, BaseRequestParamsSchema, TaskAugmentedRequestParamsSchema, isTaskAugmentedRequestParams, RequestSchema, NotificationsParamsSchema, NotificationSchema, ResultSchema, RequestIdSchema, JSONRPCRequestSchema, isJSONRPCRequest, JSONRPCNotificationSchema, isJSONRPCNotification, JSONRPCResultResponseSchema, isJSONRPCResultResponse, ErrorCode, JSONRPCErrorResponseSchema, isJSONRPCErrorResponse, JSONRPCMessageSchema, JSONRPCResponseSchema, EmptyResultSchema, CancelledNotificationParamsSchema, CancelledNotificationSchema, IconSchema, IconsSchema, BaseMetadataSchema, ImplementationSchema, FormElicitationCapabilitySchema, ElicitationCapabilitySchema, ClientTasksCapabilitySchema, ServerTasksCapabilitySchema, ClientCapabilitiesSchema, InitializeRequestParamsSchema, InitializeRequestSchema, isInitializeRequest, ServerCapabilitiesSchema, InitializeResultSchema, InitializedNotificationSchema, PingRequestSchema, ProgressSchema, ProgressNotificationParamsSchema, ProgressNotificationSchema, PaginatedRequestParamsSchema, PaginatedRequestSchema, PaginatedResultSchema, TaskStatusSchema, TaskSchema, CreateTaskResultSchema, TaskStatusNotificationParamsSchema, TaskStatusNotificationSchema, GetTaskRequestSchema, GetTaskResultSchema, GetTaskPayloadRequestSchema, GetTaskPayloadResultSchema, ListTasksRequestSchema, ListTasksResultSchema, CancelTaskRequestSchema, CancelTaskResultSchema, ResourceContentsSchema, TextResourceContentsSchema, Base64Schema, BlobResourceContentsSchema, RoleSchema, AnnotationsSchema, ResourceSchema, ResourceTemplateSchema, ListResourcesRequestSchema, ListResourcesResultSchema, ListResourceTemplatesRequestSchema, ListResourceTemplatesResultSchema, ResourceRequestParamsSchema, ReadResourceRequestParamsSchema, ReadResourceRequestSchema, ReadResourceResultSchema, ResourceListChangedNotificationSchema, SubscribeRequestParamsSchema, SubscribeRequestSchema, UnsubscribeRequestParamsSchema, UnsubscribeRequestSchema, ResourceUpdatedNotificationParamsSchema, ResourceUpdatedNotificationSchema, PromptArgumentSchema, PromptSchema, ListPromptsRequestSchema, ListPromptsResultSchema, GetPromptRequestParamsSchema, GetPromptRequestSchema, TextContentSchema, ImageContentSchema, AudioContentSchema, ToolUseContentSchema, EmbeddedResourceSchema, ResourceLinkSchema, ContentBlockSchema, PromptMessageSchema, GetPromptResultSchema, PromptListChangedNotificationSchema, ToolAnnotationsSchema, ToolExecutionSchema, ToolSchema, ListToolsRequestSchema, ListToolsResultSchema, CallToolResultSchema, CompatibilityCallToolResultSchema, CallToolRequestParamsSchema, CallToolRequestSchema, ToolListChangedNotificationSchema, ListChangedOptionsBaseSchema, LoggingLevelSchema, SetLevelRequestParamsSchema, SetLevelRequestSchema, LoggingMessageNotificationParamsSchema, LoggingMessageNotificationSchema, ModelHintSchema, ModelPreferencesSchema, ToolChoiceSchema, ToolResultContentSchema, SamplingContentSchema, SamplingMessageContentBlockSchema, SamplingMessageSchema, CreateMessageRequestParamsSchema, CreateMessageRequestSchema, CreateMessageResultSchema, CreateMessageResultWithToolsSchema, BooleanSchemaSchema, StringSchemaSchema, NumberSchemaSchema, UntitledSingleSelectEnumSchemaSchema, TitledSingleSelectEnumSchemaSchema, LegacyTitledEnumSchemaSchema, SingleSelectEnumSchemaSchema, UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema, MultiSelectEnumSchemaSchema, EnumSchemaSchema, PrimitiveSchemaDefinitionSchema, ElicitRequestFormParamsSchema, ElicitRequestURLParamsSchema, ElicitRequestParamsSchema, ElicitRequestSchema, ElicitationCompleteNotificationParamsSchema, ElicitationCompleteNotificationSchema, ElicitResultSchema, ResourceTemplateReferenceSchema, PromptReferenceSchema, CompleteRequestParamsSchema, CompleteRequestSchema, CompleteResultSchema, RootSchema, ListRootsRequestSchema, ListRootsResultSchema, RootsListChangedNotificationSchema, ClientRequestSchema, ClientNotificationSchema, ClientResultSchema, ServerRequestSchema, ServerNotificationSchema, ServerResultSchema, McpError, UrlElicitationRequiredError;
+var MAX_ISSUES, LATEST_PROTOCOL_VERSION, DEFAULT_NEGOTIATED_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS, RELATED_TASK_META_KEY, JSONRPC_VERSION, AssertObjectSchema, ProgressTokenSchema, CursorSchema, TaskCreationParamsSchema, TaskMetadataSchema, RelatedTaskMetadataSchema, RequestMetaSchema, BaseRequestParamsSchema, TaskAugmentedRequestParamsSchema, isTaskAugmentedRequestParams, RequestSchema, NotificationsParamsSchema, NotificationSchema, ResultSchema, RequestIdSchema, JSONRPCRequestSchema, isJSONRPCRequest, JSONRPCNotificationSchema, isJSONRPCNotification, JSONRPCResultResponseSchema, isJSONRPCResultResponse, ErrorCode, JSONRPCErrorResponseSchema, isJSONRPCErrorResponse, JSONRPCMessageSchema, JSONRPCResponseSchema, EmptyResultSchema, CancelledNotificationParamsSchema, CancelledNotificationSchema, IconSchema, IconsSchema, BaseMetadataSchema, ImplementationSchema, FormElicitationCapabilitySchema, ElicitationCapabilitySchema, ClientTasksCapabilitySchema, ServerTasksCapabilitySchema, ClientCapabilitiesSchema, InitializeRequestParamsSchema, InitializeRequestSchema, isInitializeRequest, ServerCapabilitiesSchema, InitializeResultSchema, InitializedNotificationSchema, PingRequestSchema, ProgressSchema, ProgressNotificationParamsSchema, ProgressNotificationSchema, PaginatedRequestParamsSchema, PaginatedRequestSchema, PaginatedResultSchema, TaskStatusSchema, TaskSchema, CreateTaskResultSchema, TaskStatusNotificationParamsSchema, TaskStatusNotificationSchema, GetTaskRequestSchema, GetTaskResultSchema, GetTaskPayloadRequestSchema, GetTaskPayloadResultSchema, ListTasksRequestSchema, ListTasksResultSchema, CancelTaskRequestSchema, CancelTaskResultSchema, ResourceContentsSchema, TextResourceContentsSchema, Base64Schema, BlobResourceContentsSchema, RoleSchema, AnnotationsSchema, ResourceSchema, ResourceTemplateSchema, ListResourcesRequestSchema, ListResourcesResultSchema, ListResourceTemplatesRequestSchema, ListResourceTemplatesResultSchema, ResourceRequestParamsSchema, ReadResourceRequestParamsSchema, ReadResourceRequestSchema, ReadResourceResultSchema, ResourceListChangedNotificationSchema, SubscribeRequestParamsSchema, SubscribeRequestSchema, UnsubscribeRequestParamsSchema, UnsubscribeRequestSchema, ResourceUpdatedNotificationParamsSchema, ResourceUpdatedNotificationSchema, PromptArgumentSchema, PromptSchema, ListPromptsRequestSchema, ListPromptsResultSchema, GetPromptRequestParamsSchema, GetPromptRequestSchema, TextContentSchema, ImageContentSchema, AudioContentSchema, ToolUseContentSchema, EmbeddedResourceSchema, ResourceLinkSchema, ContentBlockSchema, PromptMessageSchema, GetPromptResultSchema, PromptListChangedNotificationSchema, ToolAnnotationsSchema, ToolExecutionSchema, ToolSchema, ListToolsRequestSchema, ListToolsResultSchema, CallToolResultSchema, CompatibilityCallToolResultSchema, CallToolRequestParamsSchema, CallToolRequestSchema, ToolListChangedNotificationSchema, ListChangedOptionsBaseSchema, LoggingLevelSchema, SetLevelRequestParamsSchema, SetLevelRequestSchema, LoggingMessageNotificationParamsSchema, LoggingMessageNotificationSchema, ModelHintSchema, ModelPreferencesSchema, ToolChoiceSchema, ToolResultContentSchema, SamplingContentSchema, SamplingMessageContentBlockSchema, SamplingMessageSchema, CreateMessageRequestParamsSchema, CreateMessageRequestSchema, CreateMessageResultSchema, CreateMessageResultWithToolsSchema, BooleanSchemaSchema, StringSchemaSchema, NumberSchemaSchema, UntitledSingleSelectEnumSchemaSchema, TitledSingleSelectEnumSchemaSchema, LegacyTitledEnumSchemaSchema, SingleSelectEnumSchemaSchema, UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema, MultiSelectEnumSchemaSchema, EnumSchemaSchema, PrimitiveSchemaDefinitionSchema, ElicitRequestFormParamsSchema, ElicitRequestURLParamsSchema, ElicitRequestParamsSchema, ElicitRequestSchema, ElicitationCompleteNotificationParamsSchema, ElicitationCompleteNotificationSchema, ElicitResultSchema, ResourceTemplateReferenceSchema, PromptReferenceSchema, CompleteRequestParamsSchema, CompleteRequestSchema, CompleteResultSchema, RootSchema, ListRootsRequestSchema, ListRootsResultSchema, RootsListChangedNotificationSchema, ClientRequestSchema, ClientNotificationSchema, ClientResultSchema, ServerRequestSchema, ServerNotificationSchema, ServerResultSchema, McpError, UrlElicitationRequiredError;
 var init_types = __esm({
   "node_modules/@modelcontextprotocol/sdk/dist/esm/types.js"() {
     init_v4();
+    MAX_ISSUES = 10;
     LATEST_PROTOCOL_VERSION = "2025-11-25";
     DEFAULT_NEGOTIATED_PROTOCOL_VERSION = "2025-03-26";
     SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION, "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
@@ -20638,7 +20679,7 @@ var init_types = __esm({
        *
        * If not provided, the client should assume that the icon can be used at any size.
        */
-      sizes: array(string2()).optional(),
+      sizes: arrayOf(string2()).optional(),
       /**
        * Optional specifier for the theme this icon is designed for. `light` indicates
        * the icon is designed to be used with a light background, and `dark` indicates
@@ -20660,7 +20701,7 @@ var init_types = __esm({
        * - `image/svg+xml` - SVG images (scalable but requires security precautions)
        * - `image/webp` - WebP images (modern, efficient format)
        */
-      icons: array(IconSchema).optional()
+      icons: arrayOf(IconSchema).optional()
     });
     BaseMetadataSchema = object2({
       /** Intended for programmatic or logical use, but used as a display name in past specs or fallback */
@@ -20702,10 +20743,14 @@ var init_types = __esm({
         }
       }
       return value;
-    }, intersection(object2({
-      form: FormElicitationCapabilitySchema.optional(),
-      url: AssertObjectSchema.optional()
-    }), record(string2(), unknown()).optional()));
+    }, intersection(
+      object2({
+        form: FormElicitationCapabilitySchema.optional(),
+        url: AssertObjectSchema.optional()
+      }),
+      // The left side already returns form.
+      record(string2(), unknown()).overwrite(({ form: _form, ...rest }) => rest).optional()
+    ));
     ClientTasksCapabilitySchema = looseObject({
       /**
        * Present if the client supports listing tasks.
@@ -20758,7 +20803,7 @@ var init_types = __esm({
       /**
        * Experimental, non-standard capabilities that the client supports.
        */
-      experimental: record(string2(), AssertObjectSchema).optional(),
+      experimental: recordOf(AssertObjectSchema).optional(),
       /**
        * Present if the client supports sampling from an LLM.
        */
@@ -20793,7 +20838,7 @@ var init_types = __esm({
       /**
        * Extensions that the client supports. Keys are extension identifiers (vendor-prefix/extension-name).
        */
-      extensions: record(string2(), AssertObjectSchema).optional()
+      extensions: recordOf(AssertObjectSchema).optional()
     });
     InitializeRequestParamsSchema = BaseRequestParamsSchema.extend({
       /**
@@ -20812,7 +20857,7 @@ var init_types = __esm({
       /**
        * Experimental, non-standard capabilities that the server supports.
        */
-      experimental: record(string2(), AssertObjectSchema).optional(),
+      experimental: recordOf(AssertObjectSchema).optional(),
       /**
        * Present if the server supports sending log messages to the client.
        */
@@ -20859,7 +20904,7 @@ var init_types = __esm({
       /**
        * Extensions that the server supports. Keys are extension identifiers (vendor-prefix/extension-name).
        */
-      extensions: record(string2(), AssertObjectSchema).optional()
+      extensions: recordOf(AssertObjectSchema).optional()
     });
     InitializeResultSchema = ResultSchema.extend({
       /**
@@ -20975,7 +21020,7 @@ var init_types = __esm({
       method: literal("tasks/list")
     });
     ListTasksResultSchema = PaginatedResultSchema.extend({
-      tasks: array(TaskSchema)
+      tasks: arrayOf(TaskSchema)
     });
     CancelTaskRequestSchema = RequestSchema.extend({
       method: literal("tasks/cancel"),
@@ -21024,7 +21069,7 @@ var init_types = __esm({
       /**
        * Intended audience(s) for the resource.
        */
-      audience: array(RoleSchema).optional(),
+      audience: arrayOf(RoleSchema).optional(),
       /**
        * Importance hint for the resource, from 0 (least) to 1 (most).
        */
@@ -21098,13 +21143,13 @@ var init_types = __esm({
       method: literal("resources/list")
     });
     ListResourcesResultSchema = PaginatedResultSchema.extend({
-      resources: array(ResourceSchema)
+      resources: arrayOf(ResourceSchema)
     });
     ListResourceTemplatesRequestSchema = PaginatedRequestSchema.extend({
       method: literal("resources/templates/list")
     });
     ListResourceTemplatesResultSchema = PaginatedResultSchema.extend({
-      resourceTemplates: array(ResourceTemplateSchema)
+      resourceTemplates: arrayOf(ResourceTemplateSchema)
     });
     ResourceRequestParamsSchema = BaseRequestParamsSchema.extend({
       /**
@@ -21120,7 +21165,7 @@ var init_types = __esm({
       params: ReadResourceRequestParamsSchema
     });
     ReadResourceResultSchema = ResultSchema.extend({
-      contents: array(union([TextResourceContentsSchema, BlobResourceContentsSchema]))
+      contents: arrayOf(union([TextResourceContentsSchema, BlobResourceContentsSchema]))
     });
     ResourceListChangedNotificationSchema = NotificationSchema.extend({
       method: literal("notifications/resources/list_changed"),
@@ -21170,7 +21215,7 @@ var init_types = __esm({
       /**
        * A list of arguments to use for templating the prompt.
        */
-      arguments: optional(array(PromptArgumentSchema)),
+      arguments: optional(arrayOf(PromptArgumentSchema)),
       /**
        * See [MCP specification](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/47339c03c143bb4ec01a26e721a1b8fe66634ebe/docs/specification/draft/basic/index.mdx#general-fields)
        * for notes on _meta usage.
@@ -21181,7 +21226,7 @@ var init_types = __esm({
       method: literal("prompts/list")
     });
     ListPromptsResultSchema = PaginatedResultSchema.extend({
-      prompts: array(PromptSchema)
+      prompts: arrayOf(PromptSchema)
     });
     GetPromptRequestParamsSchema = BaseRequestParamsSchema.extend({
       /**
@@ -21191,7 +21236,7 @@ var init_types = __esm({
       /**
        * Arguments to use for templating the prompt.
        */
-      arguments: record(string2(), string2()).optional()
+      arguments: recordOf(string2()).optional()
     });
     GetPromptRequestSchema = RequestSchema.extend({
       method: literal("prompts/get"),
@@ -21308,7 +21353,7 @@ var init_types = __esm({
        * An optional description for the prompt.
        */
       description: string2().optional(),
-      messages: array(PromptMessageSchema)
+      messages: arrayOf(PromptMessageSchema)
     });
     PromptListChangedNotificationSchema = NotificationSchema.extend({
       method: literal("notifications/prompts/list_changed"),
@@ -21377,8 +21422,8 @@ var init_types = __esm({
        */
       inputSchema: object2({
         type: literal("object"),
-        properties: record(string2(), AssertObjectSchema).optional(),
-        required: array(string2()).optional()
+        properties: recordOf(AssertObjectSchema).optional(),
+        required: arrayOf(string2()).optional()
       }).catchall(unknown()),
       /**
        * An optional JSON Schema 2020-12 object defining the structure of the tool's output
@@ -21387,8 +21432,8 @@ var init_types = __esm({
        */
       outputSchema: object2({
         type: literal("object"),
-        properties: record(string2(), AssertObjectSchema).optional(),
-        required: array(string2()).optional()
+        properties: recordOf(AssertObjectSchema).optional(),
+        required: arrayOf(string2()).optional()
       }).catchall(unknown()).optional(),
       /**
        * Optional additional tool information.
@@ -21408,7 +21453,7 @@ var init_types = __esm({
       method: literal("tools/list")
     });
     ListToolsResultSchema = PaginatedResultSchema.extend({
-      tools: array(ToolSchema)
+      tools: arrayOf(ToolSchema)
     });
     CallToolResultSchema = ResultSchema.extend({
       /**
@@ -21417,7 +21462,7 @@ var init_types = __esm({
        * If the Tool does not define an outputSchema, this field MUST be present in the result.
        * For backwards compatibility, this field is always present, but it may be empty.
        */
-      content: array(ContentBlockSchema).default([]),
+      content: arrayOf(ContentBlockSchema).default([]),
       /**
        * An object containing structured tool output.
        *
@@ -21520,7 +21565,7 @@ var init_types = __esm({
       /**
        * Optional hints to use for model selection.
        */
-      hints: array(ModelHintSchema).optional(),
+      hints: arrayOf(ModelHintSchema).optional(),
       /**
        * How much to prioritize cost when selecting a model.
        */
@@ -21546,7 +21591,7 @@ var init_types = __esm({
     ToolResultContentSchema = object2({
       type: literal("tool_result"),
       toolUseId: string2().describe("The unique identifier for the corresponding tool call."),
-      content: array(ContentBlockSchema).default([]),
+      content: arrayOf(ContentBlockSchema).default([]),
       structuredContent: object2({}).loose().optional(),
       isError: boolean2().optional(),
       /**
@@ -21565,7 +21610,7 @@ var init_types = __esm({
     ]);
     SamplingMessageSchema = object2({
       role: RoleSchema,
-      content: union([SamplingMessageContentBlockSchema, array(SamplingMessageContentBlockSchema)]),
+      content: union([SamplingMessageContentBlockSchema, arrayOf(SamplingMessageContentBlockSchema)]),
       /**
        * See [MCP specification](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/47339c03c143bb4ec01a26e721a1b8fe66634ebe/docs/specification/draft/basic/index.mdx#general-fields)
        * for notes on _meta usage.
@@ -21573,7 +21618,7 @@ var init_types = __esm({
       _meta: record(string2(), unknown()).optional()
     });
     CreateMessageRequestParamsSchema = TaskAugmentedRequestParamsSchema.extend({
-      messages: array(SamplingMessageSchema),
+      messages: arrayOf(SamplingMessageSchema),
       /**
        * The server's preferences for which model to select. The client MAY modify or omit this request.
        */
@@ -21597,7 +21642,7 @@ var init_types = __esm({
        * The client MAY choose to sample fewer tokens than the requested maximum.
        */
       maxTokens: number2().int(),
-      stopSequences: array(string2()).optional(),
+      stopSequences: arrayOf(string2()).optional(),
       /**
        * Optional metadata to pass through to the LLM provider. The format of this metadata is provider-specific.
        */
@@ -21606,7 +21651,7 @@ var init_types = __esm({
        * Tools that the model may use during generation.
        * The client MUST return an error if this field is provided but ClientCapabilities.sampling.tools is not declared.
        */
-      tools: array(ToolSchema).optional(),
+      tools: arrayOf(ToolSchema).optional(),
       /**
        * Controls how the model uses tools.
        * The client MUST return an error if this field is provided but ClientCapabilities.sampling.tools is not declared.
@@ -21661,7 +21706,7 @@ var init_types = __esm({
       /**
        * Response content. May be a single block or array. May include ToolUseContent if stopReason is "toolUse".
        */
-      content: union([SamplingMessageContentBlockSchema, array(SamplingMessageContentBlockSchema)])
+      content: union([SamplingMessageContentBlockSchema, arrayOf(SamplingMessageContentBlockSchema)])
     });
     BooleanSchemaSchema = object2({
       type: literal("boolean"),
@@ -21690,14 +21735,14 @@ var init_types = __esm({
       type: literal("string"),
       title: string2().optional(),
       description: string2().optional(),
-      enum: array(string2()),
+      enum: arrayOf(string2()),
       default: string2().optional()
     });
     TitledSingleSelectEnumSchemaSchema = object2({
       type: literal("string"),
       title: string2().optional(),
       description: string2().optional(),
-      oneOf: array(object2({
+      oneOf: arrayOf(object2({
         const: string2(),
         title: string2()
       })),
@@ -21707,8 +21752,8 @@ var init_types = __esm({
       type: literal("string"),
       title: string2().optional(),
       description: string2().optional(),
-      enum: array(string2()),
-      enumNames: array(string2()).optional(),
+      enum: arrayOf(string2()),
+      enumNames: arrayOf(string2()).optional(),
       default: string2().optional()
     });
     SingleSelectEnumSchemaSchema = union([UntitledSingleSelectEnumSchemaSchema, TitledSingleSelectEnumSchemaSchema]);
@@ -21720,9 +21765,9 @@ var init_types = __esm({
       maxItems: number2().optional(),
       items: object2({
         type: literal("string"),
-        enum: array(string2())
+        enum: arrayOf(string2())
       }),
-      default: array(string2()).optional()
+      default: arrayOf(string2()).optional()
     });
     TitledMultiSelectEnumSchemaSchema = object2({
       type: literal("array"),
@@ -21731,12 +21776,12 @@ var init_types = __esm({
       minItems: number2().optional(),
       maxItems: number2().optional(),
       items: object2({
-        anyOf: array(object2({
+        anyOf: arrayOf(object2({
           const: string2(),
           title: string2()
         }))
       }),
-      default: array(string2()).optional()
+      default: arrayOf(string2()).optional()
     });
     MultiSelectEnumSchemaSchema = union([UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema]);
     EnumSchemaSchema = union([LegacyTitledEnumSchemaSchema, SingleSelectEnumSchemaSchema, MultiSelectEnumSchemaSchema]);
@@ -21758,8 +21803,8 @@ var init_types = __esm({
        */
       requestedSchema: object2({
         type: literal("object"),
-        properties: record(string2(), PrimitiveSchemaDefinitionSchema),
-        required: array(string2()).optional()
+        properties: recordOf(PrimitiveSchemaDefinitionSchema),
+        required: arrayOf(string2()).optional()
       })
     });
     ElicitRequestURLParamsSchema = TaskAugmentedRequestParamsSchema.extend({
@@ -21810,7 +21855,7 @@ var init_types = __esm({
        * Per MCP spec, content is "typically omitted" for decline/cancel actions.
        * We normalize null to undefined for leniency while maintaining type compatibility.
        */
-      content: preprocess((val) => val === null ? void 0 : val, record(string2(), union([string2(), number2(), boolean2(), array(string2())])).optional())
+      content: preprocess((val) => val === null ? void 0 : val, recordOf(union([string2(), number2(), boolean2(), arrayOf(string2())])).optional())
     });
     ResourceTemplateReferenceSchema = object2({
       type: literal("ref/resource"),
@@ -21845,7 +21890,7 @@ var init_types = __esm({
         /**
          * Previously-resolved variables in a URI template or prompt.
          */
-        arguments: record(string2(), string2()).optional()
+        arguments: recordOf(string2()).optional()
       }).optional()
     });
     CompleteRequestSchema = RequestSchema.extend({
@@ -21857,7 +21902,7 @@ var init_types = __esm({
         /**
          * An array of completion values. Must not exceed 100 items.
          */
-        values: array(string2()).max(100),
+        values: limitIssues(array(string2()).max(100)),
         /**
          * The total number of completion options available. This can exceed the number of values actually sent in the response.
          */
@@ -21888,7 +21933,7 @@ var init_types = __esm({
       params: BaseRequestParamsSchema.optional()
     });
     ListRootsResultSchema = ResultSchema.extend({
-      roots: array(RootSchema)
+      roots: arrayOf(RootSchema)
     });
     RootsListChangedNotificationSchema = NotificationSchema.extend({
       method: literal("notifications/roots/list_changed"),
@@ -29411,14 +29456,13 @@ var require_permessage_deflate = __commonJS({
     var zlib = __require("zlib");
     var bufferUtil = require_buffer_util();
     var Limiter = require_limiter();
-    var { kStatusCode } = require_constants();
+    var { kStatusCode, NOOP } = require_constants();
     var FastBuffer = Buffer[Symbol.species];
     var TRAILER = Buffer.from([0, 0, 255, 255]);
     var kPerMessageDeflate = /* @__PURE__ */ Symbol("permessage-deflate");
     var kTotalLength = /* @__PURE__ */ Symbol("total-length");
     var kCallback = /* @__PURE__ */ Symbol("callback");
     var kBuffers = /* @__PURE__ */ Symbol("buffers");
-    var kError = /* @__PURE__ */ Symbol("error");
     var windowBitsRegex = /^(?:[89]|1[0-5])$/;
     var zlibLimiter;
     var PerMessageDeflate2 = class {
@@ -29702,11 +29746,7 @@ var require_permessage_deflate = __commonJS({
         this._inflate.write(data);
         if (fin) this._inflate.write(TRAILER);
         this._inflate.flush(() => {
-          const err = this._inflate[kError];
-          if (err) {
-            this._inflate.close();
-            this._inflate = null;
-            callback(err);
+          if (!this._inflate) {
             return;
           }
           const concat = fin ? bufferUtil.concat : bufferUtil.concatSlow;
@@ -29779,18 +29819,18 @@ var require_permessage_deflate = __commonJS({
         this[kBuffers].push(chunk);
         return;
       }
-      this[kError] = new RangeError("Max payload size exceeded");
-      this[kError].code = "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH";
-      this[kError][kStatusCode] = 1009;
       this.removeListener("data", inflateOnData);
-      this.reset();
+      this.removeListener("error", inflateOnError);
+      this.on("error", NOOP);
+      this.close();
+      this[kPerMessageDeflate]._inflate = null;
+      const err = new RangeError("Max payload size exceeded");
+      err.code = "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH";
+      err[kStatusCode] = 1009;
+      this[kCallback](err);
     }
     function inflateOnError(err) {
       this[kPerMessageDeflate]._inflate = null;
-      if (this[kError]) {
-        this[kCallback](this[kError]);
-        return;
-      }
       err[kStatusCode] = 1007;
       this[kCallback](err);
     }
@@ -30054,6 +30094,7 @@ var require_receiver = __commonJS({
         this[kWebSocket] = void 0;
         this._bufferedBytes = 0;
         this._buffers = [];
+        this._headIndex = 0;
         this._compressed = false;
         this._payloadLength = 0;
         this._mask = void 0;
@@ -30107,28 +30148,28 @@ var require_receiver = __commonJS({
        */
       consume(n) {
         this._bufferedBytes -= n;
-        if (n === this._buffers[0].length) {
-          const buf = this._buffers.shift();
-          if (!this._fin && !this._compressed && this._state === GET_DATA && buf.length !== buf.buffer.byteLength) {
+        const head = this._buffers[this._headIndex];
+        if (n === head.length) {
+          this._headIndex++;
+          if (!this._fin && !this._compressed && this._state === GET_DATA && head.length !== head.buffer.byteLength) {
             const dst2 = Buffer.allocUnsafeSlow(n);
-            dst2.set(buf);
+            dst2.set(head);
             return dst2;
           }
-          return buf;
+          return head;
         }
-        if (n < this._buffers[0].length) {
-          const buf = this._buffers[0];
-          this._buffers[0] = new FastBuffer(
-            buf.buffer,
-            buf.byteOffset + n,
-            buf.length - n
+        if (n < head.length) {
+          this._buffers[this._headIndex] = new FastBuffer(
+            head.buffer,
+            head.byteOffset + n,
+            head.length - n
           );
           if (!this._fin && !this._compressed && this._state === GET_DATA) {
             const dst2 = Buffer.allocUnsafeSlow(n);
-            dst2.set(new Uint8Array(buf.buffer, buf.byteOffset, n));
+            dst2.set(new Uint8Array(head.buffer, head.byteOffset, n));
             return dst2;
           }
-          return new FastBuffer(buf.buffer, buf.byteOffset, n);
+          return new FastBuffer(head.buffer, head.byteOffset, n);
         }
         let dst;
         if (!this._fin && !this._compressed && this._state === GET_DATA) {
@@ -30137,13 +30178,14 @@ var require_receiver = __commonJS({
           dst = Buffer.allocUnsafe(n);
         }
         do {
-          const buf = this._buffers[0];
+          const buf = this._buffers[this._headIndex];
           const offset = dst.length - n;
           if (n >= buf.length) {
-            dst.set(this._buffers.shift(), offset);
+            dst.set(buf, offset);
+            this._headIndex++;
           } else {
             dst.set(new Uint8Array(buf.buffer, buf.byteOffset, n), offset);
-            this._buffers[0] = new FastBuffer(
+            this._buffers[this._headIndex] = new FastBuffer(
               buf.buffer,
               buf.byteOffset + n,
               buf.length - n
@@ -30152,6 +30194,16 @@ var require_receiver = __commonJS({
           n -= buf.length;
         } while (n > 0);
         return dst;
+      }
+      /**
+       * Flushes already consumed buffers.
+       *
+       * @private
+       */
+      flushConsumedBuffers() {
+        if (this._headIndex === 0) return;
+        this._buffers.splice(0, this._headIndex);
+        this._headIndex = 0;
       }
       /**
        * Starts the parsing loop.
@@ -30180,10 +30232,12 @@ var require_receiver = __commonJS({
               break;
             case INFLATING:
             case DEFER_EVENT:
+              this.flushConsumedBuffers();
               this._loop = false;
               return;
           }
         } while (this._loop);
+        this.flushConsumedBuffers();
         if (!this._errored) cb();
       }
       /**
@@ -30197,10 +30251,10 @@ var require_receiver = __commonJS({
           this._loop = false;
           return;
         }
-        let buf = this._buffers[0];
+        let buf = this._buffers[this._headIndex];
         if (buf.length > 2) {
           this._bufferedBytes -= 2;
-          this._buffers[0] = new FastBuffer(
+          this._buffers[this._headIndex] = new FastBuffer(
             buf.buffer,
             buf.byteOffset + 2,
             buf.length - 2
@@ -34463,6 +34517,71 @@ var init_requestBody = __esm({
   }
 });
 
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/sessionEventStore.js
+async function streamIdPrefix(sessionId) {
+  if (!crypto.subtle)
+    return crypto.randomUUID().slice(0, 24);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sessionId));
+  const hex3 = Array.from(new Uint8Array(digest, 0, 9), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex3.slice(0, 8)}-${hex3.slice(8, 12)}-4${hex3.slice(12, 15)}-8${hex3.slice(15)}-`;
+}
+function toTransportId(storedId, prefix) {
+  if (prefix !== void 0 && !storedId?.startsWith(prefix))
+    return void 0;
+  return storedId?.endsWith(`-${STORED_STANDALONE_NAME}`) ? STANDALONE_STREAM_ID : storedId?.slice(prefix?.length);
+}
+function sessionEventStore(store, getSessionId) {
+  let cached2;
+  const getPrefix = () => {
+    const sessionId = getSessionId();
+    if (sessionId === void 0)
+      return void 0;
+    if (cached2?.sessionId !== sessionId)
+      cached2 = { sessionId, prefix: streamIdPrefix(sessionId) };
+    return cached2.prefix;
+  };
+  return {
+    ready: getPrefix,
+    newStreamId: () => getSessionId() === void 0 ? crypto.randomUUID() : crypto.randomUUID().slice(-12),
+    async storeEvent(streamId, message) {
+      const prefix = getPrefix();
+      if (prefix === void 0)
+        return store.storeEvent(streamId, message);
+      return store.storeEvent(await prefix + (streamId === STANDALONE_STREAM_ID ? STORED_STANDALONE_NAME : streamId), message);
+    },
+    get getStreamIdForEventId() {
+      if (!store.getStreamIdForEventId)
+        return;
+      return async (eventId) => toTransportId(await store.getStreamIdForEventId?.(eventId), await getPrefix());
+    },
+    async replayEventsAfter(lastEventId, { send }) {
+      const prefix = await getPrefix();
+      let replayed = false;
+      let detached = false;
+      const storedId = await store.replayEventsAfter(lastEventId, {
+        send: (eventId, message) => {
+          if (detached)
+            return Promise.resolve();
+          replayed = true;
+          return send(eventId, message);
+        }
+      });
+      const streamId = toTransportId(storedId, prefix);
+      detached = streamId === void 0;
+      if (!detached || replayed)
+        return streamId;
+      return storedId === STANDALONE_STREAM_ID ? storedId : "";
+    }
+  };
+}
+var STANDALONE_STREAM_ID, STORED_STANDALONE_NAME;
+var init_sessionEventStore = __esm({
+  "node_modules/@modelcontextprotocol/sdk/dist/esm/server/sessionEventStore.js"() {
+    STANDALONE_STREAM_ID = "_GET_stream";
+    STORED_STANDALONE_NAME = "000000000000";
+  }
+});
+
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/sseKeepAlive.js
 function armSseKeepAlive(intervalMs, onTick) {
   if (!Number.isFinite(intervalMs) || intervalMs < 1) {
@@ -34486,6 +34605,7 @@ var init_webStandardStreamableHttp = __esm({
   "node_modules/@modelcontextprotocol/sdk/dist/esm/server/webStandardStreamableHttp.js"() {
     init_mediaType();
     init_requestBody();
+    init_sessionEventStore();
     init_sseKeepAlive();
     init_types();
     WebStandardStreamableHTTPServerTransport = class {
@@ -34498,11 +34618,11 @@ var init_webStandardStreamableHttp = __esm({
         this._requestResponseMap = /* @__PURE__ */ new Map();
         this._initialized = false;
         this._enableJsonResponse = false;
-        this._standaloneSseStreamId = "_GET_stream";
+        this._standaloneSseStreamId = STANDALONE_STREAM_ID;
         this._closed = false;
         this.sessionIdGenerator = options.sessionIdGenerator;
         this._enableJsonResponse = options.enableJsonResponse ?? false;
-        this._eventStore = options.eventStore;
+        this._eventStore = options.eventStore ? sessionEventStore(options.eventStore, () => this.sessionId) : void 0;
         this._onsessioninitialized = options.onsessioninitialized;
         this._onsessionclosed = options.onsessionclosed;
         this._allowedHosts = options.allowedHosts;
@@ -34783,6 +34903,10 @@ data:
             }
             return this.createJsonErrorResponse(404, -32001, "Session not found");
           }
+          if (replayedStreamId === void 0) {
+            this.onerror?.(new Error("Unknown stream for event ID"));
+            return this.createJsonErrorResponse(400, -32e3, "Unknown stream for event ID");
+          }
           this._streamMapping.get(replayedStreamId)?.cleanup();
           this._streamMapping.set(replayedStreamId, {
             controller: streamController,
@@ -34917,6 +35041,8 @@ data:
             if (this.sessionId && this._onsessioninitialized) {
               await Promise.resolve(this._onsessioninitialized(this.sessionId));
             }
+            if (this._eventStore)
+              await this._eventStore.ready();
           }
           if (!isInitializationRequest) {
             const sessionError = this.validateSession(req);
@@ -34938,7 +35064,7 @@ data:
             }
             return new Response(null, { status: 202 });
           }
-          const streamId = crypto.randomUUID();
+          const streamId = this._eventStore?.newStreamId() ?? crypto.randomUUID();
           const initRequest = messages.find((m) => isInitializeRequest(m));
           const clientProtocolVersion = initRequest ? initRequest.params.protocolVersion : req.headers.get("mcp-protocol-version") ?? DEFAULT_NEGOTIATED_PROTOCOL_VERSION;
           if (this._enableJsonResponse) {
@@ -43683,7 +43809,7 @@ WARNINGS (fix these):
 function makeServer() {
   const server = new McpServer({ name: "toonstudio", version: "1.0.0" }, {
     instructions: `ToonStudio is the user's 3D animation tool (realistic people with motion capture, wardrobe, voices, props, sound). You drive it live.
-Workflow: 1) toonstudio_status (is the page connected?). 2) toonstudio_brief once, to learn the scene format and every id you may use. 3) toonstudio_set_scene with a full scene, or toonstudio_patch_scene to change it. 4) toonstudio_screenshot at several times to LOOK at the result and fix problems (framing, overlapping people, props). 5) When it looks right, toonstudio_export (WebM records in real time in the user's browser; the user may have to click once in the tab). Scenes are short: 10-30 s. Always check screenshots before telling the user it is done.`
+Workflow: 1) toonstudio_status (is the page connected?). Never guess an asset id: use toonstudio_find (ranked search with ready-to-paste snippets). 2) toonstudio_brief once, to learn the scene format and every id you may use. 3) toonstudio_set_scene with a full scene, or toonstudio_patch_scene to change it. 4) toonstudio_screenshot at several times to LOOK at the result and fix problems (framing, overlapping people, props). Then toonstudio_validate (automatic quality check: missing assets, floating or overlapping people, camera with no subject, audio problems) and fix every error it reports. 5) When it looks right, toonstudio_export (WebM records in real time in the user's browser; the user may have to click once in the tab). Scenes are short: 10-30 s. Always check screenshots before telling the user it is done.`
   });
   const J = external_exports.record(external_exports.any());
   const tool = (name, desc, shape, fn) => server.tool(name, desc, shape, async (a) => {
@@ -43704,7 +43830,7 @@ Workflow: 1) toonstudio_status (is the page connected?). 2) toonstudio_brief onc
     scene = { cast: [], props: [], audio: [], timeline: [], camera: [], ...script };
     return text(summary(await build()));
   });
-  tool("toonstudio_patch_scene", "Change the current scene without resending it, then rebuild. Add or replace cast/props (by id), append timeline commands, audio, camera moves; remove ids; change settings (name, set, fps, width, height). reset:true starts empty.", {
+  tool("toonstudio_patch_scene", "Change a scene without resending the film (default: the scene currently selected; pass scene_index to patch another), then rebuild. Add or replace cast/props (by id), append timeline commands, audio, camera moves; remove ids; change settings (name, set, fps, width, height). reset:true starts empty.", {
     set: J.optional(),
     add_cast: external_exports.array(J).optional(),
     add_props: external_exports.array(J).optional(),
@@ -43720,8 +43846,24 @@ Workflow: 1) toonstudio_status (is the page connected?). 2) toonstudio_brief onc
     await adoptPageScript();
     if (pageEdited && !a.discard_hand_edits) throw new Error("The user edited this film by hand in ToonStudio since it was built. Patching rebuilds from the script and would discard those edits, so nothing was changed. Ask the user; if they agree, call again with discard_hand_edits:true.");
     pageEdited = false;
+    const multi = Array.isArray(scene.scenes) && scene.scenes.length > 1;
+    if (multi && a.scene_index === void 0) {
+      try {
+        const st = await ask("state", {}, 15e3);
+        const c = (st.scenes || []).find((x) => x.current);
+        if (c) a = { ...a, scene_index: c.index };
+      } catch (e) {
+      }
+    }
     patch(a);
-    return text(summary(await build()));
+    const out = summary(await build());
+    if (multi && a.scene_index) {
+      try {
+        await ask("scenes", { action: "select", index: a.scene_index }, 6e4);
+      } catch (e) {
+      }
+    }
+    return text(out);
   });
   tool("toonstudio_scenes", 'Films: list or change the scenes of the film open in ToonStudio. action: list | select | add | duplicate | remove (index = scene number from 0). A film is built with toonstudio_set_scene using {"scenes":[...]}; patch_scene then takes scene_index.', { action: external_exports.enum(["list", "select", "add", "duplicate", "remove"]), index: external_exports.number().optional() }, async (a) => text(await ask("scenes", a, 9e4)));
   tool("toonstudio_get_scene", "Return the current Scene Script (the film JSON) exactly as the open ToonStudio page holds it. Use it to see what is loaded before editing.", {}, async () => {
@@ -43735,6 +43877,81 @@ Workflow: 1) toonstudio_status (is the page connected?). 2) toonstudio_brief onc
       content.push({ type: "text", text: `t = ${t}s` }, { type: "image", data: r.data, mimeType: r.mime });
     }
     return { content };
+  });
+  async function runValidate(scene2, step) {
+    const r = await ask("validate", { scene: scene2 === void 0 ? "current" : scene2, step }, 12e4);
+    const lines = [`QC ${r.ok ? "PASSED" : "FAILED"}: ${r.errors} error(s), ${r.warnings} warning(s), ${r.info} note(s) across ${r.scenes} scene(s).`];
+    for (const sev of ["error", "warning", "info"]) for (const i of r.issues.filter((x) => x.severity === sev)) lines.push(`[${sev.toUpperCase()}] ${i.code} (${i.scene}${i.t !== void 0 ? " @" + i.t + "s" : ""}${i.object ? ", " + i.object : ""}): ${i.message}${i.fix ? " FIX: " + i.fix : ""}`);
+    if (!r.issues.length) lines.push("No problems found.");
+    return lines.join("\n");
+  }
+  tool("toonstudio_validate", 'Production quality check (read-only). Inspects the built scene at sampled times and reports problems: missing models/avatars/audio, broken or NaN transforms, characters floating or sinking, characters overlapping, camera with no subject or inside an object, loud or late audio, build warnings. scene: "current" (default), "all", or a scene number. Run it after building a scene and before exporting; fix every error, then run it again.', { scene: external_exports.union([external_exports.literal("current"), external_exports.literal("all"), external_exports.number()]).optional(), step: external_exports.number().min(0.1).max(5).optional() }, async ({ scene: scene2, step }) => text(await runValidate(scene2, step)));
+  const FIND_KINDS = ["any", "person", "prop", "kit", "sound", "music", "clip", "command", "world", "style", "mood"];
+  tool("toonstudio_find", 'FIND ASSETS AND CAPABILITIES by meaning instead of guessing ids. query: plain words ("red sports car", "door slam", "old man", "glass window break", "tunnel", "punching fight clip", "scary music"); typos are tolerated. kind narrows it: person (characters), prop (models), kit (built-in procedural: tunnel, bridge, water, editable shapes), sound, music, clip (mocap motions), command (what the script can do: hit, ragdoll, break, fall, ...), world, style, mood. category narrows by category text (e.g. "vehicles", "impacts", "doors"). limit 1-40 (default 12). inspect: an exact id for full detail, notes and similar assets. Call with NO arguments for an overview of everything available. Every result includes a ready-to-paste "use" snippet in the script format; ids you take from here are guaranteed to exist.', { query: external_exports.string().optional(), kind: external_exports.enum(FIND_KINDS).optional(), category: external_exports.string().optional(), limit: external_exports.number().int().min(1).max(40).optional(), inspect: external_exports.string().optional() }, async (a) => {
+    const r = await ask("find", a, 3e4), warn = r.kitLoaded ? "" : 'NOTE: the asset kit is not loaded in ToonStudio, so only built-in procedural things are searchable. Ask the user to press "Load asset kit...".\n';
+    if (r.overview) {
+      const o = r.overview, L2 = [warn + `ToonStudio can use ${o.total} assets and capabilities. Search them with toonstudio_find { query, kind }.`];
+      for (const [k, v] of Object.entries(o.kinds)) L2.push(`- ${k}: ${v.count}  (${v.categories.slice(0, 10).join("; ")})`);
+      L2.push('Examples: {query:"door slam"}  {query:"police officer", kind:"person"}  {kind:"sound", category:"impacts"}  {inspect:"ferrari-458"}');
+      return text(L2.join("\n"));
+    }
+    if ("found" in r) {
+      if (!r.found) return text(warn + `No asset with the exact id "${a.inspect}".` + (r.didYouMean && r.didYouMean.length ? " Did you mean: " + r.didYouMean.join(", ") + "?" : "") + " Search with toonstudio_find { query }.");
+      const x = r.asset, L2 = [warn + `${x.id}  [${x.kind}${x.category ? " | " + x.category : ""}]  ${x.name}`];
+      if (x.description) L2.push("about: " + x.description);
+      const d = Object.entries(x.details || {}).filter(([, v]) => v !== void 0 && v !== "" && v !== null).map(([k, v]) => `${k}: ${v}`);
+      if (d.length) L2.push("details: " + d.join(" | "));
+      L2.push("use: " + x.use);
+      if (x.related.length) L2.push("similar: " + x.related.join(", "));
+      return text(L2.join("\n"));
+    }
+    if (!r.count) return text(warn + `Nothing matched "${r.query}"${r.kind !== "any" ? " in kind " + r.kind : ""}. Try fewer or different words, drop the kind, or call toonstudio_find with no arguments for an overview.`);
+    const L = [warn + `${r.count} result(s) for "${r.query}"${r.kind !== "any" ? " (kind " + r.kind + ")" : ""}:`];
+    r.results.forEach((x, i) => {
+      L.push(`${i + 1}. ${x.id}  [${x.kind}${x.category ? " | " + x.category : ""}]${x.info ? " " + x.info : ""}${x.fuzzy ? "  (closest spelling)" : ""}`);
+      L.push("   use: " + x.use);
+    });
+    return text(L.join("\n"));
+  });
+  tool("toonstudio_project", "PROJECTS. action: info (title, scenes, total length, every asset used and which do NOT exist with suggestions) | list (saved projects in this browser) | save (name) | load (name) | duplicate (name -> to) | delete (name) | validate (quality-check ALL scenes). Saved projects keep the whole film including manual edits and survive page reloads (they live in the browser that has ToonStudio open). Save before big changes; load restores the film exactly.", { action: external_exports.enum(["info", "list", "save", "load", "duplicate", "delete", "validate"]), name: external_exports.string().optional(), to: external_exports.string().optional() }, async (a) => {
+    const need = (v, what) => {
+      if (!v) throw new Error(`action ${a.action} needs "${what}".`);
+    };
+    if (a.action === "validate") return text(await runValidate("all"));
+    if (a.action === "list") {
+      const r = await ask("project_store", { op: "list" }, 2e4);
+      return text(r.projects.length ? "Saved projects in this browser (newest first):\n" + r.projects.map((p) => `- ${p.name}: ${p.scenes} scene(s), ${p.duration} s, ${p.kb} KB, saved ${p.saved}`).join("\n") : "No saved projects in this browser yet. Use action save with a name.");
+    }
+    if (a.action === "save") {
+      need(a.name, "name");
+      const r = await ask("project_store", { op: "save", name: a.name }, 3e4);
+      return text(`Saved "${r.saved.name}": ${r.saved.scenes} scene(s), ${r.saved.duration} s, ${r.saved.kb} KB.`);
+    }
+    if (a.action === "load") {
+      need(a.name, "name");
+      const r = await ask("project_store", { op: "load", name: a.name }, 9e4);
+      await adoptPageScript();
+      return text(`Loaded "${r.loaded.name}": ${r.loaded.scenes} scene(s), ${r.loaded.duration} s (film title "${r.loaded.title}"). Use toonstudio_screenshot to look at it.`);
+    }
+    if (a.action === "duplicate") {
+      need(a.name, "name");
+      need(a.to, "to");
+      const r = await ask("project_store", { op: "duplicate", name: a.name, to: a.to }, 3e4);
+      return text(`Copied "${r.from}" to "${r.duplicated.name}".`);
+    }
+    if (a.action === "delete") {
+      need(a.name, "name");
+      const r = await ask("project_store", { op: "delete", name: a.name }, 2e4);
+      return text(`Deleted "${r.deleted}".`);
+    }
+    const st = await ask("state", {}, 15e3), as = await ask("assets", {}, 2e4), sc = st.scenes || [];
+    const L = [`Project "${st.project}": ${sc.length} scene(s), ${sc.reduce((t, x) => t + x.duration, 0).toFixed(1)} s total, ${st.fps} fps, ${st.size[0]}x${st.size[1]}.`];
+    sc.forEach((x) => L.push(`  ${x.index}${x.current ? "*" : " "} "${x.name}" ${x.duration} s, ${x.objects} object(s)`));
+    const n = (k) => as[k].length;
+    L.push(`Assets used: ${n("people")} people, ${n("props")} props, ${n("sounds")} sounds, ${n("clips")} clips.`);
+    L.push(as.missing.length ? "MISSING (will not render): " + as.missing.map((m) => `${m.kind} "${m.id}"${m.didYouMean.length ? " (did you mean " + m.didYouMean.join(", ") + "?)" : ""}`).join("; ") : "Every asset exists.");
+    L.push(`Build warnings: ${(st.warnings || []).length}${(st.warnings || []).length ? " - " + st.warnings.slice(0, 3).join(" | ") : ""}.`);
+    return text(L.join("\n"));
   });
   tool("toonstudio_control", "Playback in the page: action play | pause | seek (with t seconds).", { action: external_exports.enum(["play", "pause", "seek"]), t: external_exports.number().optional() }, async (a) => text(await ask("control", a, 15e3)));
   const fmtJob = (j) => !j || j.state === "none" ? "No export has been started." : j.state === "running" ? `Export ${j.kind} (job ${j.id}) RUNNING: ${j.percent}% - ${j.message} (${j.seconds}s so far).${j.tabHidden ? " The ToonStudio tab is hidden, which slows rendering: ask the user to keep it visible." : ""} Call toonstudio_export with action "status" to check again; it does not need to be repeated or restarted.` : j.state === "done" ? `Export ${j.kind} (job ${j.id}) DONE in ${j.seconds}s: ${j.message}. Tell the user to look in their computer's Downloads folder.` : j.state === "cancelled" ? `Export (job ${j.id}) was CANCELLED.` : `Export (job ${j.id}) FAILED: ${j.message}`;
