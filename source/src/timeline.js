@@ -1,4 +1,5 @@
 import { keyTimes, EASE_NAMES } from './anim.js';
+import { actionTime, screenTime } from './timewarp.js';
 
 // Canvas dope-sheet: one row per object, diamonds at key times, draggable playhead.
 export class Timeline {
@@ -30,12 +31,13 @@ export class Timeline {
     const s = this.cb.getState();
     return [{ id: 'camera', name: 'Camera' }, ...s.project.objects.map((o) => ({ id: o.id, name: o.name }))];
   }
+  keyXs(id) { const p = this.cb.getState().project; return keyTimes(p, id).map((t) => ({ t, x: this.tToX(screenTime(p, t)) })); }   // t: action time (as stored), x: where it sits on the film's clock
   hit(x, y) {
     const rows = this.rows(), s = this.cb.getState();
     const ri = Math.floor((y - 26) / this.rowH);
     if (ri < 0 || ri >= rows.length) return null;
     const id = rows[ri].id;
-    for (const t of keyTimes(s.project, id)) if (Math.abs(this.tToX(t) - x) < 6) return { id, t };
+    for (const k of this.keyXs(id)) if (Math.abs(k.x - x) < 6) return { id, t: k.t };
     return { id, t: null, row: true };
   }
   down(e) {
@@ -71,8 +73,9 @@ export class Timeline {
     const d = this.drag;
     this.drag = null;
     if (d && d.type === 'key') {
-      if (d.moved && Math.abs(d.t - d.t0) > 1e-4) this.cb.moveKeys(d.id, d.t0, d.t);
-      else this.cb.seek(d.t0);
+      const p = this.cb.getState().project;
+      if (d.moved && Math.abs(actionTime(p, d.t) - d.t0) > 1e-4) this.cb.moveKeys(d.id, d.t0, actionTime(p, d.t));
+      else this.cb.seek(screenTime(p, d.t0));
     }
   }
   resize() {
@@ -117,8 +120,7 @@ export class Timeline {
       ctx.fillStyle = sel ? col('--sel') : i % 2 ? 'rgba(255,255,255,0.02)' : 'transparent';
       ctx.fillRect(0, y, W, this.rowH);
       ctx.strokeStyle = col('--line'); ctx.beginPath(); ctx.moveTo(0, y + this.rowH); ctx.lineTo(W, y + this.rowH); ctx.stroke();
-      for (const t of keyTimes(s.project, r.id)) {
-        const x = this.tToX(t);
+      for (const { t, x } of this.keyXs(r.id)) {
         if (x < this.labelW - 4 || x > W + 4) continue;
         const dragging = this.drag && this.drag.type === 'key' && this.drag.moved && this.drag.id === r.id && Math.abs(this.drag.t0 - t) < 1e-4;
         const kx = dragging ? this.tToX(this.drag.t) : x;

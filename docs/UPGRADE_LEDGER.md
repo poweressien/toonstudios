@@ -27,6 +27,12 @@ Reverse driving, walk-to-door seating, camera macros (orbit, sweep, whip, crashz
 | Audio ducking | `source/src/duck.js`, `speech.js` (live + export mixers) | Scene option `duck`: music (or effects) dips under dialogue or fixed time windows; amount, attack, release, targets. Off by default, so existing films are unchanged. Measured on the real mix: a 70 percent duck gives exactly 0.30 of normal loudness inside the window and 1.00 outside | `duck` 23 |
 | Fix (stage 6) | `live.js` | `validate` with `scene: "all"` used the film's total duration as the scene count (found by the new tool test) | `mcp_tools` |
 
+### Cinema camera (2026-12-23)
+`slowmo` / speed ramps (`source/src/timewarp.js`), live shots `ots`, `frame`, `dollyzoom` and depth of field `focus` with rack focus (`source/src/cine.js`, `dof.js`). Test: `camera` 28 checks.
+Fixed the same day (test `limits`, 19 checks): the editor keys, draws and drags keys correctly in slow motion; depth of field now sees glass and smoke; `frame`, `ots` and `dollyzoom` turn, lift or come closer to get past walls and fixed props (`"avoid": false` to stop it).
+Auto-framing now rehearses the whole shot (`source/src/avoid.js`, test `avoid`, 12 checks): moving props, bystanders and a walking subject are taken into account, the camera glides between positions, and walls or objects in front of the subject may cover at most about 7% of the picture.
+Remaining limits: scenery behind the subject can still fill the background; the camera turns at most 75 degrees from the ideal angle, then comes closer with a wider lens; the rehearsal covers the first 40 s of a shot.
+
 ## Directive coverage (honest)
 EXISTS = built and tested; PARTIAL = some of it; OPEN = not started.
 | Directive section | Status | Notes |
@@ -37,7 +43,7 @@ EXISTS = built and tested; PARTIAL = some of it; OPEN = not started.
 | 5 Environments | PARTIAL | Worlds, object library, env kits. OPEN: terrain generator, room/interior generator beyond `room`, solid collision for kits and shapes |
 | 6 Vehicles | PARTIAL | Drive, reverse, steering, seats. OPEN: suspension, vehicle-vs-vehicle collision, other vehicle types, deformation |
 | 7 Physics / destruction | PARTIAL | Props physics, explosions, ragdoll (+ props/cars), fragments. LIMITS: fragments are generated shapes (not cut from the mesh), collide with ground and each other only; ragdoll joints have no angle limits; prop colliders are boxes; walls break into slabs |
-| 8 Cameras | PARTIAL | follow, orbit, sweep, whip, crashzoom, handheld. OPEN: depth of field, slow motion / speed ramps, over-the-shoulder and dolly-zoom presets, framing helper |
+| 8 Cameras | EXISTS | follow, orbit, sweep, whip, crashzoom, handheld, ots, frame, dolly zoom, depth of field, slow motion / speed ramps. |
 | 9 Lighting / materials / quality | PARTIAL | looks, styles, draft/standard/cinema. OPEN: light tracks, HDR, area lights, material presets, quality preset set |
 | 10 VFX | PARTIAL | World + screen FX, weather, explosions, smoke, muzzle, dust. OPEN: untested snow/fog/embers, water splashes, magic/electric |
 | 11 Audio | PARTIAL | 435 sounds, music, captions, footsteps, opt-in ducking. OPEN: volume automation tracks, spatial pan, licence ledger |
@@ -59,7 +65,7 @@ EXISTS = built and tested; PARTIAL = some of it; OPEN = not started.
 - Search quality is checked against the real catalog (for example "red sports car" returns the Ferrari first, "danfo bus" the Nigerian bus, misspellings such as "ferari" still resolve), and every "use" snippet the search hands out was built into a real scene with zero warnings.
 
 ## Next (in order)
-1. Cameras: depth of field, slow motion and speed ramps, over-the-shoulder / dolly-zoom presets, framing helper (the v7 macros stay).
+1. Cameras: done (2026-12-23).
 2. Lighting and material presets, light tracks, HDR; quality presets.
 3. Audio: volume automation tracks, spatial pan, licence ledger.
 4. Characters: animal rig audit, character presets save/load, lip-sync upgrade; animation layering.

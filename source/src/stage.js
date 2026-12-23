@@ -13,6 +13,9 @@ import { evalPose, CAM_CH } from './anim.js';
 import { disposeTree } from './toon.js';
 import { createFx } from './fx.js';
 import { activeBackdrop, fitTexture } from './video.js';
+import { actionTime } from './timewarp.js';
+import { liveShot, focusAt } from './cine.js';
+import { Dof } from './dof.js';
 import { separate } from './collide.js';
 import { applySeats, applyCarries, carriedAt, applyVehicle } from './attach.js';
 import { physicsReady, collectBodies, simulate, applySim } from './physics.js';
@@ -75,7 +78,7 @@ export class Stage {
     const rag = (project.ragdolls || []).filter((c) => project.objects.some((o) => o.id === c.who));
     const brk = (project.breaks || []).concat(project.objects.filter((o) => o.breakable).map((o) => [o.id, o.breakable, o.pieces]));
     if (!bodies.length && !rag.length && !brk.length) return '';
-    return JSON.stringify([brk, rag, project.duration, project.fps, (project.fx || []).filter((f) => f.type === 'explosion'), bodies.map((o) => { const p = evalPose(project, o.id, 'prop', 0); return [o.id, o.phys, p.px, p.py, p.pz, p.ry, p.s]; })]);
+    return JSON.stringify([brk, rag, project.duration, project.warp, project.fps, (project.fx || []).filter((f) => f.type === 'explosion'), bodies.map((o) => { const p = evalPose(project, o.id, 'prop', 0); return [o.id, o.phys, p.px, p.py, p.pz, p.ry, p.s]; })]);
   }
 
   // compute (or reuse) the physics result for this project; resolves when pose overrides are ready
@@ -86,7 +89,7 @@ export class Stage {
     await physicsReady();
     const bodies = collectBodies(this, project);
     const plan = planBreaks(this, project); bodies.push(...plan.bodies);                           // broken props: fragments are ordinary bodies, released at the break time
-    this.sim = simulate({ bodies, explosions: (project.fx || []).filter((f) => f.type === 'explosion').map((f) => ({ t: f.t, position: f.position, radius: f.radius, strength: f.strength })), duration: project.duration, fps: project.fps });
+    this.sim = simulate({ bodies, explosions: (project.fx || []).filter((f) => f.type === 'explosion').map((f) => ({ t: f.t, position: f.position, radius: f.radius, strength: f.strength })), duration: actionTime(project, project.duration), fps: project.fps });
     this.simKey = key;
     // contact effects: every hard impact gets a sound and a dust puff (exported with the film)
     const propHits = (this.sim.hits || []).filter((h) => !String(h.id).startsWith('frag:'));
@@ -150,6 +153,7 @@ export class Stage {
   }
 
   rebuild(project) {
+    this.builds = (this.builds || 0) + 1;
     for (const r of this.rigs.values()) {
       this.scene.remove(r.root);
       if (r.shadow) { this.scene.remove(r.shadow); r.shadow.geometry.dispose(); r.shadow.material.dispose(); }
@@ -186,7 +190,7 @@ export class Stage {
       if (!rig.sprite) {
         const sh = new THREE.Mesh(
           new THREE.PlaneGeometry(1, 1),
-          new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false }),
+          new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false, userData: { blob: true } }),
         );
         sh.rotation.x = -Math.PI / 2;
         sh.position.y = 0.025;
@@ -202,7 +206,7 @@ export class Stage {
   dispose() { this.renderer.dispose(); }
 
   render(project, t, opts = {}) {
-    const time = t;
+    const time = actionTime(project, t);       // slow motion: everything on screen is evaluated in action time
     if (!this._simBusy) {
       const key = this.physKey(project);
       if (key && key !== this.simKey && performance.now() >= (this._ragRetryAt || 0)) { this._simBusy = true; this.ensurePhysics(project).catch((e) => { this.warnings = [...(this.warnings || []), 'physics: ' + e.message]; this.simKey = key; }).finally(() => { this._simBusy = false; if (this.onPhysics) this.onPhysics(); }); }
@@ -250,6 +254,9 @@ export class Stage {
     else { const base = L.fog ? this._lookBg : this.bgColor; if (base) this.scene.background = this.skyTexture(base); if (this.setGroup) this.setGroup.visible = true; }
     const cp = evalPose(project, 'camera', 'camera', time);
     const cam = this.camera;
+    const live = liveShot(this, project, time, this.aspect);                 // ots / frame / dollyzoom override the keyed camera
+    if (live) Object.assign(cp, { cx: live.pos.x, cy: live.pos.y, cz: live.pos.z, tx: live.look.x, ty: live.look.y, tz: live.look.z, fov: live.fov });
+    this.lookAt = [cp.tx, cp.ty, cp.tz];
     cam.fov = cp.fov;
     cam.position.set(cp.cx, cp.cy, cp.cz);
     const shakeAmt = cp.shake + this.fx.shakeAt(project.fx, time);
@@ -258,6 +265,7 @@ export class Stage {
       cam.position.x += Math.sin(f * 1.3) * a * 0.35 + Math.sin(f * 2.9) * a * 0.15;
       cam.position.y += Math.cos(f * 1.7) * a * 0.3 + Math.sin(f * 3.3) * a * 0.12;
     }
+    cam.aspect = this.aspect;
     cam.lookAt(cp.tx, cp.ty, cp.tz);
     if (!styled) {                                      // sun comes from the mood's direction; its shadow area follows what the camera looks at
       this.sun.target.position.set(cp.tx, 0, cp.tz); this.sun.target.updateMatrixWorld();
@@ -279,6 +287,8 @@ export class Stage {
 
     this.fx.update([...(project.fx || []), ...(project.autoFx || [])], time);
     this.toon.render(project, time, cam);
+    this.focus = project.focus ? focusAt(this, project, time, cam.position) : null;
+    if (this.focus) (this.dof || (this.dof = new Dof(this.renderer))).render(this.scene, cam, this.focus.dist, this.focus.blur, this.dofDebug);
   }
 
   pick(project, ndcX, ndcY) {

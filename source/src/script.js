@@ -12,6 +12,8 @@ import { rotY } from './bind.js';
 import { CAR_SEATS, DOOR_OPEN_DEG } from './procprops.js';
 import { seatWorld } from './bind.js';
 import { buildWorld } from './shapes.js';
+import { actionTime, screenTime } from './timewarp.js';
+import { SHOTS } from './cine.js';
 
 const RAD = Math.PI / 180;
 import { videos } from './video.js';
@@ -89,6 +91,8 @@ export function runScript(script) {
   // or by default right after that same object's previous motion ends.
   const cursor = {};
   const tl = script.timeline || [];
+  const framingTimes = [];                    // when each new camera shot starts: a live shot (ots, frame, dollyzoom) ends there
+  const liveNow = (t) => { const s = (p.shots || []).filter((x) => x.t <= t).pop(); return s && !framingTimes.some((x) => x > s.t && x <= t) ? s : null; };
   p.cursors = cursor;
   for (const cmd of tl) {
     let t = cmd.t;
@@ -98,6 +102,35 @@ export function runScript(script) {
     try {
       if (cmd.who === 'camera') {
         const v = camVals(cmd);
+        if (cmd.do === 'slowmo' || cmd.do === 'speed') {
+          // {"who":"camera","do":"slowmo","t":3,"dur":1,"rate":0.25,"ramp":0.25}  the action between t and t+dur plays at "rate" (2 = double speed), easing over "ramp"
+          const d = cmd.dur || 1, rate = Math.max(0.05, Math.min(8, cmd.rate ?? 0.3));
+          (p.warp = p.warp || []).push({ t, dur: d, rate, ramp: Math.max(0, Math.min(d / 2, cmd.ramp ?? 0.25)) });
+          continue;
+        }
+        if (cmd.do === 'focus') {
+          // {"who":"camera","do":"focus","target":"ade"|[x,y,z]|9,"t":0,"dur":0.8,"blur":0.5}  depth of field; a later focus racks across; "off":true ends it
+          if (typeof cmd.target === 'string' && !findObject(p, cmd.target)) { warnings.push(`t=${t}: camera focus: unknown target "${cmd.target}"`); continue; }
+          (p.focus = p.focus || []).push({ t, dur: cmd.dur || 0, target: cmd.target, off: !!cmd.off, blur: Math.max(0, Math.min(1, cmd.blur ?? 0.5)) });
+          p.focus.sort((a, b) => a.t - b.t);
+          continue;
+        }
+        if (cmd.do === 'ots' || cmd.do === 'frame' || cmd.do === 'dollyzoom') {
+          // {"who":"camera","do":"ots","from":"ade","to":"bola","side":"right"}   {"who":"camera","do":"frame","target":"ade"|["ade","bola"],"shot":"close","angle":20}
+          // {"who":"camera","do":"dollyzoom","target":"ade","t":2,"dur":3,"from":50,"fov":18}
+          const ids = cmd.do === 'ots' ? [cmd.from, cmd.to] : [].concat(cmd.target);
+          const missing = ids.filter((id) => !findObject(p, id));
+          if (missing.length) { warnings.push(`t=${t}: camera ${cmd.do}: unknown target "${missing.join('", "')}"`); continue; }
+          if (cmd.shot && !SHOTS[cmd.shot]) warnings.push(`t=${t}: camera ${cmd.do}: unknown shot "${cmd.shot}" (known: ${Object.keys(SHOTS).join(', ')})`);
+          const first = findObject(p, ids[0]);
+          (p.shots = p.shots || []).push({ do: cmd.do, t, dur: cmd.dur || (cmd.do === 'dollyzoom' ? 3 : 0), end: cmd.do !== 'dollyzoom' && cmd.dur ? t + cmd.dur : null,
+            from: cmd.from, to: cmd.to, target: cmd.target, side: cmd.side, dist: cmd.dist, offset: cmd.offset, shot: cmd.shot, angle: cmd.angle, fov: cmd.fov, avoid: cmd.avoid, facing: evalPose(p, first.id, first.kind, t).ry || 0 });
+          p.shots.sort((a, b) => a.t - b.t); framingTimes.push(t);
+          continue;
+        }
+        if (cmd.do === 'crashzoom' && liveNow(t)) { const s = liveNow(t); (s.punch = s.punch || []).push({ t, dur: cmd.dur || 0.25, fov: cmd.fov ?? 14 }); }
+        const afterLive = !!liveNow(t);
+        if (!['shake', 'handheld', 'crashzoom'].includes(cmd.do)) framingTimes.push(t);
         if (cmd.do === 'shake') {
           const d = cmd.dur || 0.6;
           setKey(p, 'camera', 'shake', t, cmd.amount ?? 1, 'out');
@@ -127,7 +160,7 @@ export function runScript(script) {
           }
         } else if (cmd.do === 'sweep') {
           // {"who":"camera","do":"sweep","t":2,"dur":3,"from":{"pos":[..],"look":[..],"fov":40},"to":{"pos":[..],"look":[..],"fov":34}}  crane / dolly / push-in in one command
-          if (cmd.cut === true || !nearShot(p, t, camVals(cmd.from || {}))) cameraCut(p, t, camVals(cmd.from || {}));   // a tiny jump reads as a glitch: glide instead
+          if (cmd.cut === true || afterLive || !nearShot(p, t, camVals(cmd.from || {}))) cameraCut(p, t, camVals(cmd.from || {}));   // a tiny jump reads as a glitch: glide instead
           cameraMove(p, t, cmd.dur || 3, camVals(cmd.to || {}), cmd.ease || 'ease');
         } else if (cmd.do === 'whip') {
           // fast whip-pan to a new view with blur-like shake: {"who":"camera","do":"whip","t":4,"pos":[..],"look":[..],"dur":0.3}
@@ -311,11 +344,13 @@ export function runScript(script) {
 
   for (const c of script.camera || []) {
     const v = camVals(c);
+    framingTimes.push(c.t || 0);
     if (c.cut || c.do === 'cut') cameraCut(p, c.t || 0, v);
     else if ((c.t || 0) === 0 && !c.dur) { for (const k of Object.keys(v)) setKey(p, 'camera', k, 0, v[k]); }
     else cameraMove(p, c.t || 0, c.dur ?? 1, v, c.ease || 'ease');
     if (c.shake) { setKey(p, 'camera', 'shake', c.t || 0, c.shake, 'out'); setKey(p, 'camera', 'shake', (c.t || 0) + (c.shakeDur || 0.6), 0, 'ease'); }
   }
+  for (const s of p.shots || []) { const next = framingTimes.filter((x) => x > s.t + 1e-6).sort((a, b) => a - b)[0]; if (next != null) s.end = s.end == null ? next : Math.min(s.end, next); }
   for (const f of script.fx || []) (p.fx = p.fx || []).push({ type: f.type || 'explosion', t: +f.t || 0, at: f.at, on: f.on, y: f.y, radius: f.radius, strength: f.strength, dur: f.dur, count: f.count, color: f.color });
   if (p.fx) {   // resolve positions: "at":[x,z] or [x,y,z], or "on":"<id>" (where that object is at time t)
     const pos = (id, t) => { const o = findObject(p, id); if (!o) return null; const q = evalPose(p, id, o.kind, t); return [q.px, q.py, q.pz]; };
@@ -328,7 +363,10 @@ export function runScript(script) {
     }).filter(Boolean);
   }
   const endAll = Math.max(0, ...Object.values(cursor));
-  if (!script.duration && endAll + 0.5 > p.duration) p.duration = Math.ceil((endAll + 0.5) * 2) / 2;
+  if (!script.duration) {             // "duration" is screen time: slow motion makes an automatic duration longer
+    const action = Math.max(p.duration, endAll + 0.5 > p.duration ? endAll + 0.5 : 0);
+    p.duration = Math.ceil(screenTime(p, action) * 2 - 1e-6) / 2;
+  }
   delete p.cursors;
   try { warnings.push(...motionCheck(p)); } catch (e) { warnings.push('motion check failed: ' + e.message); }
   p.warnings = warnings;
