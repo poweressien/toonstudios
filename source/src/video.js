@@ -1,4 +1,3 @@
-import { actionTime } from './timewarp.js';
 // Imported videos: used as a scene BACKDROP (a video behind the 3D people) or as a whole CUT-IN scene ("clip").
 // project.backdrop = { video:"name.mp4", at:0, off:0, dur:null, vol:1, audio:true, full:false }
 // Files live in this page (and in the browser's IndexedDB so they survive a reload); Claude refers to them by file name.
@@ -55,7 +54,7 @@ export function missingVideo(project) { const b = project && project.backdrop; r
 
 // export: put the video on exactly this frame (waits for the browser to decode it)
 export async function seekExact(project, t) {
-  const a = activeBackdrop(project, actionTime(project, t)); if (!a) return;
+  const a = activeBackdrop(project, t); if (!a) return;
   const el = a.v.el; if (!el.paused) el.pause();
   if (Math.abs(el.currentTime - a.local) > 0.0005) {
     await new Promise((res) => { const done = () => { el.removeEventListener('seeked', done); res(); }; el.addEventListener('seeked', done); el.currentTime = a.local; setTimeout(done, 4000); });

@@ -1,4 +1,3 @@
-import { actionTime } from './timewarp.js';
 // RAGDOLL + HIT REACTIONS for realistic actors (Rapier). Deterministic and baked, like props physics, so exports repeat exactly.
 //   {"who":"tunde","do":"ragdoll","t":2.0,"push":[1,0],"force":7,"lift":2,"dur":3,"recover":true,"blend":0.9}
 //   {"who":"tunde","do":"hit","t":2.0,"push":[1,0]}            // short knock-down: ragdoll for 2.2 s then gets back up (recover:true)
@@ -44,7 +43,7 @@ const Y = new THREE.Vector3(0, 1, 0);
 function bakeOne(stage, project, o, c, rig) {
   const R = RAPIER, fps = project.fps, model = rig.model, bones = bonesOf(model);
   setRagdolls(project, null);                      // the actor must be read in its pure animated pose (no old ragdoll on top)
-  const t0 = c.t, tEnd = Math.min(actionTime(project, project.duration), c.dur != null ? c.t + c.dur : project.duration), frames = Math.max(1, Math.round((tEnd - t0) * fps));
+  const t0 = c.t, tEnd = Math.min(project.duration, c.dur != null ? c.t + c.dur : project.duration), frames = Math.max(1, Math.round((tEnd - t0) * fps));
   // 1. put the actor in its animated pose at t0 and read the world-space skeleton
   rig.apply(evalPose(project, o.id, 'critter', t0), t0, project); rig.root.updateMatrixWorld(true);
   const head = bones.head, neck = bones.neck;

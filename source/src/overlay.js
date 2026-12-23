@@ -1,6 +1,5 @@
-import { actionTime } from './timewarp.js';
 // Captions (subtitles) drawn over the picture: project.captions = [{t, dur, text, pos:'bottom'|'top'}]
-export const activeCaptions = (p, t) => { const a = actionTime(p, t); return (p.captions || []).filter((c) => a >= c.t && a < c.t + c.dur); };
+export const activeCaptions = (p, t) => (p.captions || []).filter((c) => t >= c.t && t < c.t + c.dur);
 export function drawCaptions(ctx, W, H, p, t) {
   const caps = activeCaptions(p, t); if (!caps.length) return;
   const size = Math.round(H * 0.055); ctx.save();
@@ -43,8 +42,7 @@ function grainPattern(ctx, W, H, amt) {          // film grain: a noise tile dra
 }
 
 // Screen-space effects: project.fx entries {type:'speedlines'|'flash'|'impactframe'|'vignettepulse', t, dur}
-export function drawScreenFx(ctx, W, H, p, screen) {
-  const t = actionTime(p, screen);
+export function drawScreenFx(ctx, W, H, p, t) {
   for (const f of p.fx || []) {
     const WEATHER = ['rain', 'snow', 'fog', 'motes', 'lightning', 'embers'].includes(f.type);
     const d = f.dur || (WEATHER ? 600 : f.type === 'flash' ? 0.25 : 1.2), a = t - f.t; if (a < 0 || a > d) continue;

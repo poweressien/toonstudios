@@ -2,6 +2,7 @@
 // Works two ways:
 //  1) "Load asset kit..." - pick the kit folder (works when you double-click ToonStudio.html, no server needed)
 //  2) ToonStudio.html sits in the kit folder and is served over http (python -m http.server) - auto-detected.
+import { buildHandbag } from './handbag.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -115,6 +116,7 @@ kit.clipNames = (set) => (kit.catalog && kit.catalog.animations[set] ? kit.catal
 // Props (GLB scenes), cloned
 kit.propSync = (id) => {
   const info = kit.catalog && kit.catalog.props.find((p) => p.id === id); if (!info) return null;
+  if (id === 'handbag') return buildHandbag();                       // the shipped file is a plain box
   const g = kit.loaded.get(norm(info.file));
   if (!g) { kit.load(info.file).catch(() => {}); return null; }
   return SkeletonUtils.clone(g.scene);

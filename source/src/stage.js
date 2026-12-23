@@ -13,9 +13,6 @@ import { evalPose, CAM_CH } from './anim.js';
 import { disposeTree } from './toon.js';
 import { createFx } from './fx.js';
 import { activeBackdrop, fitTexture } from './video.js';
-import { actionTime } from './timewarp.js';
-import { liveShot, focusAt } from './cine.js';
-import { Dof } from './dof.js';
 import { separate } from './collide.js';
 import { applySeats, applyCarries, carriedAt, applyVehicle } from './attach.js';
 import { physicsReady, collectBodies, simulate, applySim } from './physics.js';
@@ -47,6 +44,7 @@ export class Stage {
     sun.position.set(6, 12, 9);
     this.scene.add(hemi, sun, sun.target);
     this.hemi = hemi; this.sun = sun;
+    this.faceFill = new THREE.DirectionalLight(0xfff1e2, 0); this.scene.add(this.faceFill, this.faceFill.target);   // soft key from the lens, close-ups only
     this.toon = new Look(this);                 // optional cinematic toon style (project.style)
 
     // soft blob shadow texture
@@ -78,7 +76,7 @@ export class Stage {
     const rag = (project.ragdolls || []).filter((c) => project.objects.some((o) => o.id === c.who));
     const brk = (project.breaks || []).concat(project.objects.filter((o) => o.breakable).map((o) => [o.id, o.breakable, o.pieces]));
     if (!bodies.length && !rag.length && !brk.length) return '';
-    return JSON.stringify([brk, rag, project.duration, project.warp, project.fps, (project.fx || []).filter((f) => f.type === 'explosion'), bodies.map((o) => { const p = evalPose(project, o.id, 'prop', 0); return [o.id, o.phys, p.px, p.py, p.pz, p.ry, p.s]; })]);
+    return JSON.stringify([brk, rag, project.duration, project.fps, (project.fx || []).filter((f) => f.type === 'explosion'), bodies.map((o) => { const p = evalPose(project, o.id, 'prop', 0); return [o.id, o.phys, p.px, p.py, p.pz, p.ry, p.s]; })]);
   }
 
   // compute (or reuse) the physics result for this project; resolves when pose overrides are ready
@@ -89,7 +87,7 @@ export class Stage {
     await physicsReady();
     const bodies = collectBodies(this, project);
     const plan = planBreaks(this, project); bodies.push(...plan.bodies);                           // broken props: fragments are ordinary bodies, released at the break time
-    this.sim = simulate({ bodies, explosions: (project.fx || []).filter((f) => f.type === 'explosion').map((f) => ({ t: f.t, position: f.position, radius: f.radius, strength: f.strength })), duration: actionTime(project, project.duration), fps: project.fps });
+    this.sim = simulate({ bodies, explosions: (project.fx || []).filter((f) => f.type === 'explosion').map((f) => ({ t: f.t, position: f.position, radius: f.radius, strength: f.strength })), duration: project.duration, fps: project.fps });
     this.simKey = key;
     // contact effects: every hard impact gets a sound and a dust puff (exported with the film)
     const propHits = (this.sim.hits || []).filter((h) => !String(h.id).startsWith('frag:'));
@@ -153,7 +151,6 @@ export class Stage {
   }
 
   rebuild(project) {
-    this.builds = (this.builds || 0) + 1;
     for (const r of this.rigs.values()) {
       this.scene.remove(r.root);
       if (r.shadow) { this.scene.remove(r.shadow); r.shadow.geometry.dispose(); r.shadow.material.dispose(); }
@@ -190,7 +187,7 @@ export class Stage {
       if (!rig.sprite) {
         const sh = new THREE.Mesh(
           new THREE.PlaneGeometry(1, 1),
-          new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false, userData: { blob: true } }),
+          new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false }),
         );
         sh.rotation.x = -Math.PI / 2;
         sh.position.y = 0.025;
@@ -206,7 +203,7 @@ export class Stage {
   dispose() { this.renderer.dispose(); }
 
   render(project, t, opts = {}) {
-    const time = actionTime(project, t);       // slow motion: everything on screen is evaluated in action time
+    const time = t;
     if (!this._simBusy) {
       const key = this.physKey(project);
       if (key && key !== this.simKey && performance.now() >= (this._ragRetryAt || 0)) { this._simBusy = true; this.ensurePhysics(project).catch((e) => { this.warnings = [...(this.warnings || []), 'physics: ' + e.message]; this.simKey = key; }).finally(() => { this._simBusy = false; if (this.onPhysics) this.onPhysics(); }); }
@@ -246,7 +243,8 @@ export class Stage {
     for (const id of applyAttachments(project, this.rigs, time)) { const r = this.rigs.get(id); if (r && r.shadow) r.shadow.visible = false; }   // carried props: no ground shadow
     // sky / light mood of the scene
     const L = LOOKS[(project.look && project.look.sky) || 'day'] || LOOKS.day;
-    this.hemi.color.setHex(L.hs); this.hemi.groundColor.setHex(L.hg); this.hemi.intensity = L.hi * (this.realShadows ? 0.5 : 1); this.sun.color.setHex(L.sc); this.sun.intensity = L.si * (this.realShadows ? 1.45 : 1);   // real shadows need contrast between sun and sky
+    this.hemi.color.setHex(L.hs); this.hemi.groundColor.setHex(L.hg); this.hemi.intensity = L.hi * (this.realShadows ? 0.5 : 1); this.sun.color.setHex(L.sc); this.sun.intensity = L.si * (this.realShadows ? 1.45 : 1);
+    if (project.set === 'avenue') this.hemi.intensity *= 1.7;      // open street: bright sky fill, so people in building shade stay readable   // real shadows need contrast between sun and sky
     if (L.fog) { this._lookBg = this._lookBg || new THREE.Color(); this._lookBg.setHex(L.bg); this.scene.fog = this.scene.fog || new THREE.Fog(L.bg, L.fog[0], L.fog[1]); this.scene.fog.color.setHex(L.bg); this.scene.fog.near = L.fog[0]; this.scene.fog.far = L.fog[1]; } else this.scene.fog = null;
     // imported video behind (or instead of) the 3D set
     const bd = activeBackdrop(project, time);
@@ -254,9 +252,6 @@ export class Stage {
     else { const base = L.fog ? this._lookBg : this.bgColor; if (base) this.scene.background = this.skyTexture(base); if (this.setGroup) this.setGroup.visible = true; }
     const cp = evalPose(project, 'camera', 'camera', time);
     const cam = this.camera;
-    const live = liveShot(this, project, time, this.aspect);                 // ots / frame / dollyzoom override the keyed camera
-    if (live) Object.assign(cp, { cx: live.pos.x, cy: live.pos.y, cz: live.pos.z, tx: live.look.x, ty: live.look.y, tz: live.look.z, fov: live.fov });
-    this.lookAt = [cp.tx, cp.ty, cp.tz];
     cam.fov = cp.fov;
     cam.position.set(cp.cx, cp.cy, cp.cz);
     const shakeAmt = cp.shake + this.fx.shakeAt(project.fx, time);
@@ -265,13 +260,15 @@ export class Stage {
       cam.position.x += Math.sin(f * 1.3) * a * 0.35 + Math.sin(f * 2.9) * a * 0.15;
       cam.position.y += Math.cos(f * 1.7) * a * 0.3 + Math.sin(f * 3.3) * a * 0.12;
     }
-    cam.aspect = this.aspect;
     cam.lookAt(cp.tx, cp.ty, cp.tz);
     if (!styled) {                                      // sun comes from the mood's direction; its shadow area follows what the camera looks at
       this.sun.target.position.set(cp.tx, 0, cp.tz); this.sun.target.updateMatrixWorld();
       const [ox, oy, oz] = L.sp, k = 30 / Math.hypot(ox, oy, oz);
       this.sun.position.set(cp.tx + ox * k, oy * k, cp.tz + oz * k);
     }
+    const near = Math.max(0, Math.min(1, (7 - Math.hypot(cp.cx - cp.tx, cp.cy - cp.ty, cp.cz - cp.tz)) / 3.5));
+    this.faceFill.intensity = styled || project.look?.faceFill === false ? 0 : Math.max(0.85 * near, project.set === 'avenue' ? 1.1 : 0);
+    this.faceFill.position.set(cp.cx, cp.cy + 1.2, cp.cz); this.faceFill.target.position.set(cp.tx, cp.ty, cp.tz); this.faceFill.target.updateMatrixWorld();
     cam.aspect = this.aspect;
     cam.updateProjectionMatrix();
 
@@ -287,8 +284,6 @@ export class Stage {
 
     this.fx.update([...(project.fx || []), ...(project.autoFx || [])], time);
     this.toon.render(project, time, cam);
-    this.focus = project.focus ? focusAt(this, project, time, cam.position) : null;
-    if (this.focus) (this.dof || (this.dof = new Dof(this.renderer))).render(this.scene, cam, this.focus.dist, this.focus.blur, this.dofDebug);
   }
 
   pick(project, ndcX, ndcY) {

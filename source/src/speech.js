@@ -1,10 +1,10 @@
-import { screenTime } from './timewarp.js';
 // Speech, lip-sync and sound for realistic actors.
 //  - Lip-sync: text -> viseme sequence, shaped by the loudness of real audio when we have it.
 //  - Voices: "browser" (speechSynthesis, live preview only), "kokoro" (neural, runs in your browser, can be exported),
 //            "file" (any WAV/MP3/OGG, e.g. generated with YarnGPT / recorded / from the kit's dialogue folder).
 //  - Audio engine: plays speech + music/sfx during playback, and mixes them to a WAV for export.
 import { kit } from './kit.js';
+import { synth } from './eleven.js';
 
 // ---------------------------------------------------------------- lip-sync
 const VOWEL = { a: 'aa', e: 'E', i: 'I', o: 'O', u: 'U', y: 'I' };
@@ -17,7 +17,7 @@ const CONS = {
 export function visemeSeq(text) {
   const s = (text || '').toLowerCase(), out = [];
   for (let i = 0; i < s.length; i++) {
-    const c = s[i], two = s.slice(i, i + 2);
+    const c = s[i], two = s.slice(i, i + 2), at = i, had = out.length;
     if (two === 'th') { out.push({ v: 'TH', d: 0.8 }); i++; }
     else if (two === 'ch' || two === 'sh') { out.push({ v: 'CH', d: 0.9 }); i++; }
     else if (two === 'ng') { out.push({ v: 'kk', d: 0.7 }); i++; }
@@ -27,6 +27,7 @@ export function visemeSeq(text) {
     else if (CONS[c]) out.push({ v: CONS[c], d: 0.7 });
     else if (c === ' ') out.push({ v: 'sil', d: 0.5 });
     else if (/[.,;:!?—-]/.test(c)) out.push({ v: 'sil', d: 1.4 });
+    if (out.length > had) { out[had].i = at; out[had].j = i; }
   }
   const tot = out.reduce((a, b) => a + b.d, 0) || 1;
   let acc = 0;
@@ -35,6 +36,37 @@ export function visemeSeq(text) {
 }
 
 export const estDur = (text) => Math.max(0.6, ((text || '').trim().split(/\s+/).length) * 0.4 + 0.2);
+
+// mouth shapes timed from real per-character timestamps (ElevenLabs)
+export function alignedSeq(al, dur) {
+  if (!al || !al.characters || !dur) return null;
+  const st = al.character_start_times_seconds, en = al.character_end_times_seconds;
+  return visemeSeq(al.characters.map((c) => c[0] || ' ').join('')).map((o) => ({ v: o.v, a: st[o.i] / dur, b: en[o.j] / dur }));
+}
+
+// ---------------------------------------------------------------- saved voice files (survive a page reload)
+const store = (mode, fn) => new Promise((res) => {
+  try {
+    const r = indexedDB.open('toonstudio.voices', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('v');
+    r.onerror = () => res(null);
+    r.onsuccess = () => { const tx = r.result.transaction('v', mode), q = fn(tx.objectStore('v')); tx.oncomplete = () => { r.result.close(); res(q.result ?? null); }; tx.onerror = tx.onabort = () => { r.result.close(); res(null); }; };
+  } catch (e) { res(null); }
+});
+const savedVoice = (k) => store('readonly', (s) => s.get(k));
+export const hasVoice = async (k) => cache.has(k) || !!(await savedVoice(k));
+async function useVoice(k, rec) {
+  const b = await decodeBytes(rec.bytes);
+  cache.set(k, { buffer: b, env: envelope(b), dur: b.duration, seq: alignedSeq(rec.alignment, b.duration) });
+  return b.duration;
+}
+export async function addVoice(k, base64, alignment) {
+  const bin = atob(base64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const rec = { bytes: u.buffer, alignment };
+  await store('readwrite', (s) => s.put(rec, k));
+  return useVoice(k, rec);
+}
 
 // ---------------------------------------------------------------- caches
 export const cache = new Map();      // key -> { buffer: AudioBuffer, env: Float32Array, dur }
@@ -66,9 +98,8 @@ function envelope(buffer) {
 export function speechState(project, id, t) {
   const list = project.speech && project.speech[id];
   if (!list) return null;
-  const now = screenTime(project, t);      // t is action time; a line is spoken at normal speed from the moment it starts on screen
   for (const e of list) {
-    const dur = entryDur(e), t = e.t + now - screenTime(project, e.t);
+    const dur = entryDur(e);
     if (t < e.t || t > e.t + dur + 0.15) continue;
     const u = (t - e.t) / dur;
     const c = cache.get(skey(e));
@@ -76,7 +107,7 @@ export function speechState(project, id, t) {
     if (c) loud = c.env[Math.min(c.env.length - 1, Math.max(0, Math.floor((t - e.t) * 50)))] || 0;
     const mood = e.mood || null, moodW = Math.min(1, (t - e.t + 0.2) / 0.3, (e.t + dur + 0.15 - t) / 0.3);
     if (u > 1) return { v: 'sil', w: 0, jaw: 0, mood, moodW: Math.max(0, moodW) };
-    const seq = seqOf(e.text);
+    const seq = (c && c.seq) || seqOf(e.text);
     let cur = null;
     for (const s of seq) if (u >= s.a && u < s.b) { cur = s; break; }
     if (!cur || cur.v === 'sil') return { v: 'sil', w: 0, jaw: 0.03 * loud, mood, moodW };
@@ -102,14 +133,14 @@ export async function loadKitAudio(path) {
 export async function importAudioFile(file) {
   const buf = await file.arrayBuffer();
   userAudio.set(file.name, buf);
-  const b = await decodeBytes(buf);
-  cache.set('file:' + file.name, { buffer: b, env: envelope(b), dur: b.duration });
-  return b.duration;
+  await store('readwrite', (s) => s.put({ bytes: buf.slice(0) }, 'file:' + file.name));
+  return useVoice('file:' + file.name, { bytes: buf });
 }
 
 async function ensureFile(e) {
   const k = skey(e);
   if (cache.has(k)) return;
+  if (!userAudio.has(e.file)) { const rec = await savedVoice(k); if (rec) { await useVoice(k, rec); return; } }
   let b;
   if (userAudio.has(e.file)) b = await decodeBytes(userAudio.get(e.file));
   else {
@@ -140,11 +171,17 @@ export async function loadKokoro(onMsg) {
   kokoroLoading = (async () => {
     kokoroPct = 0; kokoroErr = '';
     onMsg && onMsg('Downloading the neural voice engine (about 90 MB, once)…');
-    const mod = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
+    // Code: this site's own copy first, then two public mirrors. Model: retried, because a dropped download was the usual failure.
+    const local = /^https?:$/.test(location.protocol) ? [location.origin + '/vendor/kokoro/kokoro.bundle.js'] : [];
+    let mod = null, why = '';
+    for (const url of [...local, 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm', 'https://esm.sh/kokoro-js@1.2.1']) {
+      try { mod = await import(/* @vite-ignore */ url); break; } catch (e) { why = `${new URL(url).host}: ${e.message}`; }
+    }
+    if (!mod) throw new Error('the voice engine code could not be loaded (' + why + ')');
     // The voice engine's WebAssembly (22 MB) is served from this site when it is there (a CDN fetch of it is what fails on some networks).
     try {
       const base = location.origin + '/vendor/ort/', r = await fetch(base + 'ort-wasm-simd-threaded.jsep.wasm', { method: 'HEAD' });
-      if (r.ok) { const tf = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm'); tf.env.backends.onnx.wasm.wasmPaths = base; onMsg && onMsg('Voice engine files: from this site'); }
+      if (r.ok) { const env = mod.env || (await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm')).env; env.backends.onnx.wasm.wasmPaths = base; onMsg && onMsg('Voice engine files: from this site'); }
     } catch (e) { /* no local copy: the library's CDN default is used */ }
     let gpu = false; try { gpu = !!navigator.gpu && localStorage.getItem('toon.kokoroGpu') === '1'; } catch (e) { /* storage blocked */ }
     const files = {};
@@ -155,11 +192,12 @@ export async function loadKokoro(onMsg) {
       kokoroPct = Math.min(99, Math.round((l / t) * 100));
       onMsg && onMsg(`Downloading voice engine ${kokoroPct}% (${(l / 1048576).toFixed(0)} of ${(t / 1048576).toFixed(0)} MB)`);
     };
-    try {
-      kokoro = await mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', gpu ? { dtype: 'fp32', device: 'webgpu', progress_callback } : { dtype: 'q8', device: 'wasm', progress_callback });
-    } catch (e) {
-      if (!gpu) throw e;
-      kokoro = await mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm', progress_callback });
+    const get = (useGpu) => mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', useGpu ? { dtype: 'fp32', device: 'webgpu', progress_callback } : { dtype: 'q8', device: 'wasm', progress_callback });
+    for (let tries = 0; ; tries++) {
+      try { kokoro = await get(gpu && tries === 0); break; } catch (e) {
+        if (tries >= 2) throw new Error('the voice model could not be downloaded from huggingface.co after 3 tries (' + e.message + '). Use ElevenLabs or an audio file instead.');
+        onMsg && onMsg('Voice download failed, trying again…'); await new Promise((r) => setTimeout(r, 2000 * (tries + 1)));
+      }
     }
     kokoroPct = 100;
     return kokoro;
@@ -174,6 +212,14 @@ export async function prepareEntry(e, onMsg) {
   const k = skey(e);
   if (cache.has(k)) return;
   if (e.file) return ensureFile(e);
+  if (e.voice === 'elevenlabs') {
+    const rec = await savedVoice(k); if (rec) { await useVoice(k, rec); return; }
+    let key = ''; try { key = localStorage.getItem('toon.elevenKey') || ''; } catch (err) { /* storage blocked */ }
+    if (!key) throw new Error('ElevenLabs voice not made yet: add your key in Say… > ElevenLabs, or set ELEVENLABS_API_KEY on the live server');
+    onMsg && onMsg('ElevenLabs: ' + e.text.slice(0, 40));
+    const r = await synth(key, { voice: e.voiceName, text: e.text, speed: e.speed });
+    await addVoice(k, r.audio, r.alignment); return;
+  }
   if (e.voice === 'kokoro') {
     const tts = await loadKokoro(onMsg);
     await serial(async () => {                       // one line at a time: the voice engine cannot run two at once
@@ -206,8 +252,6 @@ export function browserVoices() {
 const live = { sources: [], timers: [], token: 0 };
 export const pathOf = (a) => a.path || (kit.catalog && (kit.catalog.audio.find((x) => x.id === a.id) || {}).file) || null;
 
-// a looped sound with a length covers a stretch of the action, so it stretches with slow motion
-const loopLen = (p, a) => (!a.dur ? 0 : a.loop ? screenTime(p, a.t + a.dur) - screenTime(p, a.t) : a.dur);
 export function stopAudio() {
   live.token++;
   for (const s of live.sources) { try { s.stop(); } catch (e) { /* ignore */ } }
@@ -236,12 +280,11 @@ export async function startAudio(project, t) {
     const o = project.objects.find((x) => x.id === id);
     for (const e of project.speech[id]) {
       const dur = entryDur(e);
-      const at = screenTime(project, e.t);
-      if (at + dur < t) continue;
+      if (e.t + dur < t) continue;
       const c = cache.get(skey(e));
-      if (c) playBuffer(c.buffer, at - t, t - at, e.volume ?? 1);
+      if (c) playBuffer(c.buffer, e.t - t, t - e.t, e.volume ?? 1);
       else if ((e.voice || 'browser') === 'browser' && !e.file && 'speechSynthesis' in window) {
-        const delay = Math.max(0, at - t) * 1000;
+        const delay = Math.max(0, e.t - t) * 1000;
         live.timers.push(setTimeout(() => {
           const u = new SpeechSynthesisUtterance(e.text);
           const v = speechSynthesis.getVoices().find((x) => x.name === e.voiceName);
@@ -252,13 +295,13 @@ export async function startAudio(project, t) {
       }
     }
   }
-  for (const v of videoAudioEntries(project)) { const at = screenTime(project, v.t); if (at + v.dur >= t) playBuffer(v.buf, at - t, t - at, v.vol, false, 0); }
+  for (const v of videoAudioEntries(project)) if (v.t + v.dur >= t) playBuffer(v.buf, v.t - t, t - v.t, v.vol, false, 0);
   const tok = live.token;
-  const dk = duckOptions(project), dw = dk ? mergeWindows(windowsOf(project, dk, (e) => { const c = cache.get(skey(e)); return c ? c.buffer.duration : entryDur(e); }, (x) => screenTime(project, x)), dk.attack + dk.release) : null;
+  const dk = duckOptions(project), dw = dk ? mergeWindows(windowsOf(project, dk, (e) => { const c = cache.get(skey(e)); return c ? c.buffer.duration : entryDur(e); }), dk.attack + dk.release) : null;
   for (const a of [...(project.audio || []), ...(project.autoAudio || [])]) {
     const path = pathOf(a); if (!path) continue;
     const duck = dk && dw.length && isDuckable(path, dk) ? { wins: dw, opt: dk, t } : null;
-    const go = (buf) => { const at = screenTime(project, a.t), len = loopLen(project, a); if (tok === live.token && at + (len ? len : a.loop ? 1e9 : buf.duration) >= t) playBuffer(buf, at - t, t - at, a.vol ?? 0.8, !!a.loop, len, duck); };
+    const go = (buf) => { if (tok === live.token && a.t + (a.dur ? a.dur : a.loop ? 1e9 : buf.duration) >= t) playBuffer(buf, a.t - t, t - a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0, duck); };
     const buf = decoded.get(path);
     if (buf) go(buf); else loadKitAudio(path).then(go).catch(() => {});
   }
@@ -275,7 +318,7 @@ export async function mixToBuffer(project) {
   const sr = 44100, len = Math.ceil(project.duration * sr);
   const oc = new OfflineAudioContext(2, len, sr);
   let n = 0;
-  const dk = duckOptions(project), dw = dk ? mergeWindows(windowsOf(project, dk, (e) => { const c = cache.get(skey(e)); return c ? c.buffer.duration : entryDur(e); }, (x) => screenTime(project, x)), dk.attack + dk.release) : null;
+  const dk = duckOptions(project), dw = dk ? mergeWindows(windowsOf(project, dk, (e) => { const c = cache.get(skey(e)); return c ? c.buffer.duration : entryDur(e); }), dk.attack + dk.release) : null;
   const add = (buf, t, vol, loop, dur = 0, duck = false) => {
     const s = oc.createBufferSource(), g = oc.createGain();
     s.buffer = buf; s.loop = loop; g.gain.value = vol; s.connect(g); g.connect(oc.destination);
@@ -286,17 +329,21 @@ export async function mixToBuffer(project) {
     n++;
   };
   for (const id of Object.keys(project.speech || {})) for (const e of project.speech[id]) {
-    const c = cache.get(skey(e)); if (c) add(c.buffer, screenTime(project, e.t), e.volume ?? 1, false);
+    const c = cache.get(skey(e)); if (c) add(c.buffer, e.t, e.volume ?? 1, false);
   }
   for (const a of [...(project.audio || []), ...(project.autoAudio || [])]) {
     const path = pathOf(a); if (!path) continue;
     let b = decoded.get(path);
     if (!b) { try { b = await loadKitAudio(path); } catch (e) { continue; } }
-    add(b, screenTime(project, a.t), a.vol ?? 0.8, !!a.loop, loopLen(project, a), !!dk && isDuckable(path, dk));
+    add(b, a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0, !!dk && isDuckable(path, dk));
   }
-  for (const v of videoAudioEntries(project)) add(v.buf, screenTime(project, v.t), v.vol, false, v.dur);
+  for (const v of videoAudioEntries(project)) add(v.buf, v.t, v.vol, false, v.dur);
   if (!n) return null;
-  return oc.startRendering();
+  const out = await oc.startRendering();
+  let peak = 0;                                                     // impacts piling up on one frame would clip: scale the whole mix down instead
+  for (let c = 0; c < out.numberOfChannels; c++) for (const v of out.getChannelData(c)) if (Math.abs(v) > peak) peak = Math.abs(v);
+  if (peak > 0.97) for (let c = 0; c < out.numberOfChannels; c++) { const d = out.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= 0.97 / peak; }
+  return out;
 }
 export async function mixToWav(project) { const b = await mixToBuffer(project); return b ? encodeWav(b) : null; }
 export const hasBrowserVoices = (project) => Object.values(project.speech || {}).some((l) => l.some((e) => e.text && (e.voice === undefined || e.voice === 'browser')));

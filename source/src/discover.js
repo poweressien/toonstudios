@@ -42,6 +42,8 @@ const kitDocs = (x = {}) => {
   for (const id of x.styles || []) add('style:' + id, 'style', 'look', id + ' style', 'style look render ' + id, '"style":"' + id + '"', {});
   for (const id of x.moods || []) add('mood:' + id, 'mood', 'face', id + ' mood', 'face expression emotion mood ' + id, J({ who: 'a', do: 'express', mood: id, t: 0 }), {});
   const cmd = (id, text, use, note) => add('cmd:' + id, 'command', 'command', id, text, use, { note });
+  cmd('punch', 'punch fight strike blow hit a person connect two people boxing', J({ who: 'a', do: 'punch', target: 'b', t: 2 }), 'paired move: steps in, fist lands on the head, victim reacts and gets up ("result":"stagger" stays up)');
+  cmd('tackle', 'tackle charge rugby football take down two people fall together fight', J({ who: 'a', do: 'tackle', target: 'b', t: 2 }), 'paired move: runs in and both fall together, then get up');
   cmd('hit', 'hit knock down knockdown punch ragdoll physics fall flung thrown', J({ who: 'tunde', do: 'hit', t: 2, push: [1, 0], force: 7 }), 'physics knock-down, gets back up; collides with props and cars');
   cmd('ragdoll', 'ragdoll physics knocked out unconscious fall limp body thrown car crash', J({ who: 'tunde', do: 'ragdoll', t: 2, push: [1, 0], force: 7, dur: 3, recover: false }), 'full control: force, lift, dur, recover, blend, sound');
   cmd('break', 'break smash destroy fragments wood glass stone shatter table window crate wall explosion', J({ who: 'table', do: 'break', t: 3, type: 'wood', from: [-3, 0], force: 6 }), 'any prop breaks into physics fragments; type glass|wood|stone|plaster|metal');
@@ -54,13 +56,9 @@ const kitDocs = (x = {}) => {
     orbit: ['orbit camera around a subject circle dolly turntable reveal', J({ who: 'camera', do: 'orbit', center: [0, 1.5, 0], radius: 8, h: 3, from: 0, to: 180, dur: 4, t: 0 }), 'camera circles a point'],
     sweep: ['sweep camera dolly crane push in pull out move from to', J({ who: 'camera', do: 'sweep', from: { pos: [0, 2, 10], look: [0, 1.5, 0], fov: 40 }, to: { pos: [0, 2, 4], look: [0, 1.5, 0], fov: 40 }, dur: 3, t: 0 }), 'dolly / crane / push-in between two views'],
     whip: ['whip pan fast camera swish transition', J({ who: 'camera', do: 'whip', pos: [6, 2, 6], look: [0, 1.5, 0], dur: 0.3, t: 2 }), 'very fast pan to a new view'],
-    slowmo: ['slow motion slow-mo speed ramp bullet time freeze dramatic impact', J({ who: 'camera', do: 'slowmo', t: 2, dur: 1, rate: 0.25, ramp: 0.25 }), 'slow motion or speed ramp'],
-    focus: ['depth of field focus rack pull blur background bokeh cinematic', J({ who: 'camera', do: 'focus', target: [0, 1.5, 0], blur: 0.6, t: 0 }), 'depth of field and rack focus'],
-    ots: ['over the shoulder conversation dialogue reverse shot camera', J({ who: 'camera', do: 'ots', from: 'PERSON_A', to: 'PERSON_B', side: 'right', t: 0 }), 'over-the-shoulder shot'],
-    frame: ['framing close up closeup medium full wide shot two shot auto frame camera', J({ who: 'camera', do: 'frame', target: 'PERSON_A', shot: 'close', t: 0 }), 'auto-framed shot of one or more people'],
-    dollyzoom: ['dolly zoom vertigo effect realisation shock camera', J({ who: 'camera', do: 'dollyzoom', target: 'PERSON_A', from: 50, fov: 18, dur: 3, t: 0 }), 'vertigo effect'],
     crashzoom: ['crash zoom camera dramatic shock push zoom in', J({ who: 'camera', do: 'crashzoom', fov: 14, dur: 0.25, t: 2 }), 'sudden zoom in'],
     handheld: ['handheld camera shake documentary tension shaky', J({ who: 'camera', do: 'handheld', amount: 0.4, dur: 4, t: 0 }), 'adds hand-held camera shake'],
+    shot: ['camera shot angle closeup close up wide hero over shoulder orbit crane push in smooth framing view', J({ who: 'camera', do: 'shot', type: 'closeup', target: 'ada', move: 'push_in', t: 0, dur: 3 }), 'automatic smooth framing on a person or object'],
     seat: ['seat sit car vehicle driver passenger get in enter', J({ who: 'chidi', do: 'seat', car: 'car', seat: 'driver' }), 'put a person in a car seat (then travel the car)'],
     edit: ['edit change part colour scale move hide editable shape', J({ who: 'tower', do: 'edit', part: 'roof', color: '#c00', scale: 1.5, t: 2 }), 'change a part of an editable shape'],
   };

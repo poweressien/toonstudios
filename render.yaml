@@ -9,6 +9,8 @@ services:
     envVars:
       - key: TOONSTUDIO_SECRET
         generateValue: true        # Render makes a random secret; copy it from the Environment tab
+      - key: ELEVENLABS_API_KEY
+        sync: false                # your ElevenLabs key: type it in Render's Environment tab, never in the repo
       - key: TOONSTUDIO_PUBLIC
         value: site
       - key: TOONSTUDIO_ALLOWED_ORIGINS

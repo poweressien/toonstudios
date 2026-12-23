@@ -12,10 +12,10 @@ export function duckOptions(project) {
 // does this audio entry get ducked? (music tracks live under audio/music/)
 export const isDuckable = (path, o) => !!path && (o.targets === 'all' || (o.targets === 'music') === /\/music\//.test(path));
 // time ranges to duck under: explicit windows, else every dialogue line (start .. start + length + a short tail)
-export function windowsOf(project, o, durOf, onScreen = (t) => t) {      // onScreen: action time -> film time (slow motion)
-  if (o.windows) return o.windows.map((w) => [onScreen(w[0]), onScreen(w[1])]);
+export function windowsOf(project, o, durOf) {
+  if (o.windows) return o.windows;
   const out = [];
-  for (const id of Object.keys(project.speech || {})) for (const e of project.speech[id]) { const d = durOf(e); if (d > 0) { const at = onScreen(e.t); out.push([at, at + d + 0.15]); } }
+  for (const id of Object.keys(project.speech || {})) for (const e of project.speech[id]) { const d = durOf(e); if (d > 0) out.push([e.t, e.t + d + 0.15]); }
   return out;
 }
 // sort and merge ranges closer than `gap`, so one dip covers a quick back-and-forth conversation (and ramps never overlap)

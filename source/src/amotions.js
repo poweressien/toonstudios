@@ -16,6 +16,7 @@ const NAT = {
 };
 
 // The catalog's measured speeds run ahead of what the planted foot really covers, which shows as skating. Per-clip correction:
+const REAL_RUN = 'cmu_run_run_09_01';          // real captured run: bent arms, knee lift, lean
 const FOOT_CAL = { walk_neutral_01: 0.75, walk_cool_01: 0.78 };
 
 // Friendly names -> [clip, default seconds, mood]
@@ -182,7 +183,10 @@ function say(p, id, t0, o) {
   const dur = entryDur(e) || estDur(e.text);
   const l = (p.speech || (p.speech = {}))[id] || (p.speech[id] = []);
   l.push(e); l.sort((a, b) => a.t - b.t);
-  if (o.gesture !== 'none' && o.gesture !== false) {
+  let moving = false;                                  // someone speaking while walking keeps the walk: a talk gesture would make them glide
+  const a = evalPose(p, id, 'critter', t0);
+  for (let s = t0 + 0.1; s <= t0 + dur && !moving; s += 0.2) { const b = evalPose(p, id, 'critter', s); moving = Math.hypot(b.px - a.px, b.pz - a.pz) > 0.15; }
+  if (!moving && o.gesture !== 'none' && o.gesture !== false) {
     const clip = (o.gesture && o.gesture !== true && o.gesture !== 'talk') ? o.gesture : (TALK_FOR_MOOD[o.mood] || 'gestic_talk_neutral_0' + (1 + Math.floor((t0 * 7 + id.length) % 3)));
     dropClipsBetween(p, id, t0, t0 + dur);
     putClip(p, id, { t: t0, clip, loop: true, speed: 1, fade: 0.3 });
@@ -202,7 +206,7 @@ export const ACTOR_MOTIONS = {
   idle: { label: 'Idle (breathe)', fn: (p, id, t, o) => playClip(p, id, t, { clip: o.clip || DEFAULT_IDLE, dur: o.dur || 2, then: 'hold' }) },
   walk: { label: 'Walk to…', target: true, fn: (p, id, t, o) => locomotion(p, id, t, o, { clip: 'walk_neutral_01' }) },
   sneak: { label: 'Sneak to…', target: true, fn: (p, id, t, o) => locomotion(p, id, t, o, { clip: 'walk_slow_01' }) },
-  run: { label: 'Run to…', target: true, fn: (p, id, t, o) => locomotion(p, id, t, o, { clip: 'run_neutral_01' }) },
+  run: { label: 'Run to…', target: true, fn: (p, id, t, o) => locomotion(p, id, t, o, { clip: clipInfo(REAL_RUN, setOf(p, id)) ? REAL_RUN : 'run_neutral_01' }) },
   face: { label: 'Turn to face…', target: true, fn: face },
   play: { label: 'Play clip…', fn: playClip },
   say: { label: 'Say…', fn: say },
@@ -216,3 +220,13 @@ export const applyActorMotion = (p, id, name, t0, o = {}) => {
 };
 export const isActor = (p, id) => { const o = objOf(p, id); return !!(o && o.avatar); };
 export { cache, skey };
+
+// Getting up after a knockdown: the body blends from the floor into a low crouch, then pushes up (a straight blend looks like a spring-up).
+export function addGetUps(p) {
+  p.crouches = [];
+  for (const r of p.ragdolls || []) {
+    if (!r.recover || !r.dur) continue;
+    if (r.blend == null) r.blend = 1.3;
+    p.crouches.push({ who: r.who, t: r.t, hold: r.t + r.dur + r.blend * 0.75, up: 1.3 });
+  }
+}

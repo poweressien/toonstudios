@@ -4,6 +4,9 @@
 //  - exports are background JOBS with progress, status and a Cancel that always works (no more 30-minute blocking request)
 //  - a page that is replaced by another tab does NOT fight to take the link back (two tabs used to kick each other off forever)
 //  - on connect the page tells the server what film it holds, so a restarted server never works from a blank scene
+import { review } from './review.js';
+import { listAssets, getAsset, saveAsset, editAsset, deleteAsset, exportAssets, importAssets } from './library.js';
+import { skey, hasVoice, addVoice } from './speech.js';
 import { PRESETS as SHAPE_PRESETS } from './shapes.js';
 import { PRESETS as LOOK_PRESETS } from './look.js';
 import { MOOD_NAMES } from './actor.js';
@@ -34,9 +37,14 @@ export function initLive(api) {
   let ixCache = null, ixFor = undefined;
   const searchIndex = () => {                                   // rebuilt when the asset kit (un)loads
     const cat = kit.ready() ? kit.catalog : null;
-    if (!ixCache || ixFor !== cat) { ixCache = buildIndex(cat, { presets: Object.keys(SHAPE_PRESETS), worlds: ['city', 'village', 'compound', 'forest', 'desert', 'room'], styles: Object.keys(LOOK_PRESETS), moods: MOOD_NAMES, commands: ['edit', 'express', 'seat', 'orbit', 'sweep', 'whip', 'crashzoom', 'handheld', 'slowmo', 'focus', 'ots', 'frame', 'dollyzoom', 'compose', 'repeat'] }); ixFor = cat; }
+    if (!ixCache || ixFor !== cat) { ixCache = buildIndex(cat, { presets: Object.keys(SHAPE_PRESETS), worlds: ['city', 'village', 'compound', 'forest', 'desert', 'room'], styles: Object.keys(LOOK_PRESETS), moods: MOOD_NAMES, commands: ['edit', 'express', 'seat', 'orbit', 'sweep', 'whip', 'crashzoom', 'handheld', 'compose', 'repeat', 'shot'] }); ixFor = cat; }
     return ixCache;
   };
+
+  const PAGE = (() => { try { let v = sessionStorage.getItem('toon.page'); if (!v) { v = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('toon.page', v); } return v; } catch (e) { return Math.random().toString(36).slice(2, 10); } })();   // this tab, so a reconnect is not mistaken for a second tab
+  const outbox = [];                                   // answers that could not be delivered because the link dropped mid-command
+  const reply = (o) => { const t = JSON.stringify(o); try { if (ws && ws.readyState === 1) { ws.send(t); return; } } catch (e) { /* queued below */ } outbox.push(t); if (outbox.length > 8) outbox.shift(); };
+  window.addEventListener('beforeunload', (e) => { if (api.S.exporting) { e.preventDefault(); e.returnValue = ''; } });      // closing the tab would kill the export
 
   // ---- export jobs
   let job = null, lastEmit = 0;
@@ -63,7 +71,7 @@ export function initLive(api) {
       if (kind === 'props' && lib === 'styles') return Object.keys(LOOK_PRESETS).map((id) => ({ id, kind: 'style' }));
       if (kind === 'props' && lib === 'moods') return MOOD_NAMES.map((id) => ({ id, kind: 'mood', note: '{"do":"express","mood":"' + id + '"}' }));
       if (kind === 'props' && lib === 'worlds') return ['city', 'village', 'compound', 'forest', 'desert', 'room'].map((id) => ({ id, kind: 'world', note: '"world":{"type":"' + id + '","seed":1,"size":40}' }));
-      if (kind === 'props' && lib === 'commands') return ['edit', 'destroy', 'shatter', 'fall', 'express', 'drive(reverse)', 'seat', 'orbit', 'sweep', 'whip', 'crashzoom', 'handheld', 'slowmo', 'focus', 'ots', 'frame', 'dollyzoom', 'fx: rain snow fog motes embers lightning shockwave stars spark fire confetti money tyresmoke speedlines flash impactframe vignettepulse'].map((id) => ({ id, kind: 'command' }));
+      if (kind === 'props' && lib === 'commands') return ['edit', 'destroy', 'shatter', 'fall', 'express', 'drive(reverse)', 'seat', 'orbit', 'sweep', 'whip', 'crashzoom', 'handheld', 'fx: rain snow fog motes embers lightning shockwave stars spark fire confetti money tyresmoke speedlines flash impactframe vignettepulse'].map((id) => ({ id, kind: 'command' }));
       if (!kit.ready()) throw new Error('Asset kit is not loaded in ToonStudio. Ask the user to press "Load asset kit..." and pick the kit folder.');
       const c = kit.catalog, f = (filter || '').toLowerCase(), hit = (...s) => !f || s.join(' ').toLowerCase().includes(f);
       if (kind === 'people') return c.avatars.filter((a) => hit(a.id, a.name, a.appearance, a.gender)).map((a) => ({ id: a.id, appearance: a.appearance, gender: a.gender, wardrobe: a.wardrobe !== false }));
@@ -85,6 +93,7 @@ export function initLive(api) {
       const c = document.createElement('canvas'); c.width = w; c.height = h; { const cx = c.getContext('2d'); cx.drawImage(src, 0, 0, w, h); applyLook(cx, w, h, api.S.project); drawScreenFx(cx, w, h, api.S.project, t); drawCaptions(cx, w, h, api.S.project, t); }
       return { mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.86).split(',')[1] };
     },
+    async review(a) { await settle(15000); return review(api, a); },
     // ---- asset discovery: ranked search over every asset and capability (see discover.js)
     async find({ query, kind, category, limit = 12, inspect: id }) {
       const ix = searchIndex();
@@ -98,6 +107,20 @@ export function initLive(api) {
       const ix = searchIndex(), films = api.S.film.all();
       return scriptAssets(ix, { scenes: films.map((p) => ({ cast: p.objects.filter((o) => o.avatar).map((o) => ({ avatar: o.avatar })), props: p.objects.filter((o) => o.glb).map((o) => ({ glb: o.glb })), audio: (p.audio || []).filter((a) => a.id).map((a) => ({ id: a.id })) })) });
     },
+    // saved custom assets (library.js)
+    async asset({ op, name, kind, data, note, changes, pack }) {
+      if (op === 'list') return { assets: listAssets() };
+      if (op === 'get') { const a = getAsset(name); if (!a) throw new Error('no asset named "' + name + '"'); return { name, ...a }; }
+      if (op === 'save') return saveAsset(name, kind, data, note);
+      if (op === 'edit') return editAsset(name, changes || {}, note);
+      if (op === 'delete') return deleteAsset(name);
+      if (op === 'export') return exportAssets();
+      if (op === 'import') return importAssets(pack);
+      throw new Error('unknown asset action ' + op);
+    },
+    // voices made by the server (ElevenLabs) are kept in this browser
+    async voice_missing({ lines }) { const out = []; for (const l of lines) if (!(await hasVoice(skey({ voice: 'elevenlabs', voiceName: l.voiceName, text: l.text })))) out.push(l); return { missing: out }; },
+    async voice_put({ voiceName, text, audio, alignment }) { return { seconds: +(await addVoice(skey({ voice: 'elevenlabs', voiceName, text }), audio, alignment)).toFixed(2) }; },
     // named film snapshots kept in this browser (localStorage), so they survive reloads and sessions
     async project_store({ op, name, to }) {
       const KEY = 'toon.proj.', ok = (n) => /^[\w][\w .\-]{0,59}$/.test(n || '');
@@ -158,7 +181,7 @@ export function initLive(api) {
       emitJob(true);
       api.doExport(kind, { ac, progress: (f, m) => { job.frac = f; job.msg = m; emitJob(); } })
         .then((r) => { job.state = 'done'; job.frac = 1; job.msg = kind === 'still' ? 'saved to Downloads' : 'finished: the file is in the Downloads folder'; job.result = r; emitJob(true); })
-        .catch((e) => { job.state = e && e.message === 'cancelled' ? 'cancelled' : 'error'; job.msg = (e && e.message) || String(e); emitJob(true); });
+        .catch((e) => { job.state = e && e.message === 'cancelled' ? 'cancelled' : 'error'; job.msg = (e && e.message) || String(e); if (job.state === 'cancelled') job.msg = ac.byUser ? 'the Cancel button was pressed in the ToonStudio tab' : 'cancelled by an export cancel command'; emitJob(true); });
       await sleep(400);
       return jobInfo();
     },
@@ -170,8 +193,8 @@ export function initLive(api) {
 
   // ---- network resilience (v7): HTTP long-poll fallback for networks that block WebSockets, heartbeat, wake lock
   class PollSock {                                   // looks like a WebSocket, talks plain HTTPS (works where wss:// is filtered)
-    constructor(host, key) { this.base = `${/^(localhost|127\.)/.test(host) ? 'http' : 'https'}://${host}/poll/`; this.key = encodeURIComponent(key); this.readyState = 0; this.open(); }
-    url(op) { return `${this.base}${op}?key=${this.key}${this.sid ? '&sid=' + this.sid : ''}`; }
+    constructor(host, key) { this.page = PAGE; this.base = `${/^(localhost|127\.)/.test(host) ? 'http' : 'https'}://${host}/poll/`; this.key = encodeURIComponent(key); this.readyState = 0; this.open(); }
+    url(op) { return `${this.base}${op}?page=${this.page}&key=${this.key}${this.sid ? '&sid=' + this.sid : ''}`; }
     async open() {
       try {
         const r = await fetch(this.url('open'), { method: 'POST' }); if (!r.ok) throw new Error('http ' + r.status);
@@ -201,7 +224,12 @@ export function initLive(api) {
   }
   function startBeat() {                              // a Worker timer is not throttled like a page timer in a background tab
     if (beat) return;
-    const tick = () => { if (!ws || ws.readyState !== 1) return; send({ event: 'ping' }); if (Date.now() - lastRx > 35000) { try { ws.close(); } catch (e) { /* ignore */ } } };
+    let last = Date.now();
+    const tick = () => {
+      const gap = Date.now() - last; last = Date.now();
+      if (!ws || ws.readyState !== 1) return; send({ event: 'ping' });
+      if (gap > 20000) { lastRx = Date.now(); return; }        // the page itself was frozen (heavy render, sleeping laptop): the link is not dead, give it a chance
+      if (Date.now() - lastRx > 45000) { try { ws.close(); } catch (e) { /* ignore */ } } };
     try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(1),10000)'], { type: 'text/javascript' }))); w.onmessage = tick; beat = w; }
     catch (e) { beat = setInterval(tick, 10000); }
   }
@@ -211,7 +239,7 @@ export function initLive(api) {
     if (ws) return;
     label('Live: connecting…', false);
     let sock; opened = false;
-    const wsUrl = cloud ? `${/^(localhost|127\.)/.test(cloud) ? 'ws' : 'wss'}://${cloud}/relay?key=${encodeURIComponent(token)}` : `ws://127.0.0.1:${port}/${token ? '?token=' + encodeURIComponent(token) : ''}`;
+    const wsUrl = cloud ? `${/^(localhost|127\.)/.test(cloud) ? 'ws' : 'wss'}://${cloud}/relay?key=${encodeURIComponent(token)}&page=${PAGE}` : `ws://127.0.0.1:${port}/?page=${PAGE}${token ? '&token=' + encodeURIComponent(token) : ''}`;
     try { sock = cloud && (usePoll() || (fails >= 2 && !everOpen)) ? new PollSock(cloud, token) : new WebSocket(wsUrl); } catch (e) { label('Live link', false); return; }
     if (cloud && !(sock instanceof PollSock)) setTimeout(() => { if (ws === sock && sock.readyState === 0) { try { sock.close(); } catch (e) { /* ignore */ } } }, 9000);   // a filtered network never answers
     ws = sock;
@@ -222,16 +250,18 @@ export function initLive(api) {
       if (m.pong) return;
       if (m.hello) {
         fails = 0; label('Live: ready, waiting for Claude', true); api.toast('Live link connected. Claude can now build scenes here.', 2500);
+        while (outbox.length && ws === sock) sock.send(outbox.shift());
         send({ event: 'sync', script: api.S.lastScript || null, edited: api.sourceEdited(), scenes: api.S.film.list(), name: api.S.project.name, voices: voices(), export: jobInfo() });
         return;
       }
       if (!m.id) return;
       claudeAt = Date.now(); label('Live: Claude linked', true);
-      try { const fn = H[m.cmd]; if (!fn) throw new Error('unknown command ' + m.cmd); if (api.S.exporting && ['load', 'shot', 'scenes', 'control'].includes(m.cmd)) throw new Error('An export is running in ToonStudio. Wait for it to finish (toonstudio_status) or cancel it with toonstudio_export action cancel.');
-        const result = await fn(m); sock.send(JSON.stringify({ id: m.id, result })); }
-      catch (e) { try { sock.send(JSON.stringify({ id: m.id, error: e.message || String(e) })); } catch (e2) { /* socket closed meanwhile */ } }
+      try { const fn = H[m.cmd]; if (!fn) throw new Error('unknown command ' + m.cmd); if (api.S.exporting && ['load', 'shot', 'review', 'scenes', 'control'].includes(m.cmd)) throw new Error('An export is running in ToonStudio. Wait for it to finish (toonstudio_status) or cancel it with toonstudio_export action cancel.');
+        const result = await fn(m); reply({ id: m.id, result }); }
+      catch (e) { reply({ id: m.id, error: e.message || String(e) }); }
     };
     sock.onclose = (ev) => {
+      if (ws && ws !== sock) return;      // an old socket of ours closing late
       ws = null;
       if (ev && ev.code === 4000) {         // another page took the link: stay quiet instead of fighting for it
         want = false; try { localStorage.setItem('toon.live', '0'); } catch (e) { /* ignore */ }

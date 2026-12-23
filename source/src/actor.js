@@ -1,11 +1,15 @@
 import { travelled } from './attach.js';
+import { gaitTable, gaitTime, isGait } from './gait.js';
+import { needsCycle, cycleClip } from './cycle.js';
 // Realistic actor: a GLB avatar driven by mocap clips (project.clips[id]) + lip-sync/face (project.speech[id]).
 // The object keeps using ToonStudio's normal px/pz/ry/scale channels, so dragging, keys and camera all still work.
 import * as THREE from 'three';
 import { kit } from './kit.js';
+import { rotateWorld } from './ik.js';
 import { speechState } from './speech.js';
 import { repaintActor, addAccessories } from './wardrobe.js';
-import { applyLook, applyReach, applyCarry, applySeatLegs } from './ik.js';
+import { applyLook, applyReach, applyCarry, applySeatLegs, twoBone, bonesOf, facing } from './ik.js';
+const _pq = new THREE.Quaternion();
 import { applyBody, poseState } from './rigfx.js';
 import { bodies } from './bodies.js';
 import { rampProfile } from './ramp.js';
@@ -15,8 +19,11 @@ export const ACTOR_SCALE = 1.75;           // real metres -> ToonStudio units (a
 const D = Math.PI / 180;
 export const DEFAULT_IDLE = 'idle_breathe_01';
 
+const SMILE_GAIN = { mouthsmileleft: 1.5, mouthsmileright: 1.5, cheeksquintleft: 1.3, cheeksquintright: 1.3 };
 const MOODS = {
-  happy: { MouthSmileLeft: 0.75, MouthSmileRight: 0.75, CheekSquintLeft: 0.4, CheekSquintRight: 0.4 },
+  smile: { MouthSmileLeft: 0.85, MouthSmileRight: 0.85, CheekSquintLeft: 0.6, CheekSquintRight: 0.6, EyeSquintLeft: 0.3, EyeSquintRight: 0.3 },
+  happy: { MouthSmileLeft: 1, MouthSmileRight: 1, MouthUpperUpLeft: 0.35, MouthUpperUpRight: 0.35, MouthLowerDownLeft: 0.15, MouthLowerDownRight: 0.18, JawOpen: 0.08, CheekSquintLeft: 0.85, CheekSquintRight: 0.85, EyeSquintLeft: 0.4, EyeSquintRight: 0.4 },
+  grin: { MouthSmileLeft: 1, MouthSmileRight: 1, MouthUpperUpLeft: 0.4, MouthUpperUpRight: 0.48, MouthLowerDownLeft: 0.25, MouthLowerDownRight: 0.3, JawOpen: 0.18, CheekSquintLeft: 1, CheekSquintRight: 1, EyeSquintLeft: 0.5, EyeSquintRight: 0.5 },
   sad: { BrowInnerUp: 0.8, MouthFrownLeft: 0.6, MouthFrownRight: 0.6, EyeSquintLeft: 0.2, EyeSquintRight: 0.2 },
   angry: { BrowDownLeft: 0.9, BrowDownRight: 0.9, NoseSneerLeft: 0.4, NoseSneerRight: 0.4, MouthPressLeft: 0.3, MouthPressRight: 0.3 },
   surprised: { BrowInnerUp: 0.8, BrowOuterUpLeft: 0.7, BrowOuterUpRight: 0.7, EyeWideLeft: 0.8, EyeWideRight: 0.8, JawOpen: 0.25 },
@@ -27,7 +34,7 @@ const MOODS = {
   menace: { BrowDownLeft: 0.7, BrowDownRight: 0.7, MouthSmileLeft: 0.35, MouthSmileRight: 0.35, EyeSquintLeft: 0.45, EyeSquintRight: 0.45 },
   tired: { EyeBlinkLeft: 0.55, EyeBlinkRight: 0.55, BrowInnerUp: 0.3, MouthFrownLeft: 0.2, MouthFrownRight: 0.2 },
   shout: { JawOpen: 0.7, BrowDownLeft: 0.8, BrowDownRight: 0.8, MouthStretchLeft: 0.4, MouthStretchRight: 0.4 },
-  laugh: { MouthSmileLeft: 0.9, MouthSmileRight: 0.9, JawOpen: 0.45, CheekSquintLeft: 0.7, CheekSquintRight: 0.7, EyeSquintLeft: 0.5, EyeSquintRight: 0.5 },
+  laugh: { MouthSmileLeft: 1, MouthSmileRight: 1, MouthUpperUpLeft: 0.6, MouthUpperUpRight: 0.6, MouthLowerDownLeft: 0.22, MouthLowerDownRight: 0.26, JawOpen: 0.5, CheekSquintLeft: 0.7, CheekSquintRight: 0.7, EyeSquintLeft: 0.5, EyeSquintRight: 0.5 },
   wink: { EyeBlinkLeft: 1, MouthSmileLeft: 0.5, MouthSmileRight: 0.3, CheekSquintLeft: 0.5 },
   neutral: {},
   smug: { MouthSmileLeft: 0.5, MouthSmileRight: 0.15, BrowOuterUpLeft: 0.5, EyeSquintLeft: 0.3, EyeSquintRight: 0.3 },
@@ -48,7 +55,45 @@ export const MOOD_NAMES = Object.keys(MOODS);
 
 // Walk/run clips must stay in place (the engine does the travelling). Any net drift left in a position track
 // moves the body twice and snaps back on every loop, so take that straight-line drift out.
+// low crouch used while getting up (project.crouches, see amotions.js): hips drop, chest leans, feet stay planted
+function applyCrouch(model, root, project, id, time) {
+  const c = project.crouches && project.crouches.find((e) => e.who === id && time >= e.t && time < e.hold + e.up); if (!c) return;
+  const u = Math.max(0, (time - c.hold) / c.up), k = 1 - u * u * (3 - 2 * u); if (k < 0.002) return;
+  const b = bonesOf(model); if (!b.pelvis || !b.legL.t || !b.legR.t) return;
+  root.updateMatrixWorld(true);
+  const feet = [b.legL, b.legR].map((l) => ({ l, p: l.f.getWorldPosition(new THREE.Vector3()), q: l.f.getWorldQuaternion(new THREE.Quaternion()) }));
+  const fw = facing(b, root), right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), fw).normalize();
+  const hip = b.pelvis.getWorldPosition(new THREE.Vector3()), drop = (hip.y - (feet[0].p.y + feet[1].p.y) / 2) * 0.48 * k;
+  hip.y -= drop; hip.addScaledVector(fw, -drop * 0.35); b.pelvis.parent.worldToLocal(hip); b.pelvis.position.copy(hip); b.pelvis.updateMatrixWorld(true);
+  for (const n of [b.sp1, b.sp2]) if (n) rotateWorld(n, new THREE.Quaternion().setFromAxisAngle(right, 0.34 * k));
+  if (b.head) rotateWorld(b.head, new THREE.Quaternion().setFromAxisAngle(right, -0.35 * k));
+  for (const { l, p, q } of feet) {
+    twoBone(l.t, l.c, l.f, p, fw, 0.995, 0.02);
+    l.f.parent.getWorldQuaternion(_pq); l.f.quaternion.copy(_pq.invert().multiply(q)); l.f.updateWorldMatrix(false, true);
+  }
+}
+// hit but still standing: head snaps back, chest follows, then he recovers (fight.js)
+function applyFlinch(model, root, project, id, time) {
+  const f = project.flinches && project.flinches.find((e) => e.who === id && time >= e.t && time < e.t + 0.9); if (!f) return;
+  const u = time - f.t, k = u < 0.09 ? u / 0.09 : Math.max(0, 1 - (u - 0.09) / 0.81) ** 2;
+  const right = new THREE.Vector3(Math.cos(root.rotation.y), 0, -Math.sin(root.rotation.y));
+  model.traverse((n) => {
+    if (!n.isBone) return;
+    const amt = /head$/i.test(n.name) ? 0.55 : /spine1$|spine2$/i.test(n.name) ? 0.18 : 0; if (!amt) return;
+    rotateWorld(n, new THREE.Quaternion().setFromAxisAngle(right, -amt * k));
+  });
+}
+// clench the hands while fighting (the capture skeleton curls a finger around its local z axis)
+function applyFists(model, project, id, time) {
+  if (!project.fists) return;
+  for (const f of project.fists) {
+    if (f.who !== id || time < f.t || time > f.end + 0.2) continue;
+    const w = Math.min(1, (time - f.t) / 0.15, (f.end + 0.2 - time) / 0.2), side = new RegExp('_?' + f.hand + '_?finger(\\d+)$', 'i');
+    model.traverse((n) => { const m = n.isBone && side.exec((n.name || '').replace(/\s+/g, '_')); if (!m) return; const thumb = m[1][0] === '0'; n.rotateZ((thumb ? 0.35 : 1.25) * w); });
+  }
+}
 const inPlaceCache = new WeakMap();
+const usable = (c) => (needsCycle(c.name) ? cycleClip(c) : c);          // real runs are looped first (cycle.js)
 function inPlace(clip) {
   let c = inPlaceCache.get(clip); if (c) return c;
   c = clip.clone();
@@ -111,8 +156,8 @@ export function buildActor(o) {
     }
   });
   const setMorph = (name, v) => {
-    const key = name.toLowerCase();
-    for (const m of morphMeshes) { const i = m.by[key]; if (i !== undefined) m.mesh.morphTargetInfluences[i] = Math.max(m.mesh.morphTargetInfluences[i], v); }
+    const key = name.toLowerCase(), gv = v * (SMILE_GAIN[key] || 1);      // these capture-head shapes are shallow: push them past 1
+    for (const m of morphMeshes) { const i = m.by[key]; if (i !== undefined) m.mesh.morphTargetInfluences[i] = Math.max(m.mesh.morphTargetInfluences[i], gv); }
   };
 
   if (scene && o.mannequin) {     // neutral clay mannequin (blocking / previs / stunt dummy): no textures, no hair, no wardrobe
@@ -125,7 +170,7 @@ export function buildActor(o) {
   const act = (name) => {
     if (!clips || !clips[name]) return null;
     let a = actions.get(name);
-    if (!a) { a = mixer.clipAction(/walk|run|sneak/.test(name) ? inPlace(clips[name]) : clips[name]); a.play(); a.enabled = false; actions.set(name, a); }
+    if (!a) { a = mixer.clipAction(/walk|run|sneak/.test(name) ? inPlace(usable(clips[name])) : clips[name]); a.play(); a.enabled = false; actions.set(name, a); }
     return a;
   };
 
@@ -155,7 +200,12 @@ export function buildActor(o) {
       let idx = -1;
       for (let i = 0; i < list.length; i++) if (list[i].t <= time + 1e-6) idx = i; else break;
       const local = (e, t) => {
-        const c = clips[e.clip]; if (!c) return null;
+        if (!clips[e.clip]) return null;
+        const c = usable(clips[e.clip]);
+        if (isGait(e.clip) && e.loop !== false && !(pose.seated > 0.01)) {       // feet follow the ground covered (gait.js)
+          const gt = gaitTime(gaitTable(o.avatar, model, root, inPlace(c)), project, o.id, e, t, ACTOR_SCALE * pose.scale * (o.body ? o.body.height ?? 1 : 1));
+          if (gt !== null) return Math.min(gt, c.duration - 1e-4);
+        }
         // walk cycle advances with distance covered, so feet slow down with the body
         const el = e.ramp ? rampProfile(e.ramp.v * (e.ramp.T - e.ramp.R), e.ramp.v, e.ramp.R).dist(t - e.t) / e.ramp.v : t - e.t;
         let lt = el * (e.speed || 1) + (e.off || 0);
@@ -182,7 +232,7 @@ export function buildActor(o) {
       for (const b of snap) { b.p.copy(b.n.position); b.q.copy(b.n.quaternion); }
       try { root.updateMatrixWorld(true); const gait = (e) => (e && /^(walk|run)_(neutral|cool|fast|slow|stroll)/.test(e.clip) ? (/^run/.test(e.clip) ? 9 : 4) * D : 0);
         const gc = gait(cur), gp = w < 1 ? gait(prev) : 0;          // faded with the clips, so starting and stopping never pops
-        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyReach(model, root, project, o.id, time); applyLook(model, root, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
+        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyCrouch(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
 
       if (fl) {                                                          // limbs flop and settle
         const amp = (fl.e.flail ?? 1) * Math.exp(-fl.u * 1.3) * (fl.ang > 0.02 ? 1 : 0);
@@ -234,6 +284,9 @@ export function buildGlbProp(o) {
     const box = new THREE.Box3().setFromObject(scene), c = box.getCenter(new THREE.Vector3());
     scene.position.set(-c.x, -box.min.y, -c.z);
     const inner = new THREE.Group(); inner.add(scene); inner.scale.setScalar(gs); root.add(inner);
+    if (Array.isArray(o.stretch)) inner.scale.set(gs * (+o.stretch[0] || 1), gs * (+o.stretch[1] || 1), gs * (+o.stretch[2] || 1));   // reshape: [width, height, depth]
+    if (o.color && !veh) scene.traverse((n) => { if (n.isMesh && n.material && n.material.name === 'paintable') { n.material = n.material.clone(); n.material.color.set(o.color); } });
+    if (o.tint) scene.traverse((n) => { if (!n.isMesh) return; const tinted = (m) => { const c = m.clone(); if (c.color && !/glass|window|windscreen/i.test(c.name || '')) c.color.multiply(new THREE.Color(o.tint)); return c; }; n.material = Array.isArray(n.material) ? n.material.map(tinted) : tinted(n.material); });
     if (veh) {
       if (veh.yaw) inner.rotation.y = veh.yaw * D;
       const glassRe = veh.glass ? new RegExp(veh.glass, 'i') : null;

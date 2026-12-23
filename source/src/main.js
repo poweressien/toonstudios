@@ -2,6 +2,7 @@ import { motionCheck } from './motioncheck.js';
 import { Stage } from './stage.js';
 import { Timeline } from './timeline.js';
 import { newProject, addObject, removeObject, findObject, kindOf, resetCamera } from './model.js';
+import { listAssets, getAsset, saveAsset, deleteAsset, exportAssets, importAssets } from './library.js';
 import { SPECIES } from './rigs.js';
 import { PROP_TYPES } from './props.js';
 import { SETS } from './sets.js';
@@ -15,6 +16,7 @@ import { EXAMPLES, BRIEF, SCENE_BRIEF } from './brief.js';
 import { kit } from './kit.js';
 import { ACTOR_MOTIONS, ALIAS, clipInfo } from './amotions.js';
 import { MOOD_NAMES } from './actor.js';
+import { review } from './review.js';
 import { startAudio, stopAudio, prepareAll, prepareSceneAudio, mixToWav, mixToBuffer, hasBrowserVoices, importAudioFile, loadKitAudio, browserVoices, KOKORO_VOICES, cache, userAudio, entryDur, audioCtx, pathOf, kokoroStatus } from './speech.js';
 import { SKIN, HAIR, FABRIC_NAMES, ACCESSORIES, wardrobe } from './wardrobe.js';
 import { validateScene, summarize, boundsOf } from './qc.js';
@@ -25,7 +27,6 @@ import { importVideoFile, restoreVideos, syncPreview, videoList, missingVideo } 
 import { initFilm } from './film.js';
 import { activeCaptions, applyLook, drawScreenFx, drawCaptions } from './overlay.js';
 import { realBrief } from './realbrief.js';
-import { actionTime, screenTime } from './timewarp.js';
 import { saveBlob } from './exporter.js';
 
 const STARTERS = {
@@ -123,8 +124,6 @@ function afterProjectChange(rebuild = true) {
   buildObjList(); buildInspector(); buildSoundList(); frame(); tl.draw(); autosave(); if (S.film) S.film.render();
 }
 
-// the playhead S.t is film (screen) time; keys, motions and sounds are stored in action time (they differ after slow motion)
-const cursor = () => actionTime(S.project, S.t);
 function frame() {
   stage.selected = S.selected;
   if (!S.exporting) syncPreview(S.project, S.t, S.playing);
@@ -157,6 +156,7 @@ function buildLeft() {
     afterProjectChange(true);
   };
   renderCharChips();
+  initAssets();
   const ap = $('#addProps');
   ap.innerHTML = Object.entries(PROP_TYPES).map(([k, v]) => `<button data-pt="${k}">+ ${v.label}</button>`).join('');
   ap.onclick = (e) => {
@@ -166,6 +166,37 @@ function buildLeft() {
     const o = addObject(S.project, { type: pt, at: [-2 + (n % 6) * 2, 1.5], text: pt === 'text' ? 'BONK!' : undefined });
     S.selected = o.id; afterProjectChange(true);
   };
+}
+
+// ---------------------------------------------------------------- my assets (saved, reusable people and props; see library.js)
+const ASSET_FIELDS = ['avatar', 'skin', 'hair', 'outfit', 'lower', 'elder', 'acc', 'legs', 'mannequin', 'glb', 'design', 'color', 'tint', 'stretch', 'gscale', 'anim', 'animSpeed', 'parts', 'preset', 'compose', 'size', 'roof', 'radius', 'breakable', 'pieces', 'solid', 'r', 'phys', 'text'];
+function renderAssets() {
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const list = listAssets();
+  $('#myAssets').innerHTML = list.length ? list.map((a) => `<button data-as="${esc(a.name)}" title="Click to add, right-click to delete">+ ${esc(a.name)}</button>`).join('') : '<span class="tip">Select a person or prop, then Save selected.</span>';
+}
+function initAssets() {
+  $('#myAssets').onclick = (e) => {
+    const name = e.target.closest('button')?.dataset.as; const a = name && getAsset(name); if (!a) return;
+    snap(true);
+    const o = addObject(S.project, { ...(a.kind === 'prop' && !a.data.glb && !a.data.design ? { type: 'crate' } : {}), ...a.data, kind: a.kind === 'cast' ? 'critter' : 'prop', at: [-2 + (S.project.objects.length % 5), 1.5] });
+    S.selected = o.id; afterProjectChange(true);
+  };
+  $('#myAssets').oncontextmenu = (e) => { const name = e.target.closest('button')?.dataset.as; if (!name) return; e.preventDefault(); if (confirm(`Delete the asset "${name}"?`)) { deleteAsset(name); renderAssets(); } };
+  $('#asSave').onclick = () => {
+    const ob = S.selected && findObject(S.project, S.selected); if (!ob) return toast('Select a person or prop first');
+    const name = prompt('Save as asset named:', ob.name); if (!name) return;
+    const data = {}; for (const k of ASSET_FIELDS) if (ob[k] != null) data[k] = ob[k];
+    if (ob.type && ob.type !== 'glb' && ob.type !== 'custom') data.type = ob.type;
+    const keys = S.project.tracks[ob.id] || {}, size = (ob.kind === 'critter' ? keys.scale : keys.s)?.[0]?.v;
+    if (size != null) data[ob.kind === 'critter' ? 'scale' : 's'] = size;
+    try { const r = saveAsset(name, ob.kind === 'critter' ? 'cast' : 'prop', JSON.parse(JSON.stringify(data))); renderAssets(); toast(r.kept ? `Saved. In a script: "asset":"${name}"` : 'Saved for this visit only (browser storage is blocked)'); } catch (e) { toast(e.message, 5000); }
+  };
+  $('#asExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(exportAssets(), null, 1)], { type: 'application/json' })); a.download = 'toonstudio-assets.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  $('#asImport').onclick = () => $('#asFile').click();
+  $('#asFile').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const r = importAssets(JSON.parse(await f.text())); renderAssets(); toast(`Imported ${r.imported} asset(s)`); } catch (err) { toast(err.message, 5000); } };
+  window.addEventListener('toon-assets', renderAssets);        // Claude changed the library through the live link
+  renderAssets();
 }
 
 // ---------------------------------------------------------------- characters: library, add, designer
@@ -391,12 +422,12 @@ function buildInspector() {
     const set = (v) => {
       snap();
       v = Number(v); if (!isFinite(v)) return;
-      setKey(S.project, id, ch, cursor(), v, 'ease');
+      setKey(S.project, id, ch, S.t, v, 'ease');
       frame(); tl.draw(); autosave();
     };
     rng.oninput = () => { num.value = (+rng.value).toFixed(2); set(rng.value); };
     num.onchange = () => { rng.value = num.value; set(num.value); };
-    r.querySelector('label').ondblclick = () => { if (keyAt(S.project, id, ch, cursor())) { snap(true); const k = getKeys(S.project, id, ch); const i = k.findIndex((x) => Math.abs(x.t - cursor()) < 0.0006); k.splice(i, 1); if (!k.length) delete S.project.tracks[id][ch]; frame(); tl.draw(); } };
+    r.querySelector('label').ondblclick = () => { if (keyAt(S.project, id, ch, S.t)) { snap(true); const k = getKeys(S.project, id, ch); const i = k.findIndex((x) => Math.abs(x.t - S.t) < 0.0006); k.splice(i, 1); if (!k.length) delete S.project.tracks[id][ch]; frame(); tl.draw(); } };
   });
   const bind = (sel, fn) => { const el = body.querySelector(sel); if (el) el.oninput = () => { snap(); fn(el.value); }; };
   bind('#fName', (v) => { obj.name = v || obj.name; buildObjList(); tl.draw(); autosave(); });
@@ -429,12 +460,12 @@ function refreshInspectorValues() {
   if (!id || !rows.length) return;
   const kind = kindOf(S.project, id);
   if (!kind) return;
-  const pose = evalPose(S.project, id, kind, cursor());
+  const pose = evalPose(S.project, id, kind, S.t);
   for (const r of rows) {
     const v = pose[r.ch];
     if (document.activeElement !== r.rng) r.rng.value = v;
     if (document.activeElement !== r.num) r.num.value = (+v).toFixed(2);
-    r.kd.classList.toggle('k', !!keyAt(S.project, id, r.ch, cursor()));
+    r.kd.classList.toggle('k', !!keyAt(S.project, id, r.ch, S.t));
   }
 }
 
@@ -465,8 +496,8 @@ view.addEventListener('pointermove', (e) => {
   const [x, y] = ndc(e), g = stage.groundPoint(x, y);
   if (!g) return;
   if (!vdrag.moved) { snap(true); vdrag.moved = true; }
-  setKey(S.project, vdrag.id, 'px', cursor(), +g[0].toFixed(2), 'ease');
-  setKey(S.project, vdrag.id, 'pz', cursor(), +g[1].toFixed(2), 'ease');
+  setKey(S.project, vdrag.id, 'px', S.t, +g[0].toFixed(2), 'ease');
+  setKey(S.project, vdrag.id, 'pz', S.t, +g[1].toFixed(2), 'ease');
   frame(); tl.draw(); autosave();
 });
 view.addEventListener('pointerup', () => { vdrag = null; });
@@ -477,9 +508,9 @@ function defaultHint() { setHint('Click a character to select • drag it to mov
 function runPending(to) {
   const pm = S.pendingMotion; S.pendingMotion = null; defaultHint();
   snap(true);
-  const end = applyMotion(S.project, pm.id, pm.kind, pm.name, cursor(), { to });
-  extendTo(end);
-  S.t = Math.min(screenTime(S.project, end), S.project.duration);
+  const end = applyMotion(S.project, pm.id, pm.kind, pm.name, S.t, { to });
+  S.t = Math.min(end, S.project.duration);
+  if (end > S.project.duration) { S.project.duration = Math.ceil(end * 2) / 2; $('#durIn').value = S.project.duration; }
   frame(); tl.draw(); autosave();
 }
 
@@ -488,12 +519,12 @@ $('#bKey').onclick = () => {
   if (!S.selected) return toast('Select something first');
   snap(true);
   const kind = kindOf(S.project, S.selected);
-  writePoseKeys(S.project, S.selected, kind, cursor(), evalPose(S.project, S.selected, kind, cursor()), 'ease');
+  writePoseKeys(S.project, S.selected, kind, S.t, evalPose(S.project, S.selected, kind, S.t), 'ease');
   frame(); tl.draw(); autosave();
 };
 $('#bDelKey').onclick = () => {
   if (!S.selected) return;
-  snap(true); removeAllKeysAt(S.project, S.selected, cursor());
+  snap(true); removeAllKeysAt(S.project, S.selected, S.t);
   frame(); tl.draw(); autosave();
 };
 $('#bMotion').onclick = () => {
@@ -511,9 +542,9 @@ $('#bMotion').onclick = () => {
     return;
   }
   snap(true);
-  const end = applyMotion(S.project, S.selected, kind, name, cursor(), {});
-  extendTo(end);
-  S.t = Math.min(screenTime(S.project, end), S.project.duration);
+  const end = applyMotion(S.project, S.selected, kind, name, S.t, {});
+  if (end > S.project.duration) { S.project.duration = Math.ceil(end * 2) / 2; $('#durIn').value = S.project.duration; }
+  S.t = Math.min(end, S.project.duration);
   frame(); tl.draw(); autosave();
 };
 $('#bPlay').onclick = togglePlay;
@@ -628,7 +659,7 @@ async function doExport(kind, hooks = {}) {
     } catch (e) { tabStream = null; browserVoiceNote = ' Browser voices were NOT recorded (tab audio capture was declined).'; }
   }
   modal(`<h2>${kind === 'webm' ? 'Recording video' : kind === 'mp4' ? 'Rendering MP4' : 'Rendering frames'}</h2><p id="exMsg">Starting…</p><div class="bar"><i id="exBar"></i></div><div class="mrow"><button id="exStop">Cancel</button></div>`);
-  $('#exStop').onclick = () => { $('#exStop').textContent = 'Cancelling…'; ac.abort(); };
+  $('#exStop').onclick = () => { $('#exStop').textContent = 'Cancelling…'; ac.byUser = true; ac.abort(); };
   const prog = (f, m) => { const b = $('#exBar'), t = $('#exMsg'); if (b) b.style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; if (t) t.textContent = m; if (hooks.progress) hooks.progress(f, m); };
   applySize(true);
   try {
@@ -692,7 +723,7 @@ const tl = new Timeline($('#tl'), {
   getState: () => S,
   seek: (t, quiet) => seek(t, quiet),
   select: (id) => { if (id !== S.selected) select(id); },
-  moveKeys: (id, a, b) => { snap(true); moveKeysAt(S.project, id, a, b); seek(screenTime(S.project, b)); autosave(); },
+  moveKeys: (id, a, b) => { snap(true); moveKeysAt(S.project, id, a, b); seek(b); autosave(); },
 });
 new ResizeObserver(() => tl.resize()).observe($('#tl'));
 
@@ -795,7 +826,7 @@ $('#videoFile').onchange = async (e) => {
   try { const v = await importVideoFile(f); toast(`Imported ${f.name} (${v.dur.toFixed(1)}s${v.audio ? ', with sound' : ', no sound track'}). In a script: "backdrop":{"video":"${f.name}"} or a cut-in scene "clip":{"video":"${f.name}","from":0,"to":5}`, 9000); frame(); }
   catch (err) { toast('Could not import that video: ' + err.message, 6000); }
 };
-function extendTo(actionEnd) { const end = screenTime(S.project, actionEnd); if (end > S.project.duration) { S.project.duration = Math.ceil(end * 2) / 2; $('#durIn').value = S.project.duration; } }
+function extendTo(end) { if (end > S.project.duration) { S.project.duration = Math.ceil(end * 2) / 2; $('#durIn').value = S.project.duration; } }
 
 function openSay(ob) {
   const bv = browserVoices();
@@ -805,13 +836,17 @@ function openSay(ob) {
   <div class="fld"><label>Voice</label><select id="sayVoice">
     <option value="browser">Browser voice (this device – preview only, not in exported audio)</option>
     <option value="kokoro">Neural voice (Kokoro – downloads once, can be exported)</option>
+    <option value="elevenlabs">ElevenLabs (your account, can be exported)</option>
     <option value="file">Audio file (recorded or generated, e.g. Nigerian-accent voice)</option></select></div>
+  <div class="fld" id="rowElevenV" hidden><label>Voice name or id</label><input type="text" id="sayEleven" placeholder="the voice's name in ElevenLabs"></div>
+  <div class="fld" id="rowElevenK" hidden><label>API key</label><input type="password" id="sayElevenKey" placeholder="kept in this browser only"></div>
   <div class="fld" id="rowBrowser"><label>Browser voice</label><select id="sayBrowser"><option value="">Default</option>${bv.map((v) => `<option value="${v.name.replace(/"/g, '')}">${v.name} (${v.lang})</option>`).join('')}</select></div>
   <div class="fld" id="rowKokoro" hidden><label>Neural voice</label><select id="sayKokoro">${KOKORO_VOICES.map((v) => `<option value="${v[0]}">${v[1]}</option>`).join('')}</select></div>
   <div class="fld" id="rowFile" hidden><label>File name</label><input type="text" id="sayFile" placeholder="line1.wav (import it first, or put it in the kit's dialogue folder)"></div>
   <div class="fld"><label>Mood</label><select id="sayMood"><option value="">Neutral</option>${MOOD_NAMES.map((m) => `<option>${m}</option>`).join('')}</select></div>
   <div class="mrow"><button id="syCancel">Cancel</button><button id="syAdd" class="primary">Add line</button></div>`);
-  const sync = () => { const v = $('#sayVoice').value; $('#rowBrowser').hidden = v !== 'browser'; $('#rowKokoro').hidden = v !== 'kokoro'; $('#rowFile').hidden = v !== 'file'; };
+  const sync = () => { const v = $('#sayVoice').value; $('#rowBrowser').hidden = v !== 'browser'; $('#rowKokoro').hidden = v !== 'kokoro'; $('#rowFile').hidden = v !== 'file'; $('#rowElevenV').hidden = $('#rowElevenK').hidden = v !== 'elevenlabs'; };
+  try { $('#sayElevenKey').value = localStorage.getItem('toon.elevenKey') || ''; } catch (e) { /* storage blocked */ }
   $('#sayVoice').onchange = sync; sync();
   $('#syCancel').onclick = closeModal;
   $('#syAdd').onclick = () => {
@@ -820,9 +855,13 @@ function openSay(ob) {
     if (v === 'file' && !$('#sayFile').value.trim()) return toast('Type the audio file name');
     snap(true);
     const o = { text, mood: $('#sayMood').value || undefined };
-    if (v === 'file') o.file = $('#sayFile').value.trim(); else { o.voice = v; o.voiceName = v === 'kokoro' ? $('#sayKokoro').value : $('#sayBrowser').value; }
+    if (v === 'elevenlabs') {
+      if (!$('#sayEleven').value.trim()) return toast('Type the ElevenLabs voice name');
+      try { localStorage.setItem('toon.elevenKey', $('#sayElevenKey').value.trim()); } catch (e) { /* storage blocked */ }
+    }
+    if (v === 'file') o.file = $('#sayFile').value.trim(); else if (v === 'elevenlabs') { o.voice = v; o.voiceName = $('#sayEleven').value.trim(); } else { o.voice = v; o.voiceName = v === 'kokoro' ? $('#sayKokoro').value : $('#sayBrowser').value; }
     try {
-      const end = applyMotion(S.project, ob.id, 'critter', 'say', cursor(), o);
+      const end = applyMotion(S.project, ob.id, 'critter', 'say', S.t, o);
       extendTo(end); closeModal(); S.t = Math.min(S.t, S.project.duration);
       afterProjectChange(false); tl.draw(); prepareVoices(false);
     } catch (err) { toast(err.message, 5000); }
@@ -841,7 +880,7 @@ function openClip(ob) {
   $('#clCancel').onclick = closeModal;
   $('#clAdd').onclick = () => {
     snap(true);
-    const end = applyMotion(S.project, ob.id, 'critter', 'play', cursor(), { clip: $('#clSel').value, dur: +$('#clDur').value || 4, loop: $('#clLoop').checked });
+    const end = applyMotion(S.project, ob.id, 'critter', 'play', S.t, { clip: $('#clSel').value, dur: +$('#clDur').value || 4, loop: $('#clLoop').checked });
     extendTo(end); closeModal(); afterProjectChange(false); tl.draw();
   };
 }
@@ -872,7 +911,7 @@ function openSound(kind) {
   $('#sdAdd').onclick = () => {
     if (sel < 0) return toast('Pick a sound first');
     snap(true);
-    (S.project.audio || (S.project.audio = [])).push({ t: +cursor().toFixed(2), id: list[sel].id, vol: +$('#sndVol').value, loop: $('#sndLoop').checked });
+    (S.project.audio || (S.project.audio = [])).push({ t: +S.t.toFixed(2), id: list[sel].id, vol: +$('#sndVol').value, loop: $('#sndLoop').checked });
     if (pv) { try { pv.stop(); } catch (er) { /* ignore */ } }
     closeModal(); buildSoundList(); autosave(); prepareVoices(false);
   };
@@ -906,19 +945,12 @@ async function liveLoad(script, budgetMs = 45000) {
 if (S.savedFilm) { S.scenes = S.savedFilm.scenes; S.sceneIdx = Math.min(S.savedFilm.idx || 0, S.scenes.length - 1); S.project = S.scenes[S.sceneIdx]; }
 if (S.lastScript) { const m = Number(localStorage.getItem('toonstudio.mark')); S.sourceMark = m || null; }   // unknown mark = treated as hand-edited, so a restored film is never overwritten
 stage.onPhysics = () => frame();
-try { window.__toon = { S, stage, solidsAt, get tl() { return tl; } }; } catch (e) { /* debug hook only */ }
+try { window.__toon = { S, stage, solidsAt }; } catch (e) { /* debug hook only */ }
 restoreVideos().then(() => { if (S.project && S.project.backdrop) frame(); });
 S.film = initFilm({ S, stage, afterProjectChange, prepareVoices, prepareAll, mixToBuffer, stopAudio });
 initLive({ S, videoList, missingVideo, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast, openProjectData, snapshotFilm });
-S.test = { liveLoad, seek, frame,
+S.test = { liveLoad, seek, frame, review: (o) => review({ S, stage, seek }, o),
   // ---- hooks used by tools/render-test/tests (QC, ragdoll, destruction, env kits)
-  afterSelect: () => { buildObjList(); buildInspector(); frame(); },
-  async cocShot(t) { stage.dofDebug = true; seek(t, true); frame(); const d = stage.renderer.domElement.toDataURL('image/png').split(',')[1]; stage.dofDebug = false; return d; },
-  fxSprites: () => { const out = []; stage.scene.traverseVisible((n) => { if (n.isSprite) out.push(n.getWorldPosition(stage.camera.position.clone()).toArray()); }); return out; },
-  rayThrough: (x, y) => { stage.camera.updateMatrixWorld(); return stage.camera.position.clone().set(x, y, 0.5).unproject(stage.camera).sub(stage.camera.position).normalize().toArray(); },
-  camState: () => ({ pos: stage.camera.position.toArray(), look: stage.lookAt, fov: stage.camera.fov, focus: stage.focus }),
-  ndc: (p) => { stage.camera.updateMatrixWorld(); return stage.camera.position.clone().fromArray(p).project(stage.camera).toArray(); },
-  actionTime: (t) => actionTime(S.project, t),
   speechWindows: () => Object.values(S.project.speech || {}).flat().map((e) => ({ t: e.t, dur: entryDur(e) })),
   mixRms: async (slice = 0.25) => { const b = await mixToBuffer(S.project); if (!b) return []; const d = b.getChannelData(0), n = Math.round(slice * b.sampleRate), out = []; for (let i = 0; i + n <= d.length; i += n) { let s = 0; for (let k = i; k < i + n; k++) s += d[k] * d[k]; out.push(Math.sqrt(s / n)); } return out; },
   validate: (o) => summarize(validateScene({ S, stage, kit, seek }, o)), ragObstacles: (id) => ragdollObstacles(S.project, id), frags: () => { const fr = stage.frags || [], vis = fr.filter((f) => f.mesh.visible); return { total: fr.length, visible: vis.length, pos: vis.map((f) => [f.mesh.position.x, f.mesh.position.y, f.mesh.position.z]), byProp: fr.reduce((a, f) => { a[f.brk] = (a[f.brk] || 0) + 1; return a; }, {}), types: [...new Set(fr.map((f) => f.type))], glassTransparent: fr.filter((f) => f.type === 'glass').every((f) => f.mesh.material.transparent) }; }, fragsOf: (id) => { const fr = (stage.frags || []).filter((f) => f.brk === id && f.mesh.visible); return fr.map((f) => [f.mesh.position.x, f.mesh.position.y, f.mesh.position.z]); }, propVisible: (id) => { const r = stage.rigs.get(id); return r ? r.root.visible : null; }, autoAudio: () => (S.project.autoAudio || []).map((a) => ({ t: a.t, id: a.id })), bone: (id, re) => { const r = stage.rigs.get(id); let out = null; const rx = new RegExp(re, 'i'); r && r.root.traverse((n) => { if (!out && n.isBone && rx.test(n.name)) { n.updateWorldMatrix(true, false); const e = n.matrixWorld.elements; out = [e[12], e[13], e[14]]; } }); return out; }, rootPos: (id) => { const r = stage.rigs.get(id); return r ? r.root.position.toArray() : null; }, bounds: (id) => { const r = stage.rigs.get(id); return r ? boundsOf(r) : null; }, waterSample: (id) => { const r = stage.rigs.get(id); let a = null; r && r.root.traverse((n) => { if (n.isMesh && n.geometry.attributes.position.count > 5000) a = n.geometry.attributes.position; }); return a ? Array.from({ length: 40 }, (_, i) => +a.array[(i * 211 % a.count) * 3 + 1].toFixed(4)) : null; },

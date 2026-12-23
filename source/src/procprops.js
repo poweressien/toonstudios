@@ -3,6 +3,7 @@
 //   proc-car:        sedan with transparent glass, interior, seats, steering wheel, lights, spinning wheels.
 //                    Front = +z, driver (left-hand drive) at local +x. "color" sets the paint.
 //   proc-briefcase:  leather attache case with handle and clasps. Long side along z (hangs parallel to the body when carried).
+import { buildStreet } from './street.js';
 import * as THREE from 'three';
 import { ACTOR_UNITS, PROC_VEHICLE } from './bodies.js';
 import { evalPose } from './anim.js';
@@ -203,7 +204,7 @@ function buildBriefcase(o, g) {
   return { radius: 0.5 };
 }
 
-export const PROC = { 'proc-car': buildCar, 'proc-briefcase': buildBriefcase, 'proc-shape': buildShape, ...ENV_KIT };
+export const PROC = { 'proc-car': buildCar, 'proc-briefcase': buildBriefcase, 'proc-shape': buildShape, 'proc-street': buildStreet, ...ENV_KIT };
 
 export function buildProcProp(o) {
   const root = new THREE.Group(), inner = new THREE.Group(), warnings = [];

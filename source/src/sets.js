@@ -6,6 +6,7 @@ export const SETS = {
   kitchen:  { label: 'Kitchen',     cam: { cx: 0, cy: 5.6, cz: 17, tx: 0, ty: 2, tz: 0, fov: 40 } },
   street:   { label: 'Street',      cam: { cx: 0, cy: 5.4, cz: 18, tx: 0, ty: 2, tz: -2, fov: 40 } },
   living:   { label: 'Living room', cam: { cx: 0, cy: 5.6, cz: 17, tx: 0, ty: 2, tz: 0, fov: 40 } },
+  avenue:   { label: 'Avenue',      cam: { cx: 0, cy: 3, cz: 13, tx: 0, ty: 2.2, tz: -8, fov: 46 } },
   stage:    { label: 'Plain stage', cam: { cx: 0, cy: 5.2, cz: 17, tx: 0, ty: 1.6, tz: 0, fov: 40 } },
 };
 
@@ -137,6 +138,11 @@ export function buildSet(name) {
     add(cyl(0.12, 0.12, 5, 10), 0x3a2a20, [11, 2.5, -7]);
     add(new THREE.ConeGeometry(1.3, 1.6, 20, 1, true), 0xffe9a0, [11, 5.6, -7]);
     return { group: g, bg, cam: { cx: 0, cy: 5.6, cz: 17, tx: 0, ty: 2, tz: 0, fov: 40 }, floor: 10 };
+  }
+
+  if (name === 'avenue') {       // open ground and a day sky; the road and buildings come from the proc-street prop
+    floorPlane(g, 0x6f6a62, 300).position.y = -0.03;
+    return { group: g, bg: 0xbcd9ee, cam: { cx: 0, cy: 3, cz: 13, tx: 0, ty: 2.2, tz: -8, fov: 46 }, floor: 30 };
   }
 
   // stage

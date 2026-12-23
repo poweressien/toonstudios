@@ -1,5 +1,6 @@
 // ToonStudio Live: an MCP server (stdio, for Claude) with a built-in relay (WebSocket, for the ToonStudio page).
 //   Claude  --MCP/stdio-->  this process  --WebSocket (127.0.0.1)-->  ToonStudio.html in your browser
+import { synth, listVoices } from '../source/src/eleven.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { WebSocketServer } from 'ws';
@@ -26,8 +27,9 @@ const where = CLOUD ? 'the Live link button (use your cloud address and secret k
 wss.on('connection', (ws, req) => {
   if (!CLOUD && TOKEN && new URL(req.url, 'http://x').searchParams.get('token') !== TOKEN) { ws.close(4001, 'bad token'); return; }
   ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
-  if (app && app.readyState === 1) app.close(4000, 'replaced by a newer page');
-  app = ws; log('ToonStudio page connected');
+  const page = new URL(req.url || '/', 'http://x').searchParams.get('page') || '';
+  if (app && app.readyState === 1) { if (page && app.page === page) app.close(1000, 'same page reconnected'); else app.close(4000, 'replaced by a newer page'); }
+  app = ws; ws.page = page; log('ToonStudio page connected');
   connectedAt = seenAt = Date.now();
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw.toString()); } catch { return; }
@@ -43,7 +45,9 @@ wss.on('connection', (ws, req) => {
   ws.on('close', () => { if (app === ws) { app = null; log('ToonStudio page disconnected'); } });
   ws.send(JSON.stringify({ hello: true, port: PORT }));
 });
-function ask(cmd, args = {}, ms = 60000) {
+async function ask(cmd, args = {}, ms = 60000) {
+  // a dropped link usually comes back within seconds: wait for it instead of failing the whole step
+  for (let i = 0; i < 40 && (!app || app.readyState !== 1) && seenAt && Date.now() - seenAt < 120000; i++) await new Promise((r) => setTimeout(r, 500));
   return new Promise((res, rej) => {
     if (!app || app.readyState !== 1) return rej(new Error(`ToonStudio is not connected. Ask the user to open ToonStudio, press ${where} and keep that tab open.`));
     const id = ++seq; const t = setTimeout(() => { waiting.delete(id); rej(new Error(`ToonStudio did not answer "${cmd}" within ${ms / 1000}s (is the tab hidden or busy?)`)); }, ms);
@@ -82,12 +86,33 @@ function patchOne(sc, a) {                       // changes the scene object IN 
 }
 const text = (t) => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t, null, 1) }] });
 const fail = (e) => ({ isError: true, content: [{ type: 'text', text: e.message || String(e) }] });
+// ---- ElevenLabs: the key stays on this server (environment variable ELEVENLABS_API_KEY), never in the page or the repo
+const ELEVEN = () => { const k = process.env.ELEVENLABS_API_KEY; if (!k) throw new Error('ElevenLabs is not set up: add ELEVENLABS_API_KEY to the server environment (Render > your service > Environment).'); return k; };
+const made = new Map();                          // voiceName|text -> audio, so a rebuild never pays twice
+async function speak(line) {
+  const id = `${line.voiceName}|${line.text}`;
+  if (!made.has(id)) { made.set(id, await synth(ELEVEN(), { voice: line.voiceName, text: line.text, model: line.model, speed: line.speed })); if (made.size > 200) made.delete(made.keys().next().value); }
+  return ask('voice_put', { voiceName: line.voiceName, text: line.text, ...made.get(id) }, 60000);
+}
+async function ensureVoices(doc) {
+  const films = Array.isArray(doc.scenes) && doc.scenes.length ? doc.scenes : [doc];
+  const lines = new Map();
+  for (const f of films) for (const c of f.timeline || []) if (c.do === 'say' && c.voice === 'elevenlabs' && c.text) { const voiceName = c.voiceName || c.voice_name || ''; lines.set(`${voiceName}|${c.text}`, { voiceName, text: c.text, speed: c.speed }); }
+  if (!lines.size) return '';
+  try {
+    const { missing } = await ask('voice_missing', { lines: [...lines.values()] }, 30000);
+    for (const l of missing) await speak(l);
+    return missing.length ? `\nElevenLabs: generated ${missing.length} line(s).` : '';
+  } catch (e) { return `\nELEVENLABS PROBLEM: ${e.message}`; }
+}
+let voiceMsg = '';
 async function build() {
+  voiceMsg = await ensureVoices(scene);
   lastBuild = await ask('load', { script: scene }, 100000);
   return lastBuild;
 }
-const voiceNote = (v) => (!v || v.state === 'ready' || v.state === 'idle' ? '' : v.state === 'preparing' ? `\nVoices are still being prepared in the browser (${v.engine || 'voice engine'}: ${v.msg || '...'}). The scene is built; timing of spoken lines is estimated until they finish. Check toonstudio_status (voices) before exporting.` : `\nVoice problem: ${v.msg}`);
-const summary = (b) => `Built "${b.name}": ${b.duration.toFixed(1)} s, ${b.objects.map((o) => o.id).join(', ')}.` + (b.warnings.length ? `\nWARNINGS (fix these):\n- ${b.warnings.join('\n- ')}` : '\nNo warnings.') + voiceNote(b.voices);
+const voiceNote = (v) => (!v || v.state === 'ready' || v.state === 'idle' ? '' : v.state === 'preparing' ? `\nVoices are still being prepared in the browser (${v.engine || 'voice engine'}: ${v.msg || '...'}). The scene is built; timing of spoken lines is estimated until they finish. Check toonstudio_status (voices) before exporting.` : `\nVOICE PROBLEM (the film will have NO DIALOGUE until this is fixed): ${v.msg}. Fix: use "voice":"elevenlabs" (needs ELEVENLABS_API_KEY) or a "file", or try the build again.`);
+const summary = (b) => `Built "${b.name}": ${b.duration.toFixed(1)} s, ${b.objects.map((o) => o.id).join(', ')}.` + (b.warnings.length ? `\nWARNINGS (fix these):\n- ${b.warnings.join('\n- ')}` : '\nNo warnings.') + voiceNote(b.voices) + voiceMsg;
 
 // ------------------------------------------------------------------ MCP server (Claude side)
 function makeServer() {
@@ -127,10 +152,25 @@ tool('toonstudio_get_scene', 'Return the current Scene Script (the film JSON) ex
   await adoptPageScript();
   return text(pageEdited ? { edited_by_hand: true, note: 'The user changed the film by hand since it was built; this script no longer matches what is on screen.', script: scene } : scene);
 });
+tool('toonstudio_voice', 'Real voices from the user\'s ElevenLabs account. action "voices": list them. action "speak": make one line now (voiceName + text) and store it in ToonStudio. Scenes need no extra step: a say line with "voice":"elevenlabs","voiceName":"..." is generated automatically when the scene is built. Generating speech uses the user\'s ElevenLabs credits.', { action: z.enum(['voices', 'speak']), voiceName: z.string().optional(), text: z.string().max(2500).optional(), speed: z.number().min(0.7).max(1.2).optional() }, async (a) => {
+  if (a.action === 'voices') return text(await listVoices(ELEVEN()));
+  if (!a.voiceName || !a.text) throw new Error('speak needs voiceName and text');
+  const r = await speak(a);
+  return text({ stored: true, seconds: r.seconds, use: { do: 'say', voice: 'elevenlabs', voiceName: a.voiceName, text: a.text } });
+});
+tool('toonstudio_asset', 'Reusable, editable assets saved in the ToonStudio browser. action: list | get (name) | save (name, kind "cast" or "prop", data = the same fields as a cast/prop entry in a scene, e.g. {"avatar":"...","outfit":"..."} or {"glb":"...","color":"#f4c20d","stretch":[1,1,1.2]}) | edit (name, changes; a null value removes a field) | delete (name) | export (all as JSON) | import (pack). Use one in a scene with {"id":"x","asset":"name","at":[0,0]}.', { action: z.enum(['list', 'get', 'save', 'edit', 'delete', 'export', 'import']), name: z.string().optional(), kind: z.enum(['cast', 'prop']).optional(), data: J.optional(), changes: J.optional(), note: z.string().optional(), pack: J.optional() }, async ({ action, ...a }) => {
+  const r = await ask('asset', { op: action, ...a }, 30000);
+  if (action === 'edit' && JSON.stringify(scene).includes(`"asset":${JSON.stringify(a.name)}`)) { await adoptPageScript(); return text(`${JSON.stringify(r)}\nScene rebuilt with the change. ${summary(await build())}`); }
+  return text(r);
+});
 tool('toonstudio_screenshot', 'Render the scene at one or more times (seconds) and return the pictures. Use this to check framing, wardrobe, props and timing. Default width 960.', { times: z.array(z.number()).min(1).max(6), width: z.number().optional() }, async ({ times, width }) => {
   const content = [];
   for (const t of times) { const r = await ask('shot', { t, width: width || 960 }, 60000); content.push({ type: 'text', text: `t = ${t}s` }, { type: 'image', data: r.data, mimeType: r.mime }); }
   return { content };
+});
+tool('toonstudio_review', 'WATCH AND LISTEN to a time range. Returns one contact sheet of evenly spaced frames (with times), motion numbers measured on the skeletons (foot sliding, sudden pose pops, overlaps) and an audio report (loudness over time, which spoken lines have no sound). Use it after building, before exporting. For fast action (a punch, a tackle) review a short range such as from 3 to 5 with 16 frames.', { from: z.number().min(0).optional(), to: z.number().min(0).optional(), frames: z.number().int().min(4).max(24).optional() }, async (a) => {
+  const r = await ask('review', a, 90000);
+  return { content: [{ type: 'text', text: r.report }, { type: 'image', data: r.data, mimeType: r.mime }] };
 });
 async function runValidate(scene, step) {
   const r = await ask('validate', { scene: scene === undefined ? 'current' : scene, step }, 120000);
@@ -187,7 +227,7 @@ tool('toonstudio_control', 'Playback in the page: action play | pause | seek (wi
 const fmtJob = (j) => !j || j.state === 'none' ? 'No export has been started.' :
   j.state === 'running' ? `Export ${j.kind} (job ${j.id}) RUNNING: ${j.percent}% - ${j.message} (${j.seconds}s so far).${j.tabHidden ? ' The ToonStudio tab is hidden, which slows rendering: ask the user to keep it visible.' : ''} Call toonstudio_export with action "status" to check again; it does not need to be repeated or restarted.` :
   j.state === 'done' ? `Export ${j.kind} (job ${j.id}) DONE in ${j.seconds}s: ${j.message}. Tell the user to look in their computer's Downloads folder.` :
-  j.state === 'cancelled' ? `Export (job ${j.id}) was CANCELLED.` : `Export (job ${j.id}) FAILED: ${j.message}`;
+  j.state === 'cancelled' ? `Export (job ${j.id}) was CANCELLED: ${j.message}. Nothing cancels an export by itself; start it again if this was not intended.` : `Export (job ${j.id}) FAILED: ${j.message}`;
 async function pollJob(maxSeconds, first) {
   let j = first, end = Date.now() + Math.min(50, Math.max(0, maxSeconds)) * 1000;
   while (j && j.state === 'running' && Date.now() < end) {
@@ -256,7 +296,7 @@ if (!CLOUD) {
         if (!same(u.searchParams.get('key') || '', SECRET)) { r.writeHead(403); r.end(); return; }
         const op = u.pathname.slice(6), sid = u.searchParams.get('sid') || '';
         const json = (o) => { r.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(JSON.stringify(o)); };
-        if (op === 'open' && q.method === 'POST') { const id = Math.random().toString(36).slice(2) + Date.now().toString(36); const peer = makePeer(id); polls.set(id, peer); wss.emit('connection', peer, { url: '/', headers: {} }); json({ sid: id }); return; }
+        if (op === 'open' && q.method === 'POST') { const id = Math.random().toString(36).slice(2) + Date.now().toString(36); const peer = makePeer(id); polls.set(id, peer); wss.emit('connection', peer, { url: q.url, headers: {} }); json({ sid: id }); return; }
         const peer = polls.get(sid); if (!peer) { r.writeHead(410); r.end(); return; }
         if (op === 'post' && q.method === 'POST') { peer.lastPoll = Date.now(); if (u.searchParams.get('bye')) { peer.close(1000); json({}); return; } const m = await body(q); peer.emit('message', Buffer.from(JSON.stringify(m || {}))); json({}); return; }
         if (op === 'get') { peer.lastPoll = Date.now(); if (peer.waiter) peer.waiter(); const out = await new Promise((res) => { const fin = () => { clearTimeout(t); peer.waiter = null; res(); }; const t = setTimeout(fin, 20000); peer.waiter = fin; if (peer.q.length || peer.closedCode) fin(); }); json({ msgs: peer.q.splice(0), closed: peer.closedCode || 0 }); if (peer.closedCode) polls.delete(sid); return; }
