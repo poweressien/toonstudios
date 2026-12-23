@@ -4,6 +4,7 @@
 //  - an audio report (loudness over time and which spoken lines have no sound)
 import { motionCheck } from './motioncheck.js';
 import { drawCaptions, drawScreenFx, applyLook } from './overlay.js';
+import { screenTime } from './timewarp.js';
 import { mixToBuffer, cache, skey, entryDur } from './speech.js';
 import { ACTOR_UNITS as U } from './bodies.js';
 
@@ -35,13 +36,13 @@ export async function motionNumbers(api, from, to, budgetMs = 30000) {
   }
   const lines = [], covered = Math.min(to, t);
   if (t < to - 0.2) lines.push(`(motion numbers cover ${from.toFixed(1)}-${covered.toFixed(1)} s only: review a shorter range for the rest)`);
-  const down = (p.rags || []).map((r) => ({ who: r.who, t: r.t }));                        // knocked-down bodies are judged by eye
+  const down = (p.ragdolls || []).map((r) => ({ who: r.who, t: screenTime(p, r.t), end: screenTime(p, r.t + (r.dur ?? p.duration) + 3) }));                        // knocked-down bodies are judged by eye
   for (const [id, tr] of Object.entries(tracks)) {
     if (tr.length < 3 || !tr[0].lf || !tr[0].rf) continue;
     const floor = Math.min(...tr.flatMap((s) => [s.lf[1], s.rf[1]])), slide = [], pop = [];
     const falls = down.filter((d) => d.who === id);
     for (let i = 1; i < tr.length; i++) {
-      const a = tr[i - 1], b = tr[i]; if (falls.some((d) => b.t >= d.t - 0.1)) continue;
+      const a = tr[i - 1], b = tr[i]; if (falls.some((d) => b.t >= d.t - 0.1 && b.t <= d.end)) continue;
       // when feet are on the ground, at least one of them must stay where it is (the other may be swinging low)
       const down2 = ['lf', 'rf'].filter((f) => a[f][1] < floor + 0.05 * U && b[f][1] < floor + 0.05 * U);
       if (down2.length) { const v = Math.min(...down2.map((f) => Math.hypot(b[f][0] - a[f][0], b[f][2] - a[f][2]) * FPS / U)); if (v > 0.45) slide.push({ k: 'slide', t: b.t, v }); }
@@ -61,7 +62,7 @@ export async function motionNumbers(api, from, to, budgetMs = 30000) {
 export async function audioReport(api, from, to) {
   const p = api.S.project, out = [], lines = Object.entries(p.speech || {}).flatMap(([who, es]) => es.filter((e) => e.text || e.file).map((e) => ({ who, e }))).sort((a, b) => a.e.t - b.e.t);
   const silent = lines.filter(({ e }) => !cache.get(skey(e)));
-  for (const { who, e } of lines) { const c = cache.get(skey(e)); out.push(`  ${e.t.toFixed(1)}-${(e.t + (c ? c.buffer.duration : entryDur(e))).toFixed(1)}s ${who}: "${(e.text || '').slice(0, 60)}" ${c ? 'has sound' : (e.voice || 'browser') === 'browser' && !e.file ? 'BROWSER VOICE: heard in preview only, NOT in an MP4' : 'NO SOUND (voice not generated)'}`); }
+  for (const { who, e } of lines) { const c = cache.get(skey(e)), at = screenTime(p, e.t); out.push(`  ${at.toFixed(1)}-${(at + (c ? c.buffer.duration : entryDur(e))).toFixed(1)}s ${who}: "${(e.text || '').slice(0, 60)}" ${c ? 'has sound' : (e.voice || 'browser') === 'browser' && !e.file ? 'BROWSER VOICE: heard in preview only, NOT in an MP4' : 'NO SOUND (voice not generated)'}`); }
   const b = await mixToBuffer(p);
   if (!b) return [`Audio: SILENT FILM (no sound at all).`, ...out];
   const d = b.getChannelData(0), sr = b.sampleRate, marks = [];

@@ -27,6 +27,7 @@ import { importVideoFile, restoreVideos, syncPreview, videoList, missingVideo } 
 import { initFilm } from './film.js';
 import { activeCaptions, applyLook, drawScreenFx, drawCaptions } from './overlay.js';
 import { realBrief } from './realbrief.js';
+import { actionTime, screenTime } from './timewarp.js';
 import { saveBlob } from './exporter.js';
 
 const STARTERS = {
@@ -124,6 +125,8 @@ function afterProjectChange(rebuild = true) {
   buildObjList(); buildInspector(); buildSoundList(); frame(); tl.draw(); autosave(); if (S.film) S.film.render();
 }
 
+// the playhead S.t is film (screen) time; keys, motions and sounds are stored in action time (they differ after slow motion)
+const cursor = () => actionTime(S.project, S.t);
 function frame() {
   stage.selected = S.selected;
   if (!S.exporting) syncPreview(S.project, S.t, S.playing);
@@ -422,12 +425,12 @@ function buildInspector() {
     const set = (v) => {
       snap();
       v = Number(v); if (!isFinite(v)) return;
-      setKey(S.project, id, ch, S.t, v, 'ease');
+      setKey(S.project, id, ch, cursor(), v, 'ease');
       frame(); tl.draw(); autosave();
     };
     rng.oninput = () => { num.value = (+rng.value).toFixed(2); set(rng.value); };
     num.onchange = () => { rng.value = num.value; set(num.value); };
-    r.querySelector('label').ondblclick = () => { if (keyAt(S.project, id, ch, S.t)) { snap(true); const k = getKeys(S.project, id, ch); const i = k.findIndex((x) => Math.abs(x.t - S.t) < 0.0006); k.splice(i, 1); if (!k.length) delete S.project.tracks[id][ch]; frame(); tl.draw(); } };
+    r.querySelector('label').ondblclick = () => { if (keyAt(S.project, id, ch, cursor())) { snap(true); const k = getKeys(S.project, id, ch); const i = k.findIndex((x) => Math.abs(x.t - cursor()) < 0.0006); k.splice(i, 1); if (!k.length) delete S.project.tracks[id][ch]; frame(); tl.draw(); } };
   });
   const bind = (sel, fn) => { const el = body.querySelector(sel); if (el) el.oninput = () => { snap(); fn(el.value); }; };
   bind('#fName', (v) => { obj.name = v || obj.name; buildObjList(); tl.draw(); autosave(); });
@@ -460,12 +463,12 @@ function refreshInspectorValues() {
   if (!id || !rows.length) return;
   const kind = kindOf(S.project, id);
   if (!kind) return;
-  const pose = evalPose(S.project, id, kind, S.t);
+  const pose = evalPose(S.project, id, kind, cursor());
   for (const r of rows) {
     const v = pose[r.ch];
     if (document.activeElement !== r.rng) r.rng.value = v;
     if (document.activeElement !== r.num) r.num.value = (+v).toFixed(2);
-    r.kd.classList.toggle('k', !!keyAt(S.project, id, r.ch, S.t));
+    r.kd.classList.toggle('k', !!keyAt(S.project, id, r.ch, cursor()));
   }
 }
 
@@ -496,8 +499,8 @@ view.addEventListener('pointermove', (e) => {
   const [x, y] = ndc(e), g = stage.groundPoint(x, y);
   if (!g) return;
   if (!vdrag.moved) { snap(true); vdrag.moved = true; }
-  setKey(S.project, vdrag.id, 'px', S.t, +g[0].toFixed(2), 'ease');
-  setKey(S.project, vdrag.id, 'pz', S.t, +g[1].toFixed(2), 'ease');
+  setKey(S.project, vdrag.id, 'px', cursor(), +g[0].toFixed(2), 'ease');
+  setKey(S.project, vdrag.id, 'pz', cursor(), +g[1].toFixed(2), 'ease');
   frame(); tl.draw(); autosave();
 });
 view.addEventListener('pointerup', () => { vdrag = null; });
@@ -508,9 +511,9 @@ function defaultHint() { setHint('Click a character to select • drag it to mov
 function runPending(to) {
   const pm = S.pendingMotion; S.pendingMotion = null; defaultHint();
   snap(true);
-  const end = applyMotion(S.project, pm.id, pm.kind, pm.name, S.t, { to });
-  S.t = Math.min(end, S.project.duration);
-  if (end > S.project.duration) { S.project.duration = Math.ceil(end * 2) / 2; $('#durIn').value = S.project.duration; }
+  const end = applyMotion(S.project, pm.id, pm.kind, pm.name, cursor(), { to });
+  extendTo(end);
+  S.t = Math.min(screenTime(S.project, end), S.project.duration);
   frame(); tl.draw(); autosave();
 }
 
@@ -519,12 +522,12 @@ $('#bKey').onclick = () => {
   if (!S.selected) return toast('Select something first');
   snap(true);
   const kind = kindOf(S.project, S.selected);
-  writePoseKeys(S.project, S.selected, kind, S.t, evalPose(S.project, S.selected, kind, S.t), 'ease');
+  writePoseKeys(S.project, S.selected, kind, cursor(), evalPose(S.project, S.selected, kind, cursor()), 'ease');
   frame(); tl.draw(); autosave();
 };
 $('#bDelKey').onclick = () => {
   if (!S.selected) return;
-  snap(true); removeAllKeysAt(S.project, S.selected, S.t);
+  snap(true); removeAllKeysAt(S.project, S.selected, cursor());
   frame(); tl.draw(); autosave();
 };
 $('#bMotion').onclick = () => {
@@ -542,9 +545,9 @@ $('#bMotion').onclick = () => {
     return;
   }
   snap(true);
-  const end = applyMotion(S.project, S.selected, kind, name, S.t, {});
-  if (end > S.project.duration) { S.project.duration = Math.ceil(end * 2) / 2; $('#durIn').value = S.project.duration; }
-  S.t = Math.min(end, S.project.duration);
+  const end = applyMotion(S.project, S.selected, kind, name, cursor(), {});
+  extendTo(end);
+  S.t = Math.min(screenTime(S.project, end), S.project.duration);
   frame(); tl.draw(); autosave();
 };
 $('#bPlay').onclick = togglePlay;
@@ -723,7 +726,7 @@ const tl = new Timeline($('#tl'), {
   getState: () => S,
   seek: (t, quiet) => seek(t, quiet),
   select: (id) => { if (id !== S.selected) select(id); },
-  moveKeys: (id, a, b) => { snap(true); moveKeysAt(S.project, id, a, b); seek(b); autosave(); },
+  moveKeys: (id, a, b) => { snap(true); moveKeysAt(S.project, id, a, b); seek(screenTime(S.project, b)); autosave(); },
 });
 new ResizeObserver(() => tl.resize()).observe($('#tl'));
 
@@ -826,7 +829,7 @@ $('#videoFile').onchange = async (e) => {
   try { const v = await importVideoFile(f); toast(`Imported ${f.name} (${v.dur.toFixed(1)}s${v.audio ? ', with sound' : ', no sound track'}). In a script: "backdrop":{"video":"${f.name}"} or a cut-in scene "clip":{"video":"${f.name}","from":0,"to":5}`, 9000); frame(); }
   catch (err) { toast('Could not import that video: ' + err.message, 6000); }
 };
-function extendTo(end) { if (end > S.project.duration) { S.project.duration = Math.ceil(end * 2) / 2; $('#durIn').value = S.project.duration; } }
+function extendTo(actionEnd) { const end = screenTime(S.project, actionEnd); if (end > S.project.duration) { S.project.duration = Math.ceil(end * 2) / 2; $('#durIn').value = S.project.duration; } }
 
 function openSay(ob) {
   const bv = browserVoices();
@@ -861,7 +864,7 @@ function openSay(ob) {
     }
     if (v === 'file') o.file = $('#sayFile').value.trim(); else if (v === 'elevenlabs') { o.voice = v; o.voiceName = $('#sayEleven').value.trim(); } else { o.voice = v; o.voiceName = v === 'kokoro' ? $('#sayKokoro').value : $('#sayBrowser').value; }
     try {
-      const end = applyMotion(S.project, ob.id, 'critter', 'say', S.t, o);
+      const end = applyMotion(S.project, ob.id, 'critter', 'say', cursor(), o);
       extendTo(end); closeModal(); S.t = Math.min(S.t, S.project.duration);
       afterProjectChange(false); tl.draw(); prepareVoices(false);
     } catch (err) { toast(err.message, 5000); }
@@ -880,7 +883,7 @@ function openClip(ob) {
   $('#clCancel').onclick = closeModal;
   $('#clAdd').onclick = () => {
     snap(true);
-    const end = applyMotion(S.project, ob.id, 'critter', 'play', S.t, { clip: $('#clSel').value, dur: +$('#clDur').value || 4, loop: $('#clLoop').checked });
+    const end = applyMotion(S.project, ob.id, 'critter', 'play', cursor(), { clip: $('#clSel').value, dur: +$('#clDur').value || 4, loop: $('#clLoop').checked });
     extendTo(end); closeModal(); afterProjectChange(false); tl.draw();
   };
 }
@@ -911,7 +914,7 @@ function openSound(kind) {
   $('#sdAdd').onclick = () => {
     if (sel < 0) return toast('Pick a sound first');
     snap(true);
-    (S.project.audio || (S.project.audio = [])).push({ t: +S.t.toFixed(2), id: list[sel].id, vol: +$('#sndVol').value, loop: $('#sndLoop').checked });
+    (S.project.audio || (S.project.audio = [])).push({ t: +cursor().toFixed(2), id: list[sel].id, vol: +$('#sndVol').value, loop: $('#sndLoop').checked });
     if (pv) { try { pv.stop(); } catch (er) { /* ignore */ } }
     closeModal(); buildSoundList(); autosave(); prepareVoices(false);
   };
@@ -945,12 +948,19 @@ async function liveLoad(script, budgetMs = 45000) {
 if (S.savedFilm) { S.scenes = S.savedFilm.scenes; S.sceneIdx = Math.min(S.savedFilm.idx || 0, S.scenes.length - 1); S.project = S.scenes[S.sceneIdx]; }
 if (S.lastScript) { const m = Number(localStorage.getItem('toonstudio.mark')); S.sourceMark = m || null; }   // unknown mark = treated as hand-edited, so a restored film is never overwritten
 stage.onPhysics = () => frame();
-try { window.__toon = { S, stage, solidsAt }; } catch (e) { /* debug hook only */ }
+try { window.__toon = { S, stage, solidsAt, get tl() { return tl; } }; } catch (e) { /* debug hook only */ }
 restoreVideos().then(() => { if (S.project && S.project.backdrop) frame(); });
 S.film = initFilm({ S, stage, afterProjectChange, prepareVoices, prepareAll, mixToBuffer, stopAudio });
 initLive({ S, videoList, missingVideo, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast, openProjectData, snapshotFilm });
 S.test = { liveLoad, seek, frame, review: (o) => review({ S, stage, seek }, o),
   // ---- hooks used by tools/render-test/tests (QC, ragdoll, destruction, env kits)
+  afterSelect: () => { buildObjList(); buildInspector(); frame(); },
+  async cocShot(t) { stage.dofDebug = true; seek(t, true); frame(); const d = stage.renderer.domElement.toDataURL('image/png').split(',')[1]; stage.dofDebug = false; return d; },
+  fxSprites: () => { const out = []; stage.scene.traverseVisible((n) => { if (n.isSprite) out.push(n.getWorldPosition(stage.camera.position.clone()).toArray()); }); return out; },
+  rayThrough: (x, y) => { stage.camera.updateMatrixWorld(); return stage.camera.position.clone().set(x, y, 0.5).unproject(stage.camera).sub(stage.camera.position).normalize().toArray(); },
+  camState: () => ({ pos: stage.camera.position.toArray(), look: stage.lookAt, fov: stage.camera.fov, focus: stage.focus }),
+  ndc: (p) => { stage.camera.updateMatrixWorld(); return stage.camera.position.clone().fromArray(p).project(stage.camera).toArray(); },
+  actionTime: (t) => actionTime(S.project, t),
   speechWindows: () => Object.values(S.project.speech || {}).flat().map((e) => ({ t: e.t, dur: entryDur(e) })),
   mixRms: async (slice = 0.25) => { const b = await mixToBuffer(S.project); if (!b) return []; const d = b.getChannelData(0), n = Math.round(slice * b.sampleRate), out = []; for (let i = 0; i + n <= d.length; i += n) { let s = 0; for (let k = i; k < i + n; k++) s += d[k] * d[k]; out.push(Math.sqrt(s / n)); } return out; },
   validate: (o) => summarize(validateScene({ S, stage, kit, seek }, o)), ragObstacles: (id) => ragdollObstacles(S.project, id), frags: () => { const fr = stage.frags || [], vis = fr.filter((f) => f.mesh.visible); return { total: fr.length, visible: vis.length, pos: vis.map((f) => [f.mesh.position.x, f.mesh.position.y, f.mesh.position.z]), byProp: fr.reduce((a, f) => { a[f.brk] = (a[f.brk] || 0) + 1; return a; }, {}), types: [...new Set(fr.map((f) => f.type))], glassTransparent: fr.filter((f) => f.type === 'glass').every((f) => f.mesh.material.transparent) }; }, fragsOf: (id) => { const fr = (stage.frags || []).filter((f) => f.brk === id && f.mesh.visible); return fr.map((f) => [f.mesh.position.x, f.mesh.position.y, f.mesh.position.z]); }, propVisible: (id) => { const r = stage.rigs.get(id); return r ? r.root.visible : null; }, autoAudio: () => (S.project.autoAudio || []).map((a) => ({ t: a.t, id: a.id })), bone: (id, re) => { const r = stage.rigs.get(id); let out = null; const rx = new RegExp(re, 'i'); r && r.root.traverse((n) => { if (!out && n.isBone && rx.test(n.name)) { n.updateWorldMatrix(true, false); const e = n.matrixWorld.elements; out = [e[12], e[13], e[14]]; } }); return out; }, rootPos: (id) => { const r = stage.rigs.get(id); return r ? r.root.position.toArray() : null; }, bounds: (id) => { const r = stage.rigs.get(id); return r ? boundsOf(r) : null; }, waterSample: (id) => { const r = stage.rigs.get(id); let a = null; r && r.root.traverse((n) => { if (n.isMesh && n.geometry.attributes.position.count > 5000) a = n.geometry.attributes.position; }); return a ? Array.from({ length: 40 }, (_, i) => +a.array[(i * 211 % a.count) * 3 + 1].toFixed(4)) : null; },

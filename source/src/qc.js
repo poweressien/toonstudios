@@ -1,3 +1,4 @@
+import { actionTime } from './timewarp.js';
 // QC: automated production validation. Inspects the REAL built scene (models, geometry at sampled times, camera, audio) and returns
 // actionable issues: { severity: 'error'|'warning'|'info', code, scene, t, object, message, fix }.
 // Used by the live command "validate" (MCP tool toonstudio_validate) and by tests. Read-only: it never changes the film.
@@ -73,18 +74,18 @@ export function validateScene(api, opts = {}) {
 
   // ---- destruction and knock-down commands
   for (const c of p.breaks || []) {
-    if (c.t >= p.duration) add('warning', 'BREAK_AFTER_END', `"${c.who}" is set to break at ${c.t}s, after the scene ends (${p.duration}s).`, { t: c.t, object: c.who, fix: 'Move the break earlier or lengthen the scene.' });
+    if (c.t >= actionTime(p, p.duration)) add('warning', 'BREAK_AFTER_END', `"${c.who}" is set to break at ${c.t}s, after the scene ends (${p.duration}s).`, { t: c.t, object: c.who, fix: 'Move the break earlier or lengthen the scene.' });
     else if (!(stage.breakT && stage.breakT.has(c.who))) add('warning', 'BREAK_NOT_BUILT', `"${c.who}" did not produce any fragments (its model may still be loading or has no size).`, { t: c.t, object: c.who, fix: 'Check the build warnings and that the prop exists.' });
   }
   for (const o of p.objects) if (o.breakable && !(stage.breakT && stage.breakT.has(o.id))) add('info', 'BREAKABLE_UNTOUCHED', `"${o.id}" is breakable but no explosion reaches it, so it never breaks.`, { object: o.id, fix: 'Add an explosion fx within its radius, or a "break" command.' });
-  for (const c of p.ragdolls || []) if (c.t >= p.duration) add('warning', 'RAGDOLL_AFTER_END', `"${c.who}" is set to be knocked down at ${c.t}s, after the scene ends.`, { t: c.t, object: c.who, fix: 'Move it earlier or lengthen the scene.' });
+  for (const c of p.ragdolls || []) if (c.t >= actionTime(p, p.duration)) add('warning', 'RAGDOLL_AFTER_END', `"${c.who}" is set to be knocked down at ${c.t}s, after the scene ends.`, { t: c.t, object: c.who, fix: 'Move it earlier or lengthen the scene.' });
 
   // ---- audio
   const auds = p.audio || [];
   for (const a of auds) {
     if (!a.id && !a.path) { add('error', 'AUDIO_NO_SOURCE', `An audio cue at ${a.t}s has neither id nor file.`, { t: a.t }); continue; }
     if (a.id && !a.path && !hasAudio(a.id)) add('error', 'AUDIO_MISSING', `Audio "${a.id}" is not in the asset catalog.`, { t: a.t, fix: 'Use toonstudio_find kind=sound to find a valid id.' + didYouMean(catalog, 'sound', a.id) });
-    if (a.t > p.duration) add('warning', 'AUDIO_AFTER_END', `Audio "${a.id || a.path}" starts at ${a.t}s, after the scene ends (${p.duration}s).`, { t: a.t });
+    if (a.t > actionTime(p, p.duration)) add('warning', 'AUDIO_AFTER_END', `Audio "${a.id || a.path}" starts at ${a.t}s, after the scene ends (${p.duration}s).`, { t: a.t });
     if (a.t < 0) add('error', 'AUDIO_NEGATIVE', `Audio "${a.id || a.path}" has a negative start time.`, { t: a.t });
     if ((a.vol ?? 1) > 1.5) add('warning', 'AUDIO_LOUD', `Audio "${a.id || a.path}" has volume ${a.vol}; loud sounds can clip.`, { t: a.t, fix: 'Keep volumes at or below 1.' });
   }

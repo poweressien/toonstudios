@@ -37,7 +37,7 @@ export function initLive(api) {
   let ixCache = null, ixFor = undefined;
   const searchIndex = () => {                                   // rebuilt when the asset kit (un)loads
     const cat = kit.ready() ? kit.catalog : null;
-    if (!ixCache || ixFor !== cat) { ixCache = buildIndex(cat, { presets: Object.keys(SHAPE_PRESETS), worlds: ['city', 'village', 'compound', 'forest', 'desert', 'room'], styles: Object.keys(LOOK_PRESETS), moods: MOOD_NAMES, commands: ['edit', 'express', 'seat', 'orbit', 'sweep', 'whip', 'crashzoom', 'handheld', 'compose', 'repeat', 'shot'] }); ixFor = cat; }
+    if (!ixCache || ixFor !== cat) { ixCache = buildIndex(cat, { presets: Object.keys(SHAPE_PRESETS), worlds: ['city', 'village', 'compound', 'forest', 'desert', 'room'], styles: Object.keys(LOOK_PRESETS), moods: MOOD_NAMES, commands: ['edit', 'express', 'seat', 'orbit', 'sweep', 'whip', 'crashzoom', 'handheld', 'slowmo', 'focus', 'ots', 'frame', 'dollyzoom', 'compose', 'repeat', 'shot'] }); ixFor = cat; }
     return ixCache;
   };
 
@@ -71,7 +71,7 @@ export function initLive(api) {
       if (kind === 'props' && lib === 'styles') return Object.keys(LOOK_PRESETS).map((id) => ({ id, kind: 'style' }));
       if (kind === 'props' && lib === 'moods') return MOOD_NAMES.map((id) => ({ id, kind: 'mood', note: '{"do":"express","mood":"' + id + '"}' }));
       if (kind === 'props' && lib === 'worlds') return ['city', 'village', 'compound', 'forest', 'desert', 'room'].map((id) => ({ id, kind: 'world', note: '"world":{"type":"' + id + '","seed":1,"size":40}' }));
-      if (kind === 'props' && lib === 'commands') return ['edit', 'destroy', 'shatter', 'fall', 'express', 'drive(reverse)', 'seat', 'orbit', 'sweep', 'whip', 'crashzoom', 'handheld', 'fx: rain snow fog motes embers lightning shockwave stars spark fire confetti money tyresmoke speedlines flash impactframe vignettepulse'].map((id) => ({ id, kind: 'command' }));
+      if (kind === 'props' && lib === 'commands') return ['edit', 'destroy', 'shatter', 'fall', 'express', 'drive(reverse)', 'seat', 'orbit', 'sweep', 'whip', 'crashzoom', 'handheld', 'slowmo', 'focus', 'ots', 'frame', 'dollyzoom', 'fx: rain snow fog motes embers lightning shockwave stars spark fire confetti money tyresmoke speedlines flash impactframe vignettepulse'].map((id) => ({ id, kind: 'command' }));
       if (!kit.ready()) throw new Error('Asset kit is not loaded in ToonStudio. Ask the user to press "Load asset kit..." and pick the kit folder.');
       const c = kit.catalog, f = (filter || '').toLowerCase(), hit = (...s) => !f || s.join(' ').toLowerCase().includes(f);
       if (kind === 'people') return c.avatars.filter((a) => hit(a.id, a.name, a.appearance, a.gender)).map((a) => ({ id: a.id, appearance: a.appearance, gender: a.gender, wardrobe: a.wardrobe !== false }));
@@ -255,6 +255,7 @@ export function initLive(api) {
         return;
       }
       if (!m.id) return;
+      window.dispatchEvent(new CustomEvent('vint:cmd', { detail: m }));      // the progress bar in vint.html
       claudeAt = Date.now(); label('Live: Claude linked', true);
       try { const fn = H[m.cmd]; if (!fn) throw new Error('unknown command ' + m.cmd); if (api.S.exporting && ['load', 'shot', 'review', 'scenes', 'control'].includes(m.cmd)) throw new Error('An export is running in ToonStudio. Wait for it to finish (toonstudio_status) or cancel it with toonstudio_export action cancel.');
         const result = await fn(m); reply({ id: m.id, result }); }

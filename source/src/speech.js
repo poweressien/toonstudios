@@ -1,3 +1,4 @@
+import { screenTime } from './timewarp.js';
 // Speech, lip-sync and sound for realistic actors.
 //  - Lip-sync: text -> viseme sequence, shaped by the loudness of real audio when we have it.
 //  - Voices: "browser" (speechSynthesis, live preview only), "kokoro" (neural, runs in your browser, can be exported),
@@ -98,8 +99,9 @@ function envelope(buffer) {
 export function speechState(project, id, t) {
   const list = project.speech && project.speech[id];
   if (!list) return null;
+  const now = screenTime(project, t);      // t is action time; a line is spoken at normal speed from the moment it starts on screen
   for (const e of list) {
-    const dur = entryDur(e);
+    const dur = entryDur(e), t = e.t + now - screenTime(project, e.t);
     if (t < e.t || t > e.t + dur + 0.15) continue;
     const u = (t - e.t) / dur;
     const c = cache.get(skey(e));
@@ -252,6 +254,8 @@ export function browserVoices() {
 const live = { sources: [], timers: [], token: 0 };
 export const pathOf = (a) => a.path || (kit.catalog && (kit.catalog.audio.find((x) => x.id === a.id) || {}).file) || null;
 
+// a looped sound with a length covers a stretch of the action, so it stretches with slow motion
+const loopLen = (p, a) => (!a.dur ? 0 : a.loop ? screenTime(p, a.t + a.dur) - screenTime(p, a.t) : a.dur);
 export function stopAudio() {
   live.token++;
   for (const s of live.sources) { try { s.stop(); } catch (e) { /* ignore */ } }
@@ -280,11 +284,12 @@ export async function startAudio(project, t) {
     const o = project.objects.find((x) => x.id === id);
     for (const e of project.speech[id]) {
       const dur = entryDur(e);
-      if (e.t + dur < t) continue;
+      const at = screenTime(project, e.t);
+      if (at + dur < t) continue;
       const c = cache.get(skey(e));
-      if (c) playBuffer(c.buffer, e.t - t, t - e.t, e.volume ?? 1);
+      if (c) playBuffer(c.buffer, at - t, t - at, e.volume ?? 1);
       else if ((e.voice || 'browser') === 'browser' && !e.file && 'speechSynthesis' in window) {
-        const delay = Math.max(0, e.t - t) * 1000;
+        const delay = Math.max(0, at - t) * 1000;
         live.timers.push(setTimeout(() => {
           const u = new SpeechSynthesisUtterance(e.text);
           const v = speechSynthesis.getVoices().find((x) => x.name === e.voiceName);
@@ -295,13 +300,13 @@ export async function startAudio(project, t) {
       }
     }
   }
-  for (const v of videoAudioEntries(project)) if (v.t + v.dur >= t) playBuffer(v.buf, v.t - t, t - v.t, v.vol, false, 0);
+  for (const v of videoAudioEntries(project)) { const at = screenTime(project, v.t); if (at + v.dur >= t) playBuffer(v.buf, at - t, t - at, v.vol, false, 0); }
   const tok = live.token;
-  const dk = duckOptions(project), dw = dk ? mergeWindows(windowsOf(project, dk, (e) => { const c = cache.get(skey(e)); return c ? c.buffer.duration : entryDur(e); }), dk.attack + dk.release) : null;
+  const dk = duckOptions(project), dw = dk ? mergeWindows(windowsOf(project, dk, (e) => { const c = cache.get(skey(e)); return c ? c.buffer.duration : entryDur(e); }, (x) => screenTime(project, x)), dk.attack + dk.release) : null;
   for (const a of [...(project.audio || []), ...(project.autoAudio || [])]) {
     const path = pathOf(a); if (!path) continue;
     const duck = dk && dw.length && isDuckable(path, dk) ? { wins: dw, opt: dk, t } : null;
-    const go = (buf) => { if (tok === live.token && a.t + (a.dur ? a.dur : a.loop ? 1e9 : buf.duration) >= t) playBuffer(buf, a.t - t, t - a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0, duck); };
+    const go = (buf) => { const at = screenTime(project, a.t), len = loopLen(project, a); if (tok === live.token && at + (len ? len : a.loop ? 1e9 : buf.duration) >= t) playBuffer(buf, at - t, t - at, a.vol ?? 0.8, !!a.loop, len, duck); };
     const buf = decoded.get(path);
     if (buf) go(buf); else loadKitAudio(path).then(go).catch(() => {});
   }
@@ -318,7 +323,7 @@ export async function mixToBuffer(project) {
   const sr = 44100, len = Math.ceil(project.duration * sr);
   const oc = new OfflineAudioContext(2, len, sr);
   let n = 0;
-  const dk = duckOptions(project), dw = dk ? mergeWindows(windowsOf(project, dk, (e) => { const c = cache.get(skey(e)); return c ? c.buffer.duration : entryDur(e); }), dk.attack + dk.release) : null;
+  const dk = duckOptions(project), dw = dk ? mergeWindows(windowsOf(project, dk, (e) => { const c = cache.get(skey(e)); return c ? c.buffer.duration : entryDur(e); }, (x) => screenTime(project, x)), dk.attack + dk.release) : null;
   const add = (buf, t, vol, loop, dur = 0, duck = false) => {
     const s = oc.createBufferSource(), g = oc.createGain();
     s.buffer = buf; s.loop = loop; g.gain.value = vol; s.connect(g); g.connect(oc.destination);
@@ -329,15 +334,15 @@ export async function mixToBuffer(project) {
     n++;
   };
   for (const id of Object.keys(project.speech || {})) for (const e of project.speech[id]) {
-    const c = cache.get(skey(e)); if (c) add(c.buffer, e.t, e.volume ?? 1, false);
+    const c = cache.get(skey(e)); if (c) add(c.buffer, screenTime(project, e.t), e.volume ?? 1, false);
   }
   for (const a of [...(project.audio || []), ...(project.autoAudio || [])]) {
     const path = pathOf(a); if (!path) continue;
     let b = decoded.get(path);
     if (!b) { try { b = await loadKitAudio(path); } catch (e) { continue; } }
-    add(b, a.t, a.vol ?? 0.8, !!a.loop, a.dur || 0, !!dk && isDuckable(path, dk));
+    add(b, screenTime(project, a.t), a.vol ?? 0.8, !!a.loop, loopLen(project, a), !!dk && isDuckable(path, dk));
   }
-  for (const v of videoAudioEntries(project)) add(v.buf, v.t, v.vol, false, v.dur);
+  for (const v of videoAudioEntries(project)) add(v.buf, screenTime(project, v.t), v.vol, false, v.dur);
   if (!n) return null;
   const out = await oc.startRendering();
   let peak = 0;                                                     // impacts piling up on one frame would clip: scale the whole mix down instead
