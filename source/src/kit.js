@@ -26,17 +26,23 @@ kit.ready = () => !!kit.catalog;
 kit.loadFolder = async (fileList) => {
   const files = [...fileList];
   if (!files.length) return false;
-  kit.files.clear(); kit.gltf.clear(); kit.loaded.clear(); kit.audioBuf.clear();
+  const picked = new Map();
   // strip the picked folder's own name from webkitRelativePath
   for (const f of files) {
     const rel = norm(f.webkitRelativePath || f.name);
-    kit.files.set(rel.includes('/') ? rel.slice(rel.indexOf('/') + 1) : rel, f);
+    picked.set(rel.includes('/') ? rel.slice(rel.indexOf('/') + 1) : rel, f);
   }
-  const cat = kit.files.get('catalog.json');
-  if (!cat) { kit.catalog = null; kit.status = 'That folder has no catalog.json - pick the AssetKit folder'; return false; }
-  kit.catalog = JSON.parse(await cat.text());
+  // check the new folder first, so a wrong pick leaves the loaded kit alone
+  let catalog = null;
+  try { catalog = JSON.parse(await picked.get('catalog.json').text()); } catch (e) { /* missing or broken */ }
+  if (!catalog || !catalog.avatars || !catalog.animations) {
+    kit.status = 'That folder has no usable catalog.json' + (kit.catalog ? ' - keeping the current asset kit' : ' - pick the AssetKit folder');
+    return false;
+  }
+  kit.files = picked; kit.gltf.clear(); kit.loaded.clear(); kit.audioBuf.clear();
+  kit.catalog = catalog;
   kit.base = null;
-  kit.status = `Asset kit loaded (${kit.catalog.avatars.length} people, ${Object.keys(kit.catalog.animations).length} animation sets)`;
+  kit.status = `Asset kit loaded (${catalog.avatars.length} people, ${Object.keys(catalog.animations).length} animation sets)`;
   return true;
 };
 
