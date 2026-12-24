@@ -114,9 +114,9 @@ function drive(p, o, cmd, t) {
   const cum = [0]; for (let i = 1; i < poly.length; i++) cum.push(cum[i - 1] + Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]));
   const total = cum[cum.length - 1]; if (total < 0.05) return t + 0.1;
   // speed profile: smooth pull-away, steady cruise, smooth braking
-  const speed = cmd.speed || 7, R = Math.min(1.2, total / speed), T = total / speed + R, dt = 0.125, n = Math.ceil(T / dt);
+  const speed = cmd.speed || 7, R = cmd.ease === false ? 0 : Math.min(1.2, total / speed), T = total / speed + R, dt = 0.125, n = Math.ceil(T / dt);
   const ramp = (x) => speed * R * (x * x * x - x * x * x * x / 2);          // distance covered after fraction x of a ramp
-  const dist = (tm) => (tm < R ? ramp(tm / R) : tm > T - R ? total - ramp((T - tm) / R) : speed * R / 2 + speed * (tm - R));
+  const dist = (tm) => (!R ? Math.min(total, speed * tm) : tm < R ? ramp(tm / R) : tm > T - R ? total - ramp((T - tm) / R) : speed * R / 2 + speed * (tm - R));
   const at = (s) => { let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const u = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]); return [poly[i - 1][0] + (poly[i][0] - poly[i - 1][0]) * u, poly[i - 1][1] + (poly[i][1] - poly[i - 1][1]) * u, Math.atan2(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]) / D]; };
   for (const ch of ['px', 'pz', 'ry']) removeKeysInRange(getKeys(p, o.id, ch, true), t - 1e-3, t + T + 1e-3);
   let ry = c0.ry || 0;

@@ -88,6 +88,8 @@ MUSIC (use as "id"): ${music}
 Cartoon characters (preset/species/design) from the cartoon mode can be mixed into the same cast.
 
 FILM, EFFECTS AND DIRECTING TOOLS (all optional; use them to make scenes feel directed)
+- CONTINUITY: put "continue": true on a scene and it starts where the previous one ended (cast and prop positions, car speed, seated drivers, camera framing). Re-declare only what changes. "transition": "crossfade" ("transitionDur": 0.5) blends the join in the MP4 export; leave it out for a match cut.
+- FOG AND DRIVERS: "look": {"fog": false} or {"fog": [60, 400]} (near, far). Seated drivers hold the wheel and change expression by themselves; "act": false on the seat command turns that off.
 - MULTIPLE SCENES: instead of one scene, send {"fps":24,"width":1280,"height":720,"scenes":[ {scene}, {scene} ]}. Each scene has its own set, cast, timeline, camera. Top-level fps/width/height are shared. Export joins them into ONE video. Per scene: "fade":[0.4,0.4] = fade in / out of black seconds (shows in exports).
 - CAPTIONS: "captions":[{"t":1,"dur":2.5,"text":"Tunde! You are back.","pos":"bottom"}]  (pos: bottom | top). Burned into exports.
 - PREFABS (ready-made sets, use these first to dress a location fast): "prefabs":[{"id":"classroom","at":[0,0],"face":0}] places a whole layout in one line (face rotates it, scale resizes). Available: ${Object.entries(PREFABS).map(([k, v]) => `${k} (${v.about})`).join('; ')}. People are NOT included: add your cast on top (cast "at" is in ToonStudio units, a prefab spans roughly 10-20 units). Add extra "props" for anything else.

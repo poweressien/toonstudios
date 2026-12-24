@@ -43796,6 +43796,7 @@ async function adoptPageScript() {
   if (!app || app.readyState !== 1) return;
   try {
     const g = await ask("get_script", {}, 15e3);
+    noScript = !!g && !g.script;
     if (g && g.script) {
       scene = g.script;
       pageEdited = !!g.edited;
@@ -43803,6 +43804,7 @@ async function adoptPageScript() {
   } catch (e) {
   }
 }
+var noScript = false;
 var pageEdited = false;
 function patch(a) {
   const root = scene;
@@ -43923,6 +43925,10 @@ Workflow: 1) toonstudio_status (is the page connected?). Never guess an asset id
     discard_hand_edits: external_exports.boolean().optional()
   }, async (a) => {
     await adoptPageScript();
+  if (noScript && !a.reset) {
+    const st = await ask("state", {}, 15e3);
+    if (st.objects && st.objects.length) throw new Error("Patch refused: the film on screen has " + st.objects.length + " objects but no scene script, so patching would rebuild it as a blank scene. Nothing was changed. Use toonstudio_set_scene to write a new script, or pass reset:true to start empty on purpose.");
+  }
     if (pageEdited && !a.discard_hand_edits) throw new Error("The user edited this film by hand in ToonStudio since it was built. Patching rebuilds from the script and would discard those edits, so nothing was changed. Ask the user; if they agree, call again with discard_hand_edits:true.");
     pageEdited = false;
     const multi = Array.isArray(scene.scenes) && scene.scenes.length > 1;

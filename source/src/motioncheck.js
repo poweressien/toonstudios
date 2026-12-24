@@ -45,12 +45,14 @@ export function motionCheck(p) {
   }
   const msgs = out.filter((r) => r.kind === 'sudden jump' || r.kind.startsWith('back') || r.b - r.a >= 0.25).map((r) => `motion: ${r.kind}: ${r.who} at ${r.a.toFixed(1)}-${r.b.toFixed(1)}s`);
   // camera: hard cuts that come too quickly
-  const cuts = []; let c0 = null;
+  const cuts = [], d = [], ts = []; let c0 = null;
   for (let t = 0; t <= p.duration; t += step) {
     const c = evalPose(p, 'camera', 'camera', t);
-    if (c0 && Math.hypot(c.cx - c0.cx, c.cy - c0.cy, c.cz - c0.cz) > 2.5) cuts.push(t);
+    if (c0) { d.push(Math.hypot(c.cx - c0.cx, c.cy - c0.cy, c.cz - c0.cz)); ts.push(t); }
     c0 = c;
   }
+  // a cut is a jump far bigger than the movement around it; a fast chase camera moves a lot on EVERY sample
+  d.forEach((v, i) => { if (v > 2.5 && v > 2.5 * Math.min(d[i - 1] ?? 0, d[i + 1] ?? 0) + 1) cuts.push(ts[i]); });
   cuts.forEach((t, i) => { if (i && t - cuts[i - 1] > step * 1.5 && t - cuts[i - 1] < 1.5) msgs.push(`motion: camera shot only ${(t - cuts[i - 1]).toFixed(1)}s long at ${cuts[i - 1].toFixed(1)}s`); });
   return msgs.slice(0, 20);
 }

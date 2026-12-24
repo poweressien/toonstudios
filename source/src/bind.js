@@ -18,7 +18,8 @@ export const rotY = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.s
 export function bindTargetPos(project, t, time) {
   const o = findObject(project, t.id); if (!o) return null;
   let off = t.off || [0, 0, 0];
-  if (t.wheel) { const v = vehicleOf(o); if (v && v.wheel && v.wheel[t.wheel]) off = v.wheel[t.wheel]; }   // {"id":"car","wheel":"l"} = where the left hand holds the steering wheel
+  if (t.wheel) { const v = vehicleOf(o); if (v && v.wheel && v.wheel[t.wheel]) off = v.wheel[t.wheel];
+    if (off !== t.off && off.length) off = [off[0], off[1] + (t.wheel === 'l' ? 0.035 : -0.035) * Math.sin(time * 2.1 + t.id.length), off[2]]; }   // small steering corrections   // {"id":"car","wheel":"l"} = where the left hand holds the steering wheel
   if (t.bone || o.avatar) {
     const b = bodies.get(o.id); if (!b) return null;
     b.root.updateMatrixWorld(true);

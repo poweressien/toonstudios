@@ -1,3 +1,4 @@
+import { continueFrom, rolling, actDrivers } from './continuity.js';
 import { motionCheck, repeatedScenes } from './motioncheck.js';
 // Scene Script: a JSON recipe that builds a whole cartoon with the motion library.
 // This is the bridge for having Claude write scenes: Claude outputs this JSON, you paste it in.
@@ -48,6 +49,7 @@ export function runScript(script) {
   script = expandAssets(script, assetWarn);      // saved custom assets ("asset":"name"), see library.js
   const inKit = (list, id) => !kit.catalog || kit.catalog[list].some((x) => x.id === id);
   script = expandStreet(script, { prop: (id) => inKit('props', id), avatar: (id) => inKit('avatars', id) }, assetWarn);      // "world":{"type":"avenue"}
+  script = actDrivers(script);
   const set = SETS[script.set] ? script.set : 'kitchen';
   const p = newProject(set);
   if (script.name) p.name = script.name;
@@ -62,7 +64,7 @@ export function runScript(script) {
   if (['draft', 'standard', 'cinema'].includes(script.quality)) p.quality = script.quality;      // render level
   if (script.motionBlur != null) p.motionBlur = Math.max(0, Math.min(1, +script.motionBlur));
   if (script.duck) p.duck = script.duck;                       // audio ducking, see duck.js
-  if (script.look && typeof script.look === 'object') p.look = { sky: script.look.sky || null, grade: script.look.grade || null, vignette: +script.look.vignette || 0, bars: +script.look.bars || 0, grain: script.look.grain != null ? +script.look.grain : undefined, glow: script.look.glow != null ? +script.look.glow : undefined };
+  if (script.look && typeof script.look === 'object') p.look = { sky: script.look.sky || null, grade: script.look.grade || null, vignette: +script.look.vignette || 0, bars: +script.look.bars || 0, fog: script.look.fog, grain: script.look.grain != null ? +script.look.grain : undefined, glow: script.look.glow != null ? +script.look.glow : undefined };
   if (Array.isArray(script.captions)) p.captions = script.captions.filter((c) => c && c.text).map((c) => ({ t: +c.t || 0, dur: +c.dur || 2, text: String(c.text), pos: c.pos === 'top' ? 'top' : 'bottom' }));
 
   // IMPORTED VIDEO. "backdrop": a video behind the 3D people: {"video":"street.mp4","at":0,"off":0,"dur":8,"vol":1,"audio":true}
@@ -405,8 +407,14 @@ export function runAny(script) {
   if (!Array.isArray(script.scenes)) { const r = runScript(script); return { projects: [r.project], warnings: r.warnings }; }
   const { scenes, ...base } = script, projects = [], warnings = [];
   warnings.push(...repeatedScenes(scenes));
-  scenes.forEach((sc, i) => {
-    const r = runScript({ ...base, name: base.name ? base.name + ' ' + (i + 1) : 'Scene ' + (i + 1), ...sc });
+  let prevScript = null, prev = null;
+  scenes.forEach((raw, i) => {
+    let sc = scenes[i + 1] && scenes[i + 1].continue ? rolling(raw) : raw;
+    if (raw.continue && prev) sc = continueFrom(prevScript, prev, rolling(sc));
+    const full = { ...base, name: base.name ? base.name + ' ' + (i + 1) : 'Scene ' + (i + 1), ...sc };
+    const r = runScript(full);
+    prevScript = full; prev = r.project;
+    if (raw.transition === 'crossfade') r.project.transition = Math.max(0.1, +raw.transitionDur || 0.5);
     projects.push(r.project); warnings.push(...r.warnings.map((w) => `scene ${i + 1}: ${w}`));
   });
   if (!projects.length) throw new Error('"scenes" is empty');

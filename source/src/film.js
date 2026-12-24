@@ -78,7 +78,16 @@ export function initFilm(api) {
         applyLook(cx, W, H, p); drawScreenFx(cx, W, H, p, t); drawCaptions(cx, W, H, p, t); if (a > 0.003) { cx.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; cx.fillRect(0, 0, W, H); }
         return comp;
       };
-      try { return await exportMP4(stage, outP, prog, signal, { buffer }, { total, draw }); }
+      const hold = document.createElement('canvas'), mix = document.createElement('canvas'); hold.width = mix.width = W; hold.height = mix.height = H;
+      const blend = async (i) => {
+        const src = await draw(i); let s = starts.length - 1; while (starts[s] > i) s--;
+        const n = s && scenes[s].transition ? Math.round(scenes[s].transition * fps) : 0, f = i - starts[s];
+        let out = src;
+        if (f < n) { const m = mix.getContext('2d'); m.globalAlpha = 1; m.drawImage(src, 0, 0, W, H); m.globalAlpha = 1 - (f + 1) / (n + 1); m.drawImage(hold, 0, 0); out = mix; }
+        if (i + 1 === starts[s + 1]) hold.getContext('2d').drawImage(src, 0, 0, W, H);      // last frame, kept for the next crossfade
+        return out;
+      };
+      try { return await exportMP4(stage, outP, prog, signal, { buffer }, { total, draw: blend }); }
       finally { await film.go(S.sceneIdx); }
     },
   };

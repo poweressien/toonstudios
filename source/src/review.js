@@ -40,7 +40,7 @@ export async function motionNumbers(api, from, to, budgetMs = 30000) {
   for (const [id, tr] of Object.entries(tracks)) {
     if (tr.length < 3 || !tr[0].lf || !tr[0].rf) continue;
     const floor = Math.min(...tr.flatMap((s) => [s.lf[1], s.rf[1]])), slide = [], pop = [];
-    const falls = down.filter((d) => d.who === id);
+    const falls = down.concat((p.seats || []).map((x) => ({ who: x.who, t: screenTime(p, x.t), end: screenTime(p, x.t1 ?? p.duration) + 0.5 }))).filter((d) => d.who === id);
     for (let i = 1; i < tr.length; i++) {
       const a = tr[i - 1], b = tr[i]; if (falls.some((d) => b.t >= d.t - 0.1 && b.t <= d.end)) continue;
       // when feet are on the ground, at least one of them must stay where it is (the other may be swinging low)

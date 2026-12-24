@@ -24,12 +24,12 @@ const noise = (ctx, w, h, n, a) => { for (let i = 0; i < n; i++) { const v = (Ma
 function roadSurface(width, length, opts = {}) {
   const dashLen = 3, gap = 6, period = dashLen + gap, reps = length / period;
   const tex = canvasTex(256, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#34363a'; ctx.fillRect(0, 0, w, h); noise(ctx, w, h, 3500, 0.16);
+    ctx.fillStyle = '#3b3a38'; ctx.fillRect(0, 0, w, h); noise(ctx, w, h, 3500, 0.06);
     ctx.fillStyle = '#e8e6d8';
     ctx.fillRect(w * 0.035, 0, w * 0.018, h); ctx.fillRect(w * 0.947, 0, w * 0.018, h);                               // edge lines
     const dh = (dashLen / period) * h; ctx.fillRect(w * 0.49, 0, w * 0.02, dh);                                          // centre dashes (one per period)
   }, 1, reps);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(width, length), std(0xffffff, { map: tex, roughness: opts.roughness ?? 0.7 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(width, length), std(0xffffff, { map: tex, roughness: opts.roughness ?? 0.98, metalness: 0 }));
   m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m;
 }
 

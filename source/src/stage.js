@@ -249,7 +249,9 @@ export class Stage {
     const L = LOOKS[(project.look && project.look.sky) || 'day'] || LOOKS.day;
     this.hemi.color.setHex(L.hs); this.hemi.groundColor.setHex(L.hg); this.hemi.intensity = L.hi * (this.realShadows ? 0.5 : 1); this.sun.color.setHex(L.sc); this.sun.intensity = L.si * (this.realShadows ? 1.45 : 1);
     if (project.set === 'avenue') this.hemi.intensity *= 1.7;      // open street: bright sky fill, so people in building shade stay readable   // real shadows need contrast between sun and sky
-    if (L.fog) { this._lookBg = this._lookBg || new THREE.Color(); this._lookBg.setHex(L.bg); this.scene.fog = this.scene.fog || new THREE.Fog(L.bg, L.fog[0], L.fog[1]); this.scene.fog.color.setHex(L.bg); this.scene.fog.near = L.fog[0]; this.scene.fog.far = L.fog[1]; } else this.scene.fog = null;
+    if (L.fog) { this._lookBg = this._lookBg || new THREE.Color(); this._lookBg.setHex(L.bg); this.scene.fog = this.scene.fog || new THREE.Fog(L.bg, L.fog[0], L.fog[1]); this.scene.fog.color.setHex(L.bg); const want = project.look && project.look.fog, long = (project.objects || []).some((o) => /^proc-(bridge|tunnel)/.test(o.glb || ''));
+      const range = Array.isArray(want) ? want : long ? [L.fog[0] * 2, L.fog[1] * 4] : L.fog;      // long roads need to see further
+      this.scene.fog.near = range[0]; this.scene.fog.far = range[1]; if (want === false) this.scene.fog = null; } else this.scene.fog = null;
     // imported video behind (or instead of) the 3D set
     const bd = activeBackdrop(project, time);
     if (bd) { fitTexture(bd.v, this.aspect); this.scene.background = bd.v.tex; if (this.setGroup) this.setGroup.visible = !!project.backdrop.keepSet; }
