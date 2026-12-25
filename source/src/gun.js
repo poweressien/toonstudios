@@ -33,11 +33,12 @@ export function applyGun(model, root, project, id, time) {
   const sh = R.u.getWorldPosition(V()), len = sh.distanceTo(R.f.getWorldPosition(V())) + R.f.getWorldPosition(V()).distanceTo(R.h.getWorldPosition(V()));
   const aim = g.aims.filter((a) => time >= a.t && time < a.t + a.dur).pop();
   const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
-  let dir = fwd.clone().add(new THREE.Vector3(0, -2.5, 0)).normalize(), dist = 12;
+  let dir = fwd.clone().add(new THREE.Vector3(0, -2.5, 0)).normalize();
   const shot = g.shots.filter((s) => s <= time).pop(), age = shot === undefined ? 9 : time - shot, kick = Math.exp(-age * 14);
+  let hit = null;
   if (aim) {
     const to = aimPoint(project, aim.target, sh.clone().addScaledVector(fwd, 12)), w = Math.min(1, (time - aim.t) / 0.18);
-    dist = to.distanceTo(sh); dir.lerp(to.sub(sh).normalize(), w).normalize();
+    hit = to.clone(); dir.lerp(to.sub(sh).normalize(), w).normalize();
     const goal = sh.clone().addScaledVector(dir, len * (0.92 - 0.2 * kick)); goal.y += 0.25 * kick;
     twoBone(R.u, R.f, R.h, R.h.getWorldPosition(V()).lerp(goal, w));
     const rl = g.reloads.find((t) => time >= t && time < t + 1.2);
@@ -51,7 +52,14 @@ export function applyGun(model, root, project, id, time) {
   if (kick > 0.05) q.premultiply(new THREE.Quaternion().setFromAxisAngle(V().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize(), kick * 0.5));
   mesh.position.copy(root.worldToLocal(R.h.getWorldPosition(V())));
   mesh.quaternion.copy(root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));
-  const u = mesh.userData, s = root.scale.x * (g.size || 1);
+  const u = mesh.userData;
   u.flash.visible = age < 0.07; u.tracer.visible = age < 0.05;
-  const reach = u.tracer.visible ? dist / s : 0.001; u.tracer.scale.z = reach; u.tracer.position.z = u.long + reach / 2;
+  // the tracer runs from the muzzle to the target in world space, so recoil tilts the gun but never the bullet
+  u.tracer.quaternion.identity(); u.tracer.scale.z = 0.001; u.tracer.position.set(0, 0.05, u.long);
+  if (u.tracer.visible && hit) {
+    mesh.updateWorldMatrix(true, false);
+    const from = new THREE.Vector3(0, 0.05, u.long), line = mesh.worldToLocal(hit.clone()).sub(from), reach = line.length();
+    u.tracer.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), line.clone().normalize());
+    u.tracer.scale.z = reach; u.tracer.position.copy(from).addScaledVector(line, 0.5);
+  } else u.tracer.visible = false;
 }
