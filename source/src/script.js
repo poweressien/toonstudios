@@ -383,6 +383,7 @@ export function runScript(script) {
     }).filter(Boolean);
   }
   const endAll = Math.max(0, ...Object.values(cursor));
+  p.guns = script.guns; p.rolls = script.rolls;
   if (!script.duration) {             // "duration" is screen time: slow motion makes an automatic duration longer
     const action = Math.max(p.duration, endAll + 0.5 > p.duration ? endAll + 0.5 : 0);
     p.duration = Math.ceil(screenTime(p, action) * 2 - 1e-6) / 2;

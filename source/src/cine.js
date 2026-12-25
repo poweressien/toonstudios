@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { evalPose } from './anim.js';
 import { clearOffset, moved } from './avoid.js';
+import { escapeSolids } from './guard.js';
 
 const RAD = Math.PI / 180;
 const ACTOR_SCALE = 1.75;
@@ -73,13 +74,14 @@ function solve(stage, project, shot, time, aspect, subject = subjectOf) {
 }
 
 export function liveShot(stage, project, time, aspect) {
+  Object.defineProperty(project, 'stageRigs', { value: stage.rigs, configurable: true, writable: true });
   let cur = null;
   for (const s of project.shots || []) if (s.t <= time + 1e-6) cur = s;
   if (!cur || (cur.end != null && time >= cur.end - 1e-6)) return null;
   let v = solve(stage, project, cur, time, aspect); if (!v) return null;
   v = moved(v, clearOffset(stage, project, cur, time, aspect, solve, subjectOf));
   for (const p of cur.punch || []) if (time >= p.t) v.fov += (p.fov - v.fov) * smooth((time - p.t) / p.dur);   // crash zoom on top of a live shot
-  return v;
+  return escapeSolids(stage, project, v);
 }
 
 // focus distance and blur strength at this moment; a new focus command glides ("rack focus") from the previous one

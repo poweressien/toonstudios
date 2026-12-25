@@ -1,7 +1,32 @@
 // Compound actions: one line in the script becomes all the small commands a believable action needs.
 // selfie: {"who":"a","do":"selfie","t":16,"dur":4,"prop":"phone"}  raise the phone, look into it, grin, two shutter
 // flashes, and the camera becomes the phone. Afterwards the hand goes back (to the wheel when driving).
-export function expandActions(script) {
+// gun: {"who":"a","do":"gun","t":0,"kind":"pistol"|"rifle","color":"#222","size":1}
+// aim / shoot: {"who":"a","do":"shoot","t":2,"target":"b","shots":3,"gap":0.25,"kill":true}   reload, roll: {"who":"a","do":"reload"|"roll","t":4}
+function expandGuns(script) {
+  const tl = script.timeline || [];
+  if (!tl.some((c) => /^(gun|aim|shoot|reload|roll)$/.test(c.do))) return script;
+  const guns = {}, rolls = [], out = [], fx = [...(script.fx || [])];
+  const at = (id) => ((script.cast || []).find((o) => o.id === id) || {}).at || [0, 0];
+  const gun = (c) => guns[c.who] || (guns[c.who] = { who: c.who, t: c.t || 0, aims: [], shots: [], reloads: [] });
+  for (const c of tl) {
+    const t = c.t || 0;
+    if (c.do === 'gun') Object.assign(gun(c), { t, kind: c.kind, color: c.color, size: c.size });
+    else if (c.do === 'aim') gun(c).aims.push({ t, dur: c.dur || 2, target: c.target });
+    else if (c.do === 'reload') { gun(c).reloads.push(t); gun(c).aims.push({ t, dur: 1.2 }); }
+    else if (c.do === 'roll') rolls.push({ who: c.who, t, dur: c.dur || 0.9 });
+    else if (c.do === 'shoot') {
+      const g = gun(c), n = c.shots || 1, gap = c.gap || 0.25;
+      g.aims.push({ t: Math.max(0, t - 0.3), dur: n * gap + 0.7, target: c.target });
+      for (let i = 0; i < n; i++) { g.shots.push(t + i * gap); out.push({ do: 'sound', id: c.sound || 'oc-punch-regular', t: t + i * gap, vol: 1 }); }
+      if (c.kill && c.target) { const a = at(c.who), b = at(c.target), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        out.push({ who: c.target, do: 'hit', t: t + (n - 1) * gap + 0.05, push: [(b[0] - a[0]) / d, (b[1] - a[1]) / d], force: c.force || 7, sound: false }); }
+    } else out.push(c);
+  }
+  return { ...script, timeline: out, fx, guns: Object.values(guns), rolls };
+}
+export function expandActions(input) {
+  const script = expandGuns(input);
   const tl = script.timeline || [];
   if (!tl.some((c) => c.do === 'selfie' && c.who !== 'camera')) return script;
   const out = [], fx = [...(script.fx || [])];

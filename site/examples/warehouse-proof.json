@@ -1,0 +1,242 @@
+{
+ "name": "warehouse-proof",
+ "set": "avenue",
+ "duration": 15,
+ "fps": 24,
+ "cast": [
+  {
+   "id": "hero",
+   "avatar": "business_male_01",
+   "at": [
+    -4,
+    2
+   ]
+  },
+  {
+   "id": "g1",
+   "avatar": "business_male_02",
+   "at": [
+    4,
+    0
+   ]
+  },
+  {
+   "id": "g2",
+   "avatar": "business_male_03",
+   "at": [
+    5,
+    -4
+   ]
+  },
+  {
+   "id": "g3",
+   "avatar": "business_male_04",
+   "at": [
+    2,
+    -6
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "box0",
+   "glb": "kn-survival-barrel",
+   "at": [
+    -6,
+    -2
+   ]
+  },
+  {
+   "id": "box1",
+   "glb": "traditional-drum",
+   "at": [
+    0,
+    -3
+   ]
+  },
+  {
+   "id": "box2",
+   "glb": "kn-survival-barrel",
+   "at": [
+    7,
+    2
+   ]
+  },
+  {
+   "id": "box3",
+   "glb": "kn-survival-barrel",
+   "at": [
+    -2,
+    -8
+   ]
+  },
+  {
+   "id": "box4",
+   "glb": "traditional-drum",
+   "at": [
+    8,
+    -7
+   ]
+  },
+  {
+   "id": "box5",
+   "glb": "kn-survival-barrel",
+   "at": [
+    -8,
+    -6
+   ]
+  }
+ ],
+ "timeline": [
+  {
+   "who": "hero",
+   "do": "gun",
+   "t": 0
+  },
+  {
+   "who": "g1",
+   "do": "gun",
+   "t": 0
+  },
+  {
+   "who": "g2",
+   "do": "gun",
+   "t": 0
+  },
+  {
+   "who": "g3",
+   "do": "gun",
+   "t": 0
+  },
+  {
+   "who": "g1",
+   "do": "aim",
+   "t": 1.5,
+   "dur": 2,
+   "target": "hero"
+  },
+  {
+   "who": "g2",
+   "do": "aim",
+   "t": 1.5,
+   "dur": 5,
+   "target": "hero"
+  },
+  {
+   "who": "g3",
+   "do": "aim",
+   "t": 1.5,
+   "dur": 8,
+   "target": "hero"
+  },
+  {
+   "who": "hero",
+   "do": "shoot",
+   "t": 3,
+   "target": "g1",
+   "shots": 2,
+   "kill": true
+  },
+  {
+   "who": "hero",
+   "do": "roll",
+   "t": 4.6
+  },
+  {
+   "who": "hero",
+   "do": "shoot",
+   "t": 6.3,
+   "target": "g2",
+   "shots": 3,
+   "gap": 0.2,
+   "kill": true
+  },
+  {
+   "who": "hero",
+   "do": "reload",
+   "t": 8.2
+  },
+  {
+   "who": "camera",
+   "do": "slowmo",
+   "t": 10.4,
+   "dur": 0.8,
+   "rate": 0.35
+  },
+  {
+   "who": "hero",
+   "do": "shoot",
+   "t": 10.6,
+   "target": "g3",
+   "kill": true
+  },
+  {
+   "who": "camera",
+   "do": "frame",
+   "t": 0,
+   "dur": 1.6,
+   "target": "hero",
+   "shot": "medium"
+  },
+  {
+   "who": "camera",
+   "do": "frame",
+   "t": 1.6,
+   "dur": 1.4,
+   "target": [
+    "g1",
+    "g2",
+    "g3"
+   ],
+   "shot": "wide"
+  },
+  {
+   "who": "camera",
+   "do": "frame",
+   "t": 3,
+   "dur": 1.6,
+   "target": "hero",
+   "shot": "medium"
+  },
+  {
+   "who": "camera",
+   "do": "frame",
+   "t": 4.6,
+   "dur": 1.7,
+   "target": "hero",
+   "shot": "wide"
+  },
+  {
+   "who": "camera",
+   "do": "frame",
+   "t": 6.3,
+   "dur": 1.9,
+   "target": "g2",
+   "shot": "medium"
+  },
+  {
+   "who": "camera",
+   "do": "frame",
+   "t": 8.2,
+   "dur": 2.2,
+   "target": "hero",
+   "shot": "close"
+  },
+  {
+   "who": "camera",
+   "do": "frame",
+   "t": 10.4,
+   "dur": 2.6,
+   "target": "g3",
+   "shot": "medium"
+  },
+  {
+   "who": "camera",
+   "do": "frame",
+   "t": 13,
+   "dur": 2,
+   "target": "hero",
+   "shot": "close"
+  }
+ ]
+}
