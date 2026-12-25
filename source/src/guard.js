@@ -13,6 +13,7 @@ export function escapeSolids(stage, project, v) {
     const walls = [];
     const walk = (n) => { if (!n.visible || roots.has(n)) return; if (n.isMesh && !n.isSkinnedMesh && n.material && !n.material.transparent) walls.push(n); n.children.forEach(walk); };
     walk(top);
+    for (const o of project.objects) { const r = o.glb === 'proc-shape' && stage.rigs.get(o.id); if (r) r.root.traverse((n) => { if (n.isMesh) walls.push(n); }); }   // walls built from shapes
     const hit = new THREE.Raycaster(new THREE.Vector3().copy(v.look), dir, 0.3, pos.distanceTo(v.look)).intersectObjects(walls, false)[0];
     if (hit) pos.copy(v.look).addScaledVector(dir, Math.max(1.2, hit.distance - 0.5));
   }
@@ -23,6 +24,15 @@ export function escapeSolids(stage, project, v) {
     if (b.max.y - b.min.y > 1.5 && b.max.x - b.min.x < 30 && b.max.z - b.min.z < 30) boxes.push(b.expandByScalar(0.3));
   }
   for (let i = 0; i < 120 && boxes.some((b) => b.containsPoint(pos)); i++) pos.addScaledVector(dir, 0.2);
+  if (!v.close) {
+    const pts = [];
+    for (const o of project.objects) { const rig = stage.rigs.get(o.id); if (!rig || !(o.avatar || o.kind === 'critter')) continue;
+      const b = rig.root.children.length && bonesOf(rig.root); for (const n of [b.head, b.pelvis, b.footL]) if (n) pts.push(n.getWorldPosition(new THREE.Vector3())); }
+    const d = pos.clone().sub(v.look).normalize(), min = 4.5;
+    if (pos.distanceTo(v.look) < min) pos.copy(v.look).addScaledVector(d, min);
+    pos.y = Math.max(pos.y, 1.6);
+    for (let i = 0; i < 60 && pts.some((p) => p.distanceTo(pos) < 2.6); i++) pos.addScaledVector(d, 0.3);
+  }
   return { ...v, pos };
 }
 export function keepHandsIn(model, root, project, id, time, seated) {

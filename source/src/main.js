@@ -92,9 +92,18 @@ function fingerprint() {
 }
 function setSource(script) {
   const sc = script ? (typeof script === 'string' ? JSON.parse(script) : script) : null;
-  S.lastScript = sc; S.sourceMark = sc ? fingerprint() : null;
+  S.lastScript = sc; S.sourceMark = sc ? fingerprint() : null; markTouched(false);
 }
-const sourceEdited = () => !S.lastScript || S.sourceMark !== fingerprint();
+const sourceEdited = () => !S.lastScript || (S.touched && S.sourceMark !== fingerprint());
+function markTouched(v) { S.touched = v; try { localStorage.setItem('toonstudio.touched', v ? '1' : ''); } catch (e) { /* private mode */ } }
+try { S.touched = localStorage.getItem('toonstudio.touched') === '1'; } catch (e) { S.touched = false; }
+{ // only a person's own input counts as a hand edit; playback and loading never do
+  let down = null;
+  const real = (e) => { if (e.isTrusted && !S.touched) markTouched(true); };
+  for (const ev of ['input', 'change', 'drop']) document.addEventListener(ev, real, true);
+  document.addEventListener('pointerdown', (e) => { down = e.target.tagName === 'CANVAS' ? [e.clientX, e.clientY] : null; if (/delete|duplicate|add |key pose|motion/i.test(e.target.textContent?.slice(0, 40) || '')) real(e); }, true);
+  document.addEventListener('pointerup', (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) real(e); down = null; }, true);
+}
 let saveTimer, saveFailed = false;
 function writeSave() {
   clearTimeout(saveTimer); saveTimer = null;

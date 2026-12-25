@@ -8,7 +8,8 @@ const SEAT_CLIP = 'sit_chair_idle_neutral_01';
 import { kit } from './kit.js';
 import { rotateWorld } from './ik.js';
 import { keepHandsIn } from './guard.js';
-import { applyGun, applyRoll } from './gun.js';
+import { applyGun } from './gun.js';
+import { captureRest, applyMocap } from './mocap.js';
 import { speechState } from './speech.js';
 import { repaintActor, addAccessories } from './wardrobe.js';
 import { applyGroove } from './groove.js';
@@ -169,6 +170,7 @@ export function buildActor(o) {
     const clay = new THREE.MeshStandardMaterial({ color: col, roughness: 0.62, metalness: 0.04 });
     model.traverse((n) => { if (!n.isMesh) return; const ms = Array.isArray(n.material) ? n.material : [n.material]; if (ms.some((m) => /opacity|hair|lash|brow|beard/i.test(m && m.name || ''))) { n.visible = false; return; } n.material = clay; n.castShadow = true; });
   } else if (scene && info) { try { repaintActor(model, o, info); addAccessories(model, o, info); } catch (e) { warnings.push('wardrobe: ' + e.message); console.warn(e); } }
+  if (scene) captureRest(model);
   const mixer = scene ? new THREE.AnimationMixer(model) : null;
   const actions = new Map(); let snap = null, lower = null;
   const act = (name) => {
@@ -256,7 +258,7 @@ export function buildActor(o) {
       for (const b of snap) { b.p.copy(b.n.position); b.q.copy(b.n.quaternion); }
       try { root.updateMatrixWorld(true); const gait = (e) => (e && /^(walk|run)_(neutral|cool|fast|slow|stroll)/.test(e.clip) ? (/^run/.test(e.clip) ? 9 : 4) * D : 0);
         const gc = gait(cur), gp = w < 1 ? gait(prev) : 0;          // faded with the clips, so starting and stopping never pops
-        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyCrouch(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyGroove(model, root, project, o.id, time, pose.seated || 0); keepHandsIn(model, root, project, o.id, time, pose.seated || 0); applyGun(model, root, project, o.id, time); applyRoll(model, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
+        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyCrouch(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyGroove(model, root, project, o.id, time, pose.seated || 0); keepHandsIn(model, root, project, o.id, time, pose.seated || 0); applyGun(model, root, project, o.id, time); applyMocap(model, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
 
       if (fl) {                                                          // limbs flop and settle
         const amp = (fl.e.flail ?? 1) * Math.exp(-fl.u * 1.3) * (fl.ang > 0.02 ? 1 : 0);

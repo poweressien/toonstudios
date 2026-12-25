@@ -85,6 +85,56 @@
     -8,
     -6
    ]
+  },
+  {
+   "id": "backwall",
+   "glb": "proc-shape",
+   "at": [
+    0,
+    -13
+   ],
+   "parts": [
+    {
+     "id": "w",
+     "type": "box",
+     "size": [
+      18,
+      5,
+      0.3
+     ],
+     "at": [
+      0,
+      2.5,
+      0
+     ],
+     "color": "#6b6f76"
+    }
+   ]
+  },
+  {
+   "id": "stripe",
+   "glb": "proc-shape",
+   "at": [
+    0,
+    -12.8
+   ],
+   "parts": [
+    {
+     "id": "w",
+     "type": "box",
+     "size": [
+      18,
+      0.5,
+      0.1
+     ],
+     "at": [
+      0,
+      0.25,
+      0
+     ],
+     "color": "#c9a227"
+    }
+   ]
   }
  ],
  "timeline": [
@@ -111,62 +161,62 @@
   {
    "who": "g1",
    "do": "aim",
-   "t": 1.5,
-   "dur": 2,
+   "t": 0,
+   "dur": 2.2,
    "target": "hero"
   },
   {
    "who": "g2",
    "do": "aim",
-   "t": 1.5,
-   "dur": 5,
+   "t": 0,
+   "dur": 6,
    "target": "hero"
   },
   {
    "who": "g3",
    "do": "aim",
-   "t": 1.5,
-   "dur": 8,
+   "t": 0,
+   "dur": 11,
    "target": "hero"
   },
   {
    "who": "hero",
    "do": "shoot",
-   "t": 3,
+   "t": 1.6,
    "target": "g1",
-   "shots": 2,
-   "kill": true
+   "kill": true,
+   "shots": 2
   },
   {
    "who": "hero",
    "do": "roll",
-   "t": 4.6
+   "t": 3.6
   },
   {
    "who": "hero",
    "do": "shoot",
-   "t": 6.3,
+   "t": 5.6,
    "target": "g2",
+   "kill": true,
    "shots": 3,
-   "gap": 0.2,
-   "kill": true
+   "gap": 0.2
   },
   {
    "who": "hero",
    "do": "reload",
-   "t": 8.2
+   "t": 7.8
   },
   {
    "who": "camera",
    "do": "slowmo",
-   "t": 10.4,
-   "dur": 0.8,
-   "rate": 0.35
+   "t": 10,
+   "dur": 0.6,
+   "rate": 0.4
   },
   {
    "who": "hero",
    "do": "shoot",
-   "t": 10.6,
+   "t": 10.1,
    "target": "g3",
    "kill": true
   },
@@ -174,14 +224,6 @@
    "who": "camera",
    "do": "frame",
    "t": 0,
-   "dur": 1.6,
-   "target": "hero",
-   "shot": "medium"
-  },
-  {
-   "who": "camera",
-   "do": "frame",
-   "t": 1.6,
    "dur": 1.4,
    "target": [
     "g1",
@@ -193,31 +235,34 @@
   {
    "who": "camera",
    "do": "frame",
-   "t": 3,
-   "dur": 1.6,
+   "t": 1.4,
+   "dur": 2,
    "target": "hero",
    "shot": "medium"
   },
   {
    "who": "camera",
    "do": "frame",
-   "t": 4.6,
-   "dur": 1.7,
+   "t": 3.4,
+   "dur": 1.9,
    "target": "hero",
    "shot": "wide"
   },
   {
    "who": "camera",
    "do": "frame",
-   "t": 6.3,
-   "dur": 1.9,
-   "target": "g2",
-   "shot": "medium"
+   "t": 5.3,
+   "dur": 2.3,
+   "target": [
+    "hero",
+    "g2"
+   ],
+   "shot": "wide"
   },
   {
    "who": "camera",
    "do": "frame",
-   "t": 8.2,
+   "t": 7.6,
    "dur": 2.2,
    "target": "hero",
    "shot": "close"
@@ -225,18 +270,21 @@
   {
    "who": "camera",
    "do": "frame",
-   "t": 10.4,
+   "t": 9.8,
    "dur": 2.6,
-   "target": "g3",
-   "shot": "medium"
+   "target": [
+    "hero",
+    "g3"
+   ],
+   "shot": "wide"
   },
   {
    "who": "camera",
    "do": "frame",
-   "t": 13,
-   "dur": 2,
+   "t": 12.4,
+   "dur": 2.6,
    "target": "hero",
-   "shot": "close"
+   "shot": "medium"
   }
  ]
 }

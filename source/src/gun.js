@@ -6,7 +6,8 @@ function makeGun(g) {
   const grp = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: g.color || '#22252b', metalness: 0.6, roughness: 0.4 });
   const box = (w, h, d, y, z, m = mat) => { const x = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); x.position.set(0, y, z); grp.add(x); return x; };
   const long = g.kind === 'rifle' ? 0.6 : 0.22;
-  box(0.035, 0.055, long, 0.05, long / 2 - 0.04); box(0.03, 0.11, 0.045, -0.02, -0.01);
+  box(0.035, 0.055, long, 0.05, long / 2 - 0.04); box(0.03, 0.11, 0.045, -0.02, -0.01).rotation.x = -0.25; box(0.022, 0.022, 0.05, 0.05, long - 0.02); box(0.008, 0.008, 0.06, -0.008, 0.045); box(0.008, 0.035, 0.008, 0.005, 0.075);
+  if (g.kind === 'rifle') { box(0.035, 0.08, 0.2, 0.02, -0.14); box(0.025, 0.14, 0.05, -0.05, 0.16); }
   const glow = new THREE.MeshBasicMaterial({ color: '#ffd45a' });
   const flash = box(0.09, 0.09, 0.16, 0.05, long + 0.05, glow), tracer = box(0.008, 0.008, 1, 0.05, long, glow);
   grp.scale.setScalar(g.size || 1); grp.userData = { flash, tracer, long };
@@ -21,7 +22,7 @@ export function applyGun(model, root, project, id, time) {
   const g = (project.guns || []).find((x) => x.who === id);
   let mesh = root.userData.gun;
   if (mesh) mesh.visible = false;
-  if (!g || time < g.t) return;
+  if (!g || time < g.t || time >= (g.dead ?? Infinity)) return;
   if (!mesh) { mesh = root.userData.gun = makeGun(g); root.add(mesh); }
   mesh.visible = true;
   const bones = bonesOf(model), R = bones.r, L = bones.l; if (!R || !R.h) return;
@@ -53,12 +54,4 @@ export function applyGun(model, root, project, id, time) {
   const u = mesh.userData, s = root.scale.x * (g.size || 1);
   u.flash.visible = age < 0.07; u.tracer.visible = age < 0.05;
   u.tracer.scale.z = dist / s; u.tracer.position.z = u.long + dist / s / 2;
-}
-export function applyRoll(model, project, id, time) {
-  const list = (project.rolls || []).filter((r) => r.who === id); if (!list.length) return;
-  if (!model.userData.base) model.userData.base = { p: model.position.clone(), x: model.rotation.x };
-  const b = model.userData.base, r = list.find((x) => time >= x.t && time < x.t + x.dur);
-  const u = r ? (time - r.t) / r.dur : 0, a = u * Math.PI * 2, c = 0.6;
-  model.rotation.x = b.x + a;
-  model.position.set(b.p.x, b.p.y + c - c * Math.cos(a) - 0.25 * Math.sin(u * Math.PI), b.p.z - c * Math.sin(a));
 }
