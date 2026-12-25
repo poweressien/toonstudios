@@ -89,6 +89,10 @@ Cartoon characters (preset/species/design) from the cartoon mode can be mixed in
 
 FILM, EFFECTS AND DIRECTING TOOLS (all optional; use them to make scenes feel directed)
 - CONTINUITY: put "continue": true on a scene and it starts where the previous one ended (cast and prop positions, car speed, seated drivers, camera framing). Re-declare only what changes. "transition": "crossfade" ("transitionDur": 0.5) blends the join in the MP4 export; leave it out for a match cut.
+- SEATED PEOPLE STAY SEATED: any "play" clip used while seated (dance, cheer, wave) moves only the upper body. Put someone in a car from the first frame with {"do":"seat","door":false,"t":0} (no "dur" needed).
+- DANCE TO MUSIC (works seated or standing): {"who":"a","do":"groove","t":10,"dur":5,"bpm":112,"hands":"left"}  (hands: left | right | both | none).
+- SELFIE: {"who":"a","do":"selfie","t":16,"dur":4,"prop":"phone"} raises the arm, looks in, takes two flash shots and the camera becomes the phone. "prop" is an optional mobile-phone prop id.
+- LOOK AT THE LENS: {"who":"a","do":"look","target":"camera","t":6}. "dur":0 = already looking. "look":{"faceFill":0.9} brightens faces in warm or night light.
 - FOG AND DRIVERS: "look": {"fog": false} or {"fog": [60, 400]} (near, far). Seated drivers hold the wheel and change expression by themselves; "act": false on the seat command turns that off.
 - MULTIPLE SCENES: instead of one scene, send {"fps":24,"width":1280,"height":720,"scenes":[ {scene}, {scene} ]}. Each scene has its own set, cast, timeline, camera. Top-level fps/width/height are shared. Export joins them into ONE video. Per scene: "fade":[0.4,0.4] = fade in / out of black seconds (shows in exports).
 - CAPTIONS: "captions":[{"t":1,"dur":2.5,"text":"Tunde! You are back.","pos":"bottom"}]  (pos: bottom | top). Burned into exports.

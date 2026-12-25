@@ -1,5 +1,6 @@
 import { continueFrom, rolling, actDrivers } from './continuity.js';
 import { motionCheck, repeatedScenes } from './motioncheck.js';
+import { expandActions } from './actions.js';
 // Scene Script: a JSON recipe that builds a whole cartoon with the motion library.
 // This is the bridge for having Claude write scenes: Claude outputs this JSON, you paste it in.
 import { newProject, addObject, findObject, cameraCut, cameraMove, resetCamera } from './model.js';
@@ -49,7 +50,7 @@ export function runScript(script) {
   script = expandAssets(script, assetWarn);      // saved custom assets ("asset":"name"), see library.js
   const inKit = (list, id) => !kit.catalog || kit.catalog[list].some((x) => x.id === id);
   script = expandStreet(script, { prop: (id) => inKit('props', id), avatar: (id) => inKit('avatars', id) }, assetWarn);      // "world":{"type":"avenue"}
-  script = actDrivers(script);
+  script = actDrivers(expandActions(script));
   const set = SETS[script.set] ? script.set : 'kitchen';
   const p = newProject(set);
   if (script.name) p.name = script.name;
@@ -64,7 +65,7 @@ export function runScript(script) {
   if (['draft', 'standard', 'cinema'].includes(script.quality)) p.quality = script.quality;      // render level
   if (script.motionBlur != null) p.motionBlur = Math.max(0, Math.min(1, +script.motionBlur));
   if (script.duck) p.duck = script.duck;                       // audio ducking, see duck.js
-  if (script.look && typeof script.look === 'object') p.look = { sky: script.look.sky || null, grade: script.look.grade || null, vignette: +script.look.vignette || 0, bars: +script.look.bars || 0, fog: script.look.fog, grain: script.look.grain != null ? +script.look.grain : undefined, glow: script.look.glow != null ? +script.look.glow : undefined };
+  if (script.look && typeof script.look === 'object') p.look = { sky: script.look.sky || null, grade: script.look.grade || null, vignette: +script.look.vignette || 0, bars: +script.look.bars || 0, fog: script.look.fog, faceFill: script.look.faceFill, grain: script.look.grain != null ? +script.look.grain : undefined, glow: script.look.glow != null ? +script.look.glow : undefined };
   if (Array.isArray(script.captions)) p.captions = script.captions.filter((c) => c && c.text).map((c) => ({ t: +c.t || 0, dur: +c.dur || 2, text: String(c.text), pos: c.pos === 'top' ? 'top' : 'bottom' }));
 
   // IMPORTED VIDEO. "backdrop": a video behind the 3D people: {"video":"street.mp4","at":0,"off":0,"dur":8,"vol":1,"audio":true}
@@ -94,7 +95,7 @@ export function runScript(script) {
     for (const o of items) addObject(p, { ...o, kind: 'prop' });
   }
   // sound: [{ "t":0, "id":"daybreak", "vol":0.4, "loop":true }]  (id from the asset kit catalog, or "file":"music/x.ogg")
-  p.audio = (script.audio || []).map((a) => ({ t: a.t || 0, id: a.id || a.sfx || a.music, path: a.file || a.path, vol: a.vol ?? a.volume, loop: !!a.loop, dur: a.dur || undefined }));
+  p.audio = (script.audio || []).map((a) => ({ t: a.t || 0, id: a.id || a.sfx || a.music, path: a.file || a.path, vol: a.vol ?? a.volume, loop: !!a.loop, dur: a.dur || undefined, offset: +a.offset || 0 }));
 
   const warnings = [...assetWarn, ...prefabWarn];
   const shots = [];
@@ -128,7 +129,7 @@ export function runScript(script) {
           p.focus.sort((a, b) => a.t - b.t);
           continue;
         }
-        if (cmd.do === 'ots' || cmd.do === 'frame' || cmd.do === 'dollyzoom') {
+        if (cmd.do === 'ots' || cmd.do === 'frame' || cmd.do === 'dollyzoom' || cmd.do === 'selfie') {
           // {"who":"camera","do":"ots","from":"ade","to":"bola","side":"right"}   {"who":"camera","do":"frame","target":"ade"|["ade","bola"],"shot":"close","angle":20}
           // {"who":"camera","do":"dollyzoom","target":"ade","t":2,"dur":3,"from":50,"fov":18}
           const ids = cmd.do === 'ots' ? [cmd.from, cmd.to] : [].concat(cmd.target);
@@ -137,7 +138,7 @@ export function runScript(script) {
           if (cmd.shot && !SHOTS[cmd.shot]) warnings.push(`t=${t}: camera ${cmd.do}: unknown shot "${cmd.shot}" (known: ${Object.keys(SHOTS).join(', ')})`);
           const first = findObject(p, ids[0]);
           (p.shots = p.shots || []).push({ do: cmd.do, t, dur: cmd.dur || (cmd.do === 'dollyzoom' ? 3 : 0), end: cmd.do !== 'dollyzoom' && cmd.dur ? t + cmd.dur : null,
-            from: cmd.from, to: cmd.to, target: cmd.target, side: cmd.side, dist: cmd.dist, offset: cmd.offset, shot: cmd.shot, angle: cmd.angle, fov: cmd.fov, avoid: cmd.avoid, facing: evalPose(p, first.id, first.kind, t).ry || 0 });
+            from: cmd.from, to: cmd.to, target: cmd.target, side: cmd.side, dist: cmd.dist, offset: cmd.offset, shot: cmd.shot, angle: cmd.angle, fov: cmd.fov, avoid: cmd.avoid ?? (cmd.do === 'selfie' ? false : undefined), facing: evalPose(p, first.id, first.kind, t).ry || 0 });
           p.shots.sort((a, b) => a.t - b.t); framingTimes.push(t);
           continue;
         }
@@ -313,8 +314,8 @@ export function runScript(script) {
         }
         const q = evalPose(p, o.id, 'critter', t);
         for (const ch of ['px', 'pz', 'ry']) setKey(p, o.id, ch, t, q[ch], 'hold');
-        (p.seats = p.seats || []).push({ who: o.id, car: car.id, seat: cmd.seat || 'driver', pos, yaw: cmd.yaw || 0, t, enter, lead: cmd.lead ?? enter * 0.35, t1: null, exit: 0.9 });
-        { const lead = cmd.lead ?? enter * 0.35; cursor[o.id] = ACTOR_MOTIONS.play.fn(p, o.id, t + lead, { clip: cmd.clip || 'sit_chair_idle_neutral_01', dur: enter - lead, then: 'hold', loop: true, fade: 0.4 }); }
+        (p.seats = p.seats || []).push({ who: o.id, car: car.id, seat: cmd.seat || 'driver', pos, yaw: cmd.yaw || 0, t, enter, lead: cmd.lead ?? enter * 0.35, t1: null, exit: 0.9, act: cmd.act, instant: cmd.door === false && t <= 0.05 });      // already in the car when the film starts
+        { const lead = cmd.lead ?? enter * 0.35; cursor[o.id] = ACTOR_MOTIONS.play.fn(p, o.id, t + lead, { clip: cmd.clip || 'sit_chair_idle_neutral_01', dur: enter - lead, then: 'hold', loop: true, fade: cmd.door === false && t <= 0.05 ? 0 : 0.4 }); }
         continue;
       }
       if (cmd.do === 'unseat') {                // actor gets out: {"who":"chidi","do":"unseat","to":[x,z]}  (default: beside the door)
@@ -333,6 +334,10 @@ export function runScript(script) {
         e.t1 = t; e.exit = exit;
         for (const [ch, v] of [['px', to[0]], ['pz', to[1]], ['ry', ry]]) { setKey(p, o.id, ch, t, v, 'hold'); setKey(p, o.id, ch, t + exit, v, 'ease'); }
         cursor[o.id] = ACTOR_MOTIONS.idle.fn(p, o.id, t, { dur: exit });
+        continue;
+      }
+      if (cmd.do === 'groove') {                // dance to a beat: shoulders, spine, head and a free hand; works seated
+        (p.grooves = p.grooves || []).push({ who: o.id, t, dur: cmd.dur || 4, bpm: cmd.bpm || 112, amount: cmd.amount ?? 1, hands: cmd.hands });
         continue;
       }
       if (cmd.do === 'look') {                 // head turns to a person/prop id or a point [x,y,z]; target:null ends it

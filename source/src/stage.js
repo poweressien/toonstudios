@@ -276,8 +276,9 @@ export class Stage {
       const [ox, oy, oz] = L.sp, k = 30 / Math.hypot(ox, oy, oz);
       this.sun.position.set(cp.tx + ox * k, oy * k, cp.tz + oz * k);
     }
-    const near = Math.max(0, Math.min(1, (7 - Math.hypot(cp.cx - cp.tx, cp.cy - cp.ty, cp.cz - cp.tz)) / 3.5));
-    this.faceFill.intensity = styled || project.look?.faceFill === false ? 0 : Math.max(0.85 * near, project.set === 'avenue' ? 1.1 : 0);
+    const near = Math.max(0, Math.min(1, (13 - Math.hypot(cp.cx - cp.tx, cp.cy - cp.ty, cp.cz - cp.tz)) / 6));
+    const warm = /golden|sunset|dusk|night/.test(project.look?.sky || '') ? 1.5 : 1;
+    this.faceFill.intensity = styled || project.look?.faceFill === false ? 0 : typeof project.look?.faceFill === 'number' ? project.look.faceFill : Math.max(0.9 * near * warm, project.set === 'avenue' ? 1.1 : 0);
     this.faceFill.position.set(cp.cx, cp.cy + 1.2, cp.cz); this.faceFill.target.position.set(cp.tx, cp.ty, cp.tz); this.faceFill.target.updateMatrixWorld();
     cam.aspect = this.aspect;
     cam.updateProjectionMatrix();

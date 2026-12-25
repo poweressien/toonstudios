@@ -4,10 +4,12 @@ import { needsCycle, cycleClip } from './cycle.js';
 // Realistic actor: a GLB avatar driven by mocap clips (project.clips[id]) + lip-sync/face (project.speech[id]).
 // The object keeps using ToonStudio's normal px/pz/ry/scale channels, so dragging, keys and camera all still work.
 import * as THREE from 'three';
+const SEAT_CLIP = 'sit_chair_idle_neutral_01';
 import { kit } from './kit.js';
 import { rotateWorld } from './ik.js';
 import { speechState } from './speech.js';
 import { repaintActor, addAccessories } from './wardrobe.js';
+import { applyGroove } from './groove.js';
 import { applyLook, applyReach, applyCarry, applySeatLegs, twoBone, bonesOf, facing } from './ik.js';
 const _pq = new THREE.Quaternion();
 import { applyBody, poseState } from './rigfx.js';
@@ -166,7 +168,7 @@ export function buildActor(o) {
     model.traverse((n) => { if (!n.isMesh) return; const ms = Array.isArray(n.material) ? n.material : [n.material]; if (ms.some((m) => /opacity|hair|lash|brow|beard/i.test(m && m.name || ''))) { n.visible = false; return; } n.material = clay; n.castShadow = true; });
   } else if (scene && info) { try { repaintActor(model, o, info); addAccessories(model, o, info); } catch (e) { warnings.push('wardrobe: ' + e.message); console.warn(e); } }
   const mixer = scene ? new THREE.AnimationMixer(model) : null;
-  const actions = new Map(); let snap = null;
+  const actions = new Map(); let snap = null, lower = null;
   const act = (name) => {
     if (!clips || !clips[name]) return null;
     let a = actions.get(name);
@@ -223,16 +225,36 @@ export function buildActor(o) {
         if (!a || lt === null) return;
         a.enabled = true; a.setEffectiveWeight(wt); a.time = lt; a.setEffectiveTimeScale(0);
       };
-      if (w < 1 && prev) { setA(prev, 1 - w, time); setA(cur, w, time); } else setA(cur, 1, time);
+      const blendClips = () => { if (w < 1 && prev) { setA(prev, 1 - w, time); setA(cur, w, time); } else setA(cur, 1, time); };
+      blendClips();
       // three.js skips writing a bone whose clip value did not change since the last frame, which would leave last frame's IK on it:
       // put every bone back to the clean clip pose first.
       if (snap) for (const b of snap) { b.n.position.copy(b.p); b.n.quaternion.copy(b.q); }
       mixer.update(0);
+      // SEATED: legs and hips always come from the sitting clip, whatever the upper body plays (dance, cheer, wave...)
+      const sit = Math.min(1, pose.seated || 0);
+      if (sit > 0.01 && clips[SEAT_CLIP]) {
+        if (!lower) { lower = []; const bn = bonesOf(model), chest = bn.sp1, legs = [bn.legL.t, bn.legR.t];      // biped rigs hang the thighs off the first spine bone, so test for legs first
+          if (chest) model.traverse((n) => { if (!n.isBone) return; for (let a = n; a; a = a.parent) { if (legs.includes(a)) break; if (a === chest) return; } lower.push(n); });
+          for (let a = bn.pelvis && bn.pelvis.parent; a && a !== model; a = a.parent) if (!lower.includes(a)) lower.push(a);      // the node above the hips carries their height
+          }
+        if (lower.length) {
+          const top = lower.map((n) => ({ p: n.position.clone(), q: n.quaternion.clone() }));
+          for (const b of snap || []) { b.n.position.copy(b.p); b.n.quaternion.copy(b.q); }
+          for (const a of actions.values()) a.enabled = false;
+          setA({ clip: SEAT_CLIP, t: 0, loop: true }, 1, time);
+          mixer.update(0);
+          const low = lower.map((n) => ({ p: n.position.clone(), q: n.quaternion.clone() }));
+          for (const a of actions.values()) a.enabled = false;
+          blendClips(); mixer.update(0);
+          lower.forEach((n, i) => { n.position.copy(top[i].p).lerp(low[i].p, sit); n.quaternion.copy(top[i].q).slerp(low[i].q, sit); });
+        }
+      }
       if (!snap) { snap = []; model.traverse((n) => { if (n.isBone) snap.push({ n, p: new THREE.Vector3(), q: new THREE.Quaternion() }); }); }
       for (const b of snap) { b.p.copy(b.n.position); b.q.copy(b.n.quaternion); }
       try { root.updateMatrixWorld(true); const gait = (e) => (e && /^(walk|run)_(neutral|cool|fast|slow|stroll)/.test(e.clip) ? (/^run/.test(e.clip) ? 9 : 4) * D : 0);
         const gc = gait(cur), gp = w < 1 ? gait(prev) : 0;          // faded with the clips, so starting and stopping never pops
-        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyCrouch(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
+        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyCrouch(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyGroove(model, root, project, o.id, time, pose.seated || 0); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
 
       if (fl) {                                                          // limbs flop and settle
         const amp = (fl.e.flail ?? 1) * Math.exp(-fl.u * 1.3) * (fl.ang > 0.02 ? 1 : 0);
@@ -296,7 +318,7 @@ export function buildGlbProp(o) {
         // clone materials per instance: SkeletonUtils.clone shares them, so repainting one car repainted every car of that model
         n.material = Array.isArray(n.material) ? n.material.map((m) => m.clone()) : n.material.clone();
         for (const m of [].concat(n.material)) {
-          if (glassRe && glassRe.test(m.name)) { m.transparent = true; m.opacity = veh.glassOpacity ?? 0.28; m.depthWrite = false; m.side = THREE.DoubleSide; }
+          if (glassRe && glassRe.test(m.name)) { m.transparent = true; m.opacity = veh.glassOpacity ?? 0.1; m.envMapIntensity = 0.3; m.depthWrite = false; m.side = THREE.DoubleSide; }
           if (veh.paint && o.color && m.name === veh.paint) m.color.set(o.color);
         }
       });

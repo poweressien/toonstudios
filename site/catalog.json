@@ -10340,7 +10340,7 @@
     "wheelRadius": 0.36,
     "spin": -1,
     "glass": "Glass_Gray",
-    "glassOpacity": 0.28,
+    "glassOpacity": 0.1,
     "paint": "Body_Color",
     "doors": false,
     "seats": {

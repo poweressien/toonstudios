@@ -69,7 +69,7 @@ export function validateScene(api, opts = {}) {
     if (subjects.length) { let seeing = 0; const v3 = new THREE.Vector3();
       for (const s of subjects) { new THREE.Box3().setFromObject(s).getCenter(v3); v3.project(cam); if (v3.z > -1 && v3.z < 1 && Math.abs(v3.x) < 1.02 && Math.abs(v3.y) < 1.02) seeing++; }
       if (!seeing && once('nosubject:' + Math.floor(t))) add('warning', 'CAMERA_NO_SUBJECT', `No character or vehicle is in frame at ${t}s.`, { t, fix: 'Aim the camera at an actor (follow/cut look) or change the shot timing.' }); }
-    for (const { o, rig } of solids) { const sb = new THREE.Box3().setFromObject(rig.root); if (sb.max.y - sb.min.y > 1.5 && sb.containsPoint(cam.position) && once('camin:' + o.id)) add('warning', 'CAMERA_INSIDE_OBJECT', `The camera is inside "${o.id}" at ${t}s.`, { t, object: o.id, fix: 'Move the camera outside it or change the follow offset.' }); }
+    for (const { o, rig } of solids) { const sb = new THREE.Box3().setFromObject(rig.root); if (sb.max.y - sb.min.y > 1.5 && !/^proc-(bridge|tunnel)/.test(o.glb || '') && sb.containsPoint(cam.position) && once('camin:' + o.id)) add('warning', 'CAMERA_INSIDE_OBJECT', `The camera is inside "${o.id}" at ${t}s.`, { t, object: o.id, fix: 'Move the camera outside it or change the follow offset.' }); }
   }
 
   // ---- destruction and knock-down commands

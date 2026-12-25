@@ -30,6 +30,12 @@ export function continueFrom(prevScript, prev, scene) {
     if (last) first.push({ ...clone(last), t: 0 });                 // same framing on both sides of the join (match cut)
     else if ((prevScript.camera || []).length) out.camera = [{ ...clone(prevScript.camera[prevScript.camera.length - 1]), t: 0, dur: 0 }, ...(scene.camera || [])];
   }
+  // music and ambience carry on from where they were, instead of starting again at every join
+  const loops = (prevScript.audio || []).filter((a) => a.loop && !a.dur), mine = scene.audio || [];
+  const key = (a) => a.id || a.sfx || a.music || a.file || a.path;
+  const at = (a) => (+a.offset || 0) + end - (+a.t || 0);
+  out.audio = [...loops.filter((a) => !mine.some((b) => key(b) === key(a))).map((a) => ({ ...a, t: 0, offset: at(a) })),
+    ...mine.map((b) => { const a = loops.find((x) => key(x) === key(b)); return a && b.loop && !(b.t > 0) && b.offset == null ? { ...b, offset: at(a) } : b; })];
   out.timeline = [...first, ...tl];
   return out;
 }
@@ -39,8 +45,8 @@ export function actDrivers(script) {
   const tl = script.timeline || [], extra = [], end = script.duration || 8;
   const seats = tl.filter((c) => c.do === 'seat' && (c.seat || 'driver') === 'driver' && c.act !== false);
   for (const s of seats) {
-    const who = s.who, mine = tl.filter((c) => c.who === who), t0 = (s.t || 0) + (s.dur ?? 0.9), other = seats.find((x) => x !== s);
-    if (!mine.some((c) => c.do === 'reach')) for (const h of ['l', 'r']) extra.push({ who, do: 'reach', hand: h, target: { id: s.car, wheel: h }, t: t0, dur: 0.3 });
+    const who = s.who, mine = tl.filter((c) => c.who === who), now = s.door === false && !(s.t > 0.05), t0 = now ? 0 : (s.t || 0) + (s.dur ?? 0.9), other = seats.find((x) => x !== s);
+    if (!mine.some((c) => c.do === 'reach')) for (const h of ['l', 'r']) extra.push({ who, do: 'reach', hand: h, target: { id: s.car, wheel: h }, t: t0, dur: now ? 0 : 0.3 });
     if (!mine.some((c) => c.do === 'express')) ['determined', 'smug', 'surprised', 'determined', 'grin'].forEach((mood, i) => { const t = t0 + 0.5 + i * 3.5 + seats.indexOf(s); if (t < end - 1) extra.push({ who, do: 'express', mood, t, dur: 2 }); });
     if (other && !mine.some((c) => c.do === 'look')) for (let t = t0 + 3 + seats.indexOf(s) * 2; t < end - 2; t += 7) extra.push({ who, do: 'look', target: other.car, t, dur: 0.4 }, { who, do: 'look', target: null, t: t + 1.4, dur: 0.4 });
   }

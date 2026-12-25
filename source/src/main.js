@@ -694,9 +694,25 @@ function togglePlay() {
   if (S.playing) { if (S.t >= S.project.duration - 0.01) S.t = 0; last = performance.now(); startAudio(S.project, S.t); requestAnimationFrame(loop); }
   else stopAudio();
 }
+// next scene: hold the last picture while it is built, then carry straight on (no stop, no blank frame)
+async function playOn() {
+  const cv = stage.renderer.domElement, hold = document.createElement('img'), r = cv.getBoundingClientRect();
+  stage.render(S.project, S.project.duration, { gizmos: false });
+  hold.src = cv.toDataURL('image/jpeg', 0.92);
+  hold.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:40;pointer-events:none;transition:opacity .35s`;
+  document.body.appendChild(hold);
+  try {
+    await S.film.go((S.sceneIdx + 1) % S.scenes.length);
+    await prepareAll(S.project, () => {});
+    await Promise.allSettled([...kit.gltf.values()]);
+    if (!S.playing) { S.playing = true; $('#bPlay').textContent = '⏸'; }
+    S.t = 0; stage.render(S.project, 0); startAudio(S.project, 0); last = performance.now(); requestAnimationFrame(loop);
+  } finally { hold.style.opacity = '0'; setTimeout(() => hold.remove(), 400); }
+}
 function loop(now) {
   if (!S.playing) { $('#bPlay').textContent = '▶'; stopAudio(); return; }
   S.t += (now - last) / 1000; last = now;
+  if (S.t >= S.project.duration && S.film && S.scenes.length > 1 && (S.loop || S.sceneIdx < S.scenes.length - 1)) { playOn(); return; }
   if (S.t >= S.project.duration) {
     if (S.loop) { S.t = 0; startAudio(S.project, 0); } else { S.t = S.project.duration; S.playing = false; $('#bPlay').textContent = '▶'; stopAudio(); }
   }

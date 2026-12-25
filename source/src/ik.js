@@ -31,13 +31,14 @@ export function channel(list, time) {
   for (const e of list) {
     if (e.t > time) break;
     const cur = w0 + (wT - w0) * Math.max(0, Math.min(1, (e.t - tS) / dur));
-    w0 = cur; if (e.target != null) tgt = e.target; wT = e.target != null ? (e.w ?? 1) : 0; tS = e.t; dur = Math.max(0.01, e.dur ?? 0.4);
+    w0 = cur; if (e.target != null) tgt = e.target; wT = e.target != null ? (e.w ?? 1) : 0; tS = e.t; dur = Math.max(0.01, e.dur ?? 0.4); if (e.dur === 0) w0 = wT;      // "dur":0 = already there
   }
   const w = w0 + (wT - w0) * Math.max(0, Math.min(1, (time - tS) / dur));
   const s = w * w * (3 - 2 * w);
   return { target: tgt, w: s };
 }
 function targetPos(project, target, time, part) {
+  if (target === 'camera') { const c = evalPose(project, 'camera', 'camera', time); return new THREE.Vector3(c.cx, c.cy, c.cz); }
   if (target && typeof target === 'object' && !Array.isArray(target)) return bindTargetPos(project, target, time);   // {id, bone?, off?}
   if (Array.isArray(target)) return new THREE.Vector3(target[0], target[1] ?? 2, target[2] ?? 0);
   const o = findObject(project, target); if (!o) return null;
@@ -63,25 +64,55 @@ export function facing(bones, root) {
   return v.normalize();
 }
 
+// Which way does a bone's own frame point when the person faces forward? Measured from the BIND pose (toes show "forward"),
+// so it is right for every rig and does not depend on what the current clip is doing with the feet or head.
+function aimAxes(model, bones) {
+  if (model.__aim !== undefined) return model.__aim;
+  model.__aim = null;
+  let sk = null; model.traverse((n) => { if (!sk && n.isSkinnedMesh && n.skeleton.bones.includes(bones.head)) sk = n.skeleton; });
+  if (!sk) return null;
+  const bind = (bone) => { const i = sk.bones.indexOf(bone); if (i < 0) return null; const m = sk.boneInverses[i].clone().invert(), p = new THREE.Vector3(), q = new THREE.Quaternion(); m.decompose(p, q, new THREE.Vector3()); return { p, q }; };
+  const fl = bind(bones.footL), tl = bind(bones.toeL), fr = bind(bones.footR), tr = bind(bones.toeR), head = bind(bones.head), pelvis = bind(bones.pelvis);
+  if (!fl || !tl || !fr || !tr || !head || !pelvis) return null;
+  const up = head.p.clone().sub(pelvis.p).normalize();
+  const fwd = tl.p.clone().sub(fl.p).add(tr.p.clone().sub(fr.p)); fwd.addScaledVector(up, -fwd.dot(up)).normalize();
+  if (fwd.lengthSq() < 0.5) return null;
+  const local = (bone) => { const b = bone && bind(bone); return b ? fwd.clone().applyQuaternion(b.q.invert()) : null; };
+  model.__aim = { head: local(bones.head), chest: local(bones.sp2 || bones.sp1) };
+  return model.__aim;
+}
+const _hq = new THREE.Quaternion();
+const boneDir = (bone, axis) => axis.clone().applyQuaternion(bone.getWorldQuaternion(_hq)).normalize();
+
+// drivers keep their eyes mostly on the road unless the scene says where to look ("act": false on the seat turns it off)
+function roadTarget(project, id, time) {
+  const e = (project.seats || []).filter((x) => x.who === id && x.t <= time && (x.t1 == null || time < x.t1)).pop();
+  if (!e || e.seat !== 'driver' || e.act === false) return null;
+  return { id: e.car, off: [e.pos[0], e.pos[1] + 1.05, e.pos[2] + 14] };
+}
+
 export function applyLook(model, root, project, id, time) {
-  const list = project.looks && project.looks.filter((e) => e.who === id); if (!list || !list.length) return;
-  const { target, w } = channel(list, time); if (w < 0.002 || target == null) return;
+  const list = project.looks ? project.looks.filter((e) => e.who === id) : [];
+  const ch = list.length ? channel(list, time) : { target: null, w: 0 };
+  const road = roadTarget(project, id, time);
+  if (!road && (ch.w < 0.002 || ch.target == null)) return;
   const bones = bonesOf(model); if (!bones.head || !bones.head.parent) return;
-  const tp = targetPos(project, target, time, 'head'); if (!tp) return;
+  const aim = aimAxes(model, bones); if (!aim || !aim.head) return;
   root.updateMatrixWorld(true);
-  bones.head.getWorldPosition(_a);
-  const dir = _b.copy(tp).sub(_a); if (dir.lengthSq() < 1e-6) return; dir.normalize();
-  const fw = facing(bones, root);
-  let yaw = Math.atan2(dir.x, dir.z) - Math.atan2(fw.x, fw.z);
-  yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
-  const pitch = Math.asin(Math.max(-1, Math.min(1, dir.y)));
-  const cy = Math.max(-1.2, Math.min(1.2, yaw)), cp = Math.max(-0.6, Math.min(0.6, -pitch));
-  const right = _c.set(Math.cos(Math.atan2(fw.x, fw.z) + cy), 0, -Math.sin(Math.atan2(fw.x, fw.z) + cy));   // pitch axis after yaw
-  const dq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), cy * w);
-  const dp = new THREE.Quaternion().setFromAxisAngle(right.clone().normalize(), cp * w);
-  const total = dp.multiply(dq);
-  if (bones.neck && bones.neck.parent) rotateWorld(bones.neck, new THREE.Quaternion().slerp(total, 0.4));
-  rotateWorld(bones.head, new THREE.Quaternion().slerp(total, bones.neck ? 0.7 : 1));
+  const fw = aim.chest && (bones.sp2 || bones.sp1) ? boneDir(bones.sp2 || bones.sp1, aim.chest) : new THREE.Vector3(Math.sin(root.rotation.y), 0, Math.cos(root.rotation.y));
+  const bodyYaw = Math.atan2(fw.x, fw.z);
+  const turn = (target, w) => {
+    const tp = targetPos(project, target, time, 'head'); if (!tp || w < 0.002) return;
+    bones.head.getWorldPosition(_a);
+    const dir = _b.copy(tp).sub(_a); if (dir.lengthSq() < 1e-6) return; dir.normalize();
+    let yaw = Math.atan2(dir.x, dir.z) - bodyYaw; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    const y = bodyYaw + Math.max(-1.25, Math.min(1.25, yaw)), pitch = Math.max(-0.55, Math.min(0.55, Math.asin(Math.max(-1, Math.min(1, dir.y)))));
+    const want = new THREE.Vector3(Math.sin(y) * Math.cos(pitch), Math.sin(pitch), Math.cos(y) * Math.cos(pitch));
+    const step = (bone, k) => { const q = new THREE.Quaternion().setFromUnitVectors(boneDir(bones.head, aim.head), want); rotateWorld(bone, new THREE.Quaternion().slerp(q, k)); };
+    if (bones.neck && bones.neck.parent) { step(bones.neck, 0.45 * w); step(bones.head, w < 1 ? w * 0.9 : 1); } else step(bones.head, w);
+  };
+  if (road) turn(road, 0.7 * (1 - ch.w));            // eyes on the road...
+  if (ch.target != null) turn(ch.target, ch.w);      // ...until the scene asks for something else
 }
 
 // two-bone arm IK: pull the hand of chain `ch` toward world point p with weight w

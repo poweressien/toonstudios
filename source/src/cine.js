@@ -5,6 +5,7 @@ import { evalPose } from './anim.js';
 import { clearOffset, moved } from './avoid.js';
 
 const RAD = Math.PI / 180;
+const ACTOR_SCALE = 1.75;
 const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const half = (fov) => Math.tan((fov * RAD) / 2);
 
@@ -54,7 +55,16 @@ function solve(stage, project, shot, time, aspect, subject = subjectOf) {
     return { pos, look, fov };
   }
   const subs = [].concat(shot.target).map((id) => subject(stage, project, id)).filter(Boolean); if (!subs.length) return null;
-  const facing = shot.facing || 0;
+  const seated = (project.seats || []).some((x) => x.who === [].concat(shot.target)[0] && x.t <= time);
+  const liveRig = stage.rigs.get([].concat(shot.target)[0]);
+  const facing = seated && liveRig ? liveRig.root.rotation.y / RAD : shot.facing || 0;
+  if (shot.do === 'selfie') {                    // the lens is the phone: at arm's length, a little to the left and above
+    const s = subs[0], H = (s.top - s.feet.y), a = facing * RAD, fwd = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const reach = (shot.dist ?? 1) * ACTOR_SCALE * 0.82, sway = Math.sin(time * 2.3) * 0.015;
+    const pos = s.head.clone().addScaledVector(fwd, reach).addScaledVector(left, reach * 0.3 + sway); pos.y += reach * 0.34;
+    const look = s.head.clone(); look.y -= Math.min(0.2, H * 0.05);
+    return { pos, look, fov: shot.fov ?? 44 };
+  }
   if (shot.do === 'dollyzoom') {                 // the lens changes while the camera moves so the subject keeps its size
     const u = smooth((time - shot.t) / shot.dur), f0 = shot.from ?? 45, f1 = shot.fov ?? 20;
     return framing(subs, facing, shot, f0 + (f1 - f0) * u, aspect);
