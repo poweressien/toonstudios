@@ -53,5 +53,5 @@ export function applyGun(model, root, project, id, time) {
   mesh.quaternion.copy(root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));
   const u = mesh.userData, s = root.scale.x * (g.size || 1);
   u.flash.visible = age < 0.07; u.tracer.visible = age < 0.05;
-  u.tracer.scale.z = dist / s; u.tracer.position.z = u.long + dist / s / 2;
+  const reach = u.tracer.visible ? dist / s : 0.001; u.tracer.scale.z = reach; u.tracer.position.z = u.long + reach / 2;
 }
