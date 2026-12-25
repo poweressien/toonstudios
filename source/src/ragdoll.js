@@ -37,6 +37,15 @@ const SEGS = (b) => [
 const SCENERY = /^proc-(tunnel|bridge|water)|road|floor|ground|tile|terrain|grass|sidewalk|pavement/i;       // never solid for a falling body (flat or huge)
 const PUSH_SHARE = { pelvis: 0.8, torso: 1, head: 1, uarmL: 0.9, farmL: 0.9, uarmR: 0.9, farmR: 0.9, thighL: 0.4, calfL: 0.25, thighR: 0.4, calfR: 0.25 };   // chest takes the hit, feet stay planted -> he topples
 
+// share of the push per body part, by where the bullet lands
+const HIT_SHARE = {
+  head: { pelvis: 0.25, torso: 0.8, head: 2.6, thighL: 0.1, calfL: 0, thighR: 0.1, calfR: 0 },
+  chest: { pelvis: 0.8, torso: 1.5, head: 0.7, uarmL: 0.5, farmL: 0.3, uarmR: 0.5, farmR: 0.3, thighL: 0.2, calfL: -0.2, thighR: 0.2, calfR: -0.2 },
+  legs: { pelvis: 0.1, torso: -0.15, head: -0.15, thighL: 1.2, calfL: 1.8, thighR: 0.6, calfR: 0.9 },
+  left: { pelvis: 0.5, torso: 0.7, head: 0.4, uarmL: 2.4, farmL: 1.8, uarmR: -0.4, farmR: -0.4, thighL: 0.3, calfL: 0, thighR: 0, calfR: 0 },
+  right: { pelvis: 0.5, torso: 0.7, head: 0.4, uarmR: 2.4, farmR: 1.8, uarmL: -0.4, farmL: -0.4, thighR: 0.3, calfR: 0, thighL: 0, calfL: 0 },
+};
+
 const wp = (n) => n.getWorldPosition(new THREE.Vector3());
 const Y = new THREE.Vector3(0, 1, 0);
 
@@ -96,8 +105,8 @@ function bakeOne(stage, project, o, c, rig) {
   for (const s of segs) {
     const rb = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(s.mid.x, s.mid.y, s.mid.z).setRotation({ x: s.q.x, y: s.q.y, z: s.q.z, w: s.q.w }).setLinearDamping(0.25).setAngularDamping(1.6).setCcdEnabled(true));
     world.createCollider(R.ColliderDesc.capsule(s.half, s.r).setMass(s.m).setFriction(0.9).setRestitution(0.05).setCollisionGroups((2 << 16) | 0x0007), rb);
-    const sh = PUSH_SHARE[s.n] ?? 0.8;
-    rb.setLinvel({ x: v0.x + dir.x * force * sh, y: lift * sh, z: v0.z + dir.z * force * sh }, true);
+    const sh = (HIT_SHARE[c.part] || PUSH_SHARE)[s.n] ?? 0.8;
+    rb.setLinvel({ x: v0.x + dir.x * force * sh, y: lift * Math.max(0, sh), z: v0.z + dir.z * force * sh }, true);
     body.set(s.n, rb);
   }
   const kin = [];

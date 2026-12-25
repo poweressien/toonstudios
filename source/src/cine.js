@@ -81,7 +81,8 @@ export function liveShot(stage, project, time, aspect) {
   let v = solve(stage, project, cur, time, aspect); if (!v) return null;
   v = moved(v, clearOffset(stage, project, cur, time, aspect, solve, subjectOf));
   for (const p of cur.punch || []) if (time >= p.t) v.fov += (p.fov - v.fov) * smooth((time - p.t) / p.dur);   // crash zoom on top of a live shot
-  return escapeSolids(stage, project, { ...v, close: cur.do === 'selfie' });
+  const see = [].concat(cur.do === 'ots' ? [cur.to] : cur.target || []).map((id) => stage.rigs.get(id)).filter(Boolean).map((r) => r.root.position.clone().add(new THREE.Vector3(0, 2.3, 0)));
+  return escapeSolids(stage, project, { ...v, subjects: [].concat(cur.target || [], cur.from || [], cur.to || []), see: see.length ? see : null, close: cur.do === 'selfie' });
 }
 
 // focus distance and blur strength at this moment; a new focus command glides ("rack focus") from the previous one

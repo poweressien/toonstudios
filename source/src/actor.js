@@ -9,6 +9,7 @@ import { kit } from './kit.js';
 import { rotateWorld } from './ik.js';
 import { keepHandsIn } from './guard.js';
 import { applyGun } from './gun.js';
+import { applyImpact, coverAmount } from './combat.js';
 import { captureRest, applyMocap } from './mocap.js';
 import { speechState } from './speech.js';
 import { repaintActor, addAccessories } from './wardrobe.js';
@@ -61,9 +62,9 @@ export const MOOD_NAMES = Object.keys(MOODS);
 // Walk/run clips must stay in place (the engine does the travelling). Any net drift left in a position track
 // moves the body twice and snaps back on every loop, so take that straight-line drift out.
 // low crouch used while getting up (project.crouches, see amotions.js): hips drop, chest leans, feet stay planted
-function applyCrouch(model, root, project, id, time) {
-  const c = project.crouches && project.crouches.find((e) => e.who === id && time >= e.t && time < e.hold + e.up); if (!c) return;
-  const u = Math.max(0, (time - c.hold) / c.up), k = 1 - u * u * (3 - 2 * u); if (k < 0.002) return;
+function applyCrouch(model, root, project, id, time, cover = 0) {
+  const c = project.crouches && project.crouches.find((e) => e.who === id && time >= e.t && time < e.hold + e.up); if (!c && !cover) return;
+  const u = c ? Math.max(0, (time - c.hold) / c.up) : 1, k = Math.max(cover, 1 - Math.min(1, u * u * (3 - 2 * u))); if (k < 0.002) return;
   const b = bonesOf(model); if (!b.pelvis || !b.legL.t || !b.legR.t) return;
   root.updateMatrixWorld(true);
   const feet = [b.legL, b.legR].map((l) => ({ l, p: l.f.getWorldPosition(new THREE.Vector3()), q: l.f.getWorldQuaternion(new THREE.Quaternion()) }));
@@ -258,7 +259,7 @@ export function buildActor(o) {
       for (const b of snap) { b.p.copy(b.n.position); b.q.copy(b.n.quaternion); }
       try { root.updateMatrixWorld(true); const gait = (e) => (e && /^(walk|run)_(neutral|cool|fast|slow|stroll)/.test(e.clip) ? (/^run/.test(e.clip) ? 9 : 4) * D : 0);
         const gc = gait(cur), gp = w < 1 ? gait(prev) : 0;          // faded with the clips, so starting and stopping never pops
-        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyCrouch(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyGroove(model, root, project, o.id, time, pose.seated || 0); keepHandsIn(model, root, project, o.id, time, pose.seated || 0); applyGun(model, root, project, o.id, time); applyMocap(model, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
+        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyCrouch(model, root, project, o.id, time, coverAmount(project, o.id, time)); applyImpact(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyGroove(model, root, project, o.id, time, pose.seated || 0); keepHandsIn(model, root, project, o.id, time, pose.seated || 0); applyGun(model, root, project, o.id, time); applyMocap(model, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
 
       if (fl) {                                                          // limbs flop and settle
         const amp = (fl.e.flail ?? 1) * Math.exp(-fl.u * 1.3) * (fl.ang > 0.02 ? 1 : 0);

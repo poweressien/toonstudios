@@ -277,7 +277,7 @@ export function runScript(script) {
       }
       if (cmd.do === 'ragdoll' || cmd.do === 'hit' || cmd.do === 'knockdown') {      // {"who":"tunde","do":"hit","t":2,"push":[1,0],"force":7}  (see ragdoll.js)
         const hit = cmd.do !== 'ragdoll';
-        (p.ragdolls = p.ragdolls || []).push({ who: o.id, t, dur: cmd.dur ?? (hit ? 2.2 : undefined), push: cmd.push, force: cmd.force, lift: cmd.lift, recover: cmd.recover ?? hit, blend: cmd.blend, sound: cmd.sound, land: cmd.land });
+        (p.ragdolls = p.ragdolls || []).push({ who: o.id, t, dur: cmd.dur ?? (hit ? 2.2 : undefined), push: cmd.push, part: cmd.part, force: cmd.force, lift: cmd.lift, recover: cmd.recover ?? hit, blend: cmd.blend, sound: cmd.sound, land: cmd.land });
         if (cmd.sound !== false) p.audio.push({ t: t + 0.02, id: cmd.hitSound || 'oc-punch-regular', vol: 0.8 });
         continue;
       }
@@ -383,7 +383,8 @@ export function runScript(script) {
     }).filter(Boolean);
   }
   const endAll = Math.max(0, ...Object.values(cursor));
-  p.guns = script.guns; p.mocaps = script.rolls;
+  p.guns = script.guns; p.mocaps = script.rolls; p.covers = script.covers; p.reacts = script.reacts;
+  p.lamps = script.lamps;
   if (!script.duration) {             // "duration" is screen time: slow motion makes an automatic duration longer
     const action = Math.max(p.duration, endAll + 0.5 > p.duration ? endAll + 0.5 : 0);
     p.duration = Math.ceil(screenTime(p, action) * 2 - 1e-6) / 2;

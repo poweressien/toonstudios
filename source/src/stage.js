@@ -206,6 +206,18 @@ export class Stage {
 
   dispose() { this.renderer.dispose(); }
 
+  // ceiling lamps: {"lamps":[{"at":[x,y,z],"to":[x,z],"color":"#ffd9a0","power":120}]}
+  setLamps(lamps) {
+    const key = JSON.stringify(lamps || []); if (key === this._lampKey) return; this._lampKey = key;
+    for (const l of this._lamps || []) { this.scene.remove(l, l.target); l.dispose(); }
+    this._lamps = (lamps || []).map((d, i) => {
+      const l = new THREE.SpotLight(d.color || '#ffd9a0', d.power ?? 120, 30, d.angle ?? 0.75, 0.6, 1.3);
+      l.position.set(...d.at); l.target.position.set(d.to ? d.to[0] : d.at[0], 0, d.to ? d.to[1] : d.at[2]);
+      l.castShadow = i < 2; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008;
+      this.scene.add(l, l.target); l.target.updateMatrixWorld(); return l;
+    });
+  }
+
   render(project, t, opts = {}) {
     const time = actionTime(project, t);       // slow motion: everything on screen is evaluated in action time
     if (!this._simBusy) {
@@ -246,6 +258,7 @@ export class Stage {
     this.applyQuality(project, styled);
     for (const id of applyAttachments(project, this.rigs, time)) { const r = this.rigs.get(id); if (r && r.shadow) r.shadow.visible = false; }   // carried props: no ground shadow
     // sky / light mood of the scene
+    this.setLamps(project.lamps);
     const L = LOOKS[(project.look && project.look.sky) || 'day'] || LOOKS.day;
     this.hemi.color.setHex(L.hs); this.hemi.groundColor.setHex(L.hg); this.hemi.intensity = L.hi * (this.realShadows ? 0.5 : 1); this.sun.color.setHex(L.sc); this.sun.intensity = L.si * (this.realShadows ? 1.45 : 1);
     if (project.set === 'avenue') this.hemi.intensity *= 1.7;      // open street: bright sky fill, so people in building shade stay readable   // real shadows need contrast between sun and sky

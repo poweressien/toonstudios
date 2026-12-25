@@ -1,19 +1,22 @@
 // Reliable shots: the camera never sits inside a prop, and a seated person's hands stay inside the vehicle.
 import * as THREE from 'three';
 import { twoBone, bonesOf } from './ik.js';
+const size = new THREE.Vector3();
+const isWall = (n) => { new THREE.Box3().setFromObject(n).getSize(size); return size.y > 3.5 && Math.max(size.x, size.z) > 4; };
 export function escapeSolids(stage, project, v) {
   if (!v) return v;
   const pos = new THREE.Vector3().copy(v.pos), dir = pos.clone().sub(v.look);
   if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1); dir.normalize();
+  // (only big things count as walls; see isWall)
   // walls of the set: if one is between the subject and the camera, stand in front of it
   let top = null; const roots = new Set();
   for (const r of stage.rigs.values()) { roots.add(r.root); top = r.root; }
   while (top && top.parent) top = top.parent;
   if (top) {
     const walls = [];
-    const walk = (n) => { if (!n.visible || roots.has(n)) return; if (n.isMesh && !n.isSkinnedMesh && n.material && !n.material.transparent) walls.push(n); n.children.forEach(walk); };
+    const walk = (n) => { if (!n.visible || roots.has(n)) return; if (n.isMesh && !n.isSkinnedMesh && n.material && !n.material.transparent && isWall(n)) walls.push(n); n.children.forEach(walk); };
     walk(top);
-    for (const o of project.objects) { const r = o.glb === 'proc-shape' && stage.rigs.get(o.id); if (r) r.root.traverse((n) => { if (n.isMesh) walls.push(n); }); }   // walls built from shapes
+    for (const o of project.objects) { const r = o.glb === 'proc-shape' && stage.rigs.get(o.id); if (r) r.root.traverse((n) => { if (n.isMesh && isWall(n)) walls.push(n); }); }   // walls built from shapes
     const hit = new THREE.Raycaster(new THREE.Vector3().copy(v.look), dir, 0.3, pos.distanceTo(v.look)).intersectObjects(walls, false)[0];
     if (hit) pos.copy(v.look).addScaledVector(dir, Math.max(1.2, hit.distance - 0.5));
   }
@@ -32,6 +35,22 @@ export function escapeSolids(stage, project, v) {
     if (pos.distanceTo(v.look) < min) pos.copy(v.look).addScaledVector(d, min);
     pos.y = Math.max(pos.y, 1.6);
     for (let i = 0; i < 60 && pts.some((p) => p.distanceTo(pos) < 2.6); i++) pos.addScaledVector(d, 0.3);
+    // something solid between the lens and a subject: swing round it (then rise) until everyone is in view
+    const sight = (v.see || [v.look]), ray = new THREE.Ray(), hit = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const solid = boxes.concat(v.subjects ? project.objects.filter((o) => o.avatar && !v.subjects.includes(o.id) && stage.rigs.get(o.id)).map((o) => {
+      const c = stage.rigs.get(o.id).root.position; return new THREE.Box3(new THREE.Vector3(c.x - 0.7, c.y, c.z - 0.7), new THREE.Vector3(c.x + 0.7, c.y + 3.2, c.z + 0.7)); }) : []);
+    const near = solid.slice(boxes.length);      // bystanders must not fill the lens
+    const clear = (p) => !near.some((b) => b.distanceToPoint(p) < 3) && !solid.some((b) => b.containsPoint(p)) && sight.every((t) => {
+      const line = t.clone().sub(p), far = line.length() - 0.8; ray.set(p, line.normalize());
+      return !solid.some((b) => !b.containsPoint(t) && ray.intersectBox(b, hit) && hit.distanceTo(p) < far);
+    });
+    if (!clear(pos)) {
+      const arm = pos.clone().sub(v.look);
+      search: for (const lift of [0, 1, 2.2, 3.6]) for (const deg of [0, 15, -15, 30, -30, 45, -45, 65, -65]) {
+        const p = arm.clone().applyAxisAngle(up, deg * Math.PI / 180).add(v.look); p.y += lift;
+        if (clear(p)) { pos.copy(p); break search; }
+      }
+    }
   }
   return { ...v, pos };
 }
