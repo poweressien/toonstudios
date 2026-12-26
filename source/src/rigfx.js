@@ -95,7 +95,7 @@ export function applyLegs(bones, root, strength, dropFrac) {
   const { fw } = basis(bones, root);
   for (const i of info) {
     const foot = i.l.f, fq = foot.getWorldQuaternion(new THREE.Quaternion());
-    if (i.goal.distanceTo(foot.getWorldPosition(new THREE.Vector3())) > 0.004 * s) twoBone(i.l.t, i.l.c, foot, i.goal, fw, 0.985, 0.05);
+    { const k = Math.min(1, Math.max(0, i.goal.distanceTo(foot.getWorldPosition(new THREE.Vector3())) / s - 0.002) / 0.05); if (k > 0) { const qt = i.l.t.quaternion.clone(), qc = i.l.c.quaternion.clone(); twoBone(i.l.t, i.l.c, foot, i.goal, fw, 0.985, 0.05); i.l.t.quaternion.slerp(qt, 1 - k); i.l.c.quaternion.slerp(qc, 1 - k); } }
     if (typeof window !== 'undefined' && window.__legdbg) { const fa = foot.getWorldPosition(new THREE.Vector3()); (window.__legdbg.log = window.__legdbg.log || []).push({ goal: i.goal.toArray().map((x) => +x.toFixed(2)), a0: i.a.toArray().map((x) => +x.toFixed(2)), got: fa.toArray().map((x) => +x.toFixed(2)), len: +i.len.toFixed(2), h: i.h.toArray().map((x) => +x.toFixed(2)), dy: +dy.toFixed(3) }); }
     foot.getWorldQuaternion(_q0); rotateWorld(foot, fq.multiply(_q0.invert()));   // keep the foot flat as the clip had it
   }

@@ -36,7 +36,7 @@ export function applyGun(model, root, project, id, time) {
   const bones = bonesOf(model), R = bones.r, L = bones.l; if (!R || !R.h) return;
   const now = g.aims.filter((x) => x.target && time >= x.t && time < x.t + x.dur).pop();
   if (now) { const to = aimPoint(project, now.target, root.position, time), yaw = Math.atan2(to.x - root.position.x, to.z - root.position.z);
-    const d = Math.atan2(Math.sin(yaw - root.rotation.y), Math.cos(yaw - root.rotation.y)); root.rotation.y += d * Math.min(1, (time - now.t) / 0.2); }
+    const d = Math.atan2(Math.sin(yaw - root.rotation.y), Math.cos(yaw - root.rotation.y)); root.rotation.y += d * Math.max(0, Math.min(1, (time - now.t) / 0.25, (now.t + now.dur - time) / 0.3)); }
   root.updateMatrixWorld(true);
   const sh = R.u.getWorldPosition(V()), len = sh.distanceTo(R.f.getWorldPosition(V())) + R.f.getWorldPosition(V()).distanceTo(R.h.getWorldPosition(V()));
   const aim = g.aims.filter((a) => time >= a.t && time < a.t + a.dur).pop();
@@ -46,7 +46,7 @@ export function applyGun(model, root, project, id, time) {
   let hit = null;
   if (aim) {
     const miss = (g.misses || []).find((m) => time >= m.t - 0.02 && time < m.t + 0.12);
-    const to = miss ? new THREE.Vector3(...miss.at) : aimPoint(project, aim.target, sh.clone().addScaledVector(fwd, 12), time), w = Math.min(1, (time - aim.t) / 0.18);
+    const to = miss ? new THREE.Vector3(...miss.at) : aimPoint(project, aim.target, sh.clone().addScaledVector(fwd, 12), time), w = Math.max(0, Math.min(1, (time - aim.t) / 0.25, (aim.t + aim.dur - time) / 0.3));
     hit = to.clone(); dir.lerp(to.sub(sh).normalize(), w).normalize();
     const goal = sh.clone().addScaledVector(dir, len * (0.92 - 0.2 * kick)); goal.y += 0.25 * kick;
     twoBone(R.u, R.f, R.h, R.h.getWorldPosition(V()).lerp(goal, w));
