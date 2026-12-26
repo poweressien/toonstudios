@@ -278,7 +278,7 @@ export class Stage {
     cam.position.set(cp.cx, cp.cy, cp.cz);
     const shakeAmt = cp.shake + this.fx.shakeAt(project.fx, time);
     if (shakeAmt > 0.001) {
-      const a = shakeAmt * 0.5, f = time * 55;
+      const a = Math.min(shakeAmt, 0.6) * 0.16, f = time * 30;
       cam.position.x += Math.sin(f * 1.3) * a * 0.35 + Math.sin(f * 2.9) * a * 0.15;
       cam.position.y += Math.cos(f * 1.7) * a * 0.3 + Math.sin(f * 3.3) * a * 0.12;
     }

@@ -81,7 +81,7 @@ export function applyLegs(bones, root, strength, dropFrac) {
   if (dropFrac) dy = -dropFrac * info[0].len;
   else if (strength > 0) {
     const sup = info[0].goal.y <= info[1].goal.y ? info[0] : info[1];
-    const hv = sup.h.clone().sub(sup.goal), horiz = Math.hypot(hv.x, hv.z), want = sup.len * 0.998;
+    const hv = sup.h.clone().sub(sup.goal), horiz = Math.hypot(hv.x, hv.z), want = sup.len * 0.985;
     const need = Math.sqrt(Math.max(0, want * want - horiz * horiz)) - hv.y;
     dy = Math.max(0, Math.min(need, sup.len * 0.12)) * strength;
   }
@@ -95,7 +95,7 @@ export function applyLegs(bones, root, strength, dropFrac) {
   const { fw } = basis(bones, root);
   for (const i of info) {
     const foot = i.l.f, fq = foot.getWorldQuaternion(new THREE.Quaternion());
-    twoBone(i.l.t, i.l.c, foot, i.goal, fw, 0.998, 0.05);
+    if (i.goal.distanceTo(foot.getWorldPosition(new THREE.Vector3())) > 0.004 * s) twoBone(i.l.t, i.l.c, foot, i.goal, fw, 0.985, 0.05);
     if (typeof window !== 'undefined' && window.__legdbg) { const fa = foot.getWorldPosition(new THREE.Vector3()); (window.__legdbg.log = window.__legdbg.log || []).push({ goal: i.goal.toArray().map((x) => +x.toFixed(2)), a0: i.a.toArray().map((x) => +x.toFixed(2)), got: fa.toArray().map((x) => +x.toFixed(2)), len: +i.len.toFixed(2), h: i.h.toArray().map((x) => +x.toFixed(2)), dy: +dy.toFixed(3) }); }
     foot.getWorldQuaternion(_q0); rotateWorld(foot, fq.multiply(_q0.invert()));   // keep the foot flat as the clip had it
   }

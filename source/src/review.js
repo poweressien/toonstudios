@@ -59,6 +59,21 @@ export async function motionNumbers(api, from, to, budgetMs = 30000) {
   return lines;
 }
 
+function kneeShake(api, from, to) {
+  const { S, stage } = api, bad = {};
+  for (let t = from; t + 0.07 <= to; t += 0.25) {
+    const s = [0, 1, 2].map((i) => { api.seek(t + i / 30, true); const out = {};
+      for (const o of S.project.objects) { const rig = o.avatar && stage.rigs.get(o.id); if (!rig) continue;
+        rig.root.traverse((n) => { if (n.isBone && /(L|R)[_ ]?(Calf|Foot)$/.test(n.name)) out[o.id + '|' + n.name] = posOf(n); }); }
+      return out; });
+    for (const k of Object.keys(s[0])) { if (!/Calf$/.test(k) || !s[1][k] || !s[2][k]) continue;
+      const foot = k.replace('Calf', 'Foot'), moved = s[0][foot] && Math.hypot(...[0, 1, 2].map((c) => s[2][foot][c] - s[0][foot][c]));
+      const jerk = Math.hypot(...[0, 1, 2].map((c) => s[2][k][c] - 2 * s[1][k][c] + s[0][k][c]));
+      if (moved < 0.02 && jerk > 0.02) (bad[k.split('|')[0]] = bad[k.split('|')[0]] || []).push(t.toFixed(1)); }
+  }
+  const lines = Object.entries(bad).map(([id, at]) => id + ': LEGS SHAKING while standing at ' + at.slice(0, 6).join(', ') + ' s');
+  return lines.length ? lines : ['No leg shaking found while standing.'];
+}
 export async function audioReport(api, from, to) {
   const p = api.S.project, out = [], lines = Object.entries(p.speech || {}).flatMap(([who, es]) => es.filter((e) => e.text || e.file).map((e) => ({ who, e }))).sort((a, b) => a.e.t - b.e.t);
   const silent = lines.filter(({ e }) => !cache.get(skey(e)));
@@ -92,7 +107,7 @@ export async function review(api, { from = 0, to, frames = 12 } = {}) {
     sx.drawImage(cell, (i % cols) * cw, Math.floor(i / cols) * ch); drawn++;
     await sleep(); if (Date.now() - started > 25000) break;
   }
-  const motion = await motionNumbers(api, from, to);
+  const motion = [...await motionNumbers(api, from, to), ...kneeShake(api, from, to)];
   const faults = motionCheck(p);
   let audio; try { audio = await audioReport(api, from, to); } catch (e) { audio = ['Audio could not be mixed: ' + (e.message || e)]; }
   api.seek(home, true);
