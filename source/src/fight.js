@@ -67,10 +67,10 @@ export function fight(p, o, cmd, t, warnings) {
   (p.fists = p.fists || []).push({ who: o.id, hand, t: ts, end: tc + 0.45 }, { who: o.id, hand: other, t: ts, end: tc + 0.7 });
   face(p, o.id, ts, 1.2, 'angry'); face(p, v.id, tc, 1.6, 'sad');
   sfx(tc, cmd.hitSound || 'oc-punch-regular', 0.95);
-  setKey(p, 'camera', 'shake', tc, 0.35, 'out'); setKey(p, 'camera', 'shake', tc + 0.3, 0, 'ease');
+  setKey(p, 'camera', 'shake', tc, 0.8, 'out'); setKey(p, 'camera', 'shake', tc + 0.4, 0, 'ease'); (p.fx = p.fx || []).push({ type: 'impactframe', t: tc, dur: 0.12 }); sfx(tc, 'kn-impactpunch-heavy', 1);
   if (cmd.result === 'stagger') {
     (p.flinches = p.flinches || []).push({ who: v.id, t: tc });
-    slide(p, v.id, tc, tc + 0.45, dx * 0.55, dz * 0.55);
+    slide(p, v.id, tc, tc + 0.45, dx * 1.1, dz * 1.1);
     return tc + 0.9;
   }
   push({ who: v.id, t: tc, dur: cmd.dur ?? 2.4, push: [dx, dz], force: cmd.force ?? 2.8, recover: cmd.recover ?? true });

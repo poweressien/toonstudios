@@ -34,7 +34,7 @@ export function escapeSolids(stage, project, v) {
     const d = pos.clone().sub(v.look).normalize(), min = 4.5;
     if (pos.distanceTo(v.look) < min) pos.copy(v.look).addScaledVector(d, min);
     pos.y = Math.max(pos.y, 1.6);
-    for (let i = 0; i < 60 && pts.some((p) => p.distanceTo(pos) < 2.6); i++) pos.addScaledVector(d, 0.3);
+    for (let i = 0; i < 8 && pts.some((p) => p.distanceTo(pos) < 2.6); i++) pos.addScaledVector(d, 0.3);
     // something solid between the lens and a subject: swing round it (then rise) until everyone is in view
     const sight = (v.see || [v.look]), ray = new THREE.Ray(), hit = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     const solid = boxes.concat(v.subjects ? project.objects.filter((o) => o.avatar && !v.subjects.includes(o.id) && stage.rigs.get(o.id)).map((o) => {

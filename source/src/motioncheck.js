@@ -33,7 +33,7 @@ export function motionCheck(p) {
       }
       if (o.avatar) {
         const c = clipAt(o.id, t), walking = c && /walk|run/.test(c.clip);
-        if (v > 0.8 && !walking) add('sliding (moving without walking)', o.id, t);
+        if (v > 0.8 && !walking && !(p.flinches || []).some((f) => f.who === o.id && t >= f.t && t <= f.t + 0.8)) add('sliding (moving without walking)', o.id, t);
         if (walking && !c.ramp && v < 0.1) add('walking on the spot', o.id, t);
       }
     }
