@@ -172,6 +172,9 @@ export function buildActor(o) {
     model.traverse((n) => { if (!n.isMesh) return; const ms = Array.isArray(n.material) ? n.material : [n.material]; if (ms.some((m) => /opacity|hair|lash|brow|beard/i.test(m && m.name || ''))) { n.visible = false; return; } n.material = clay; n.castShadow = true; });
   } else if (scene && info) { try { repaintActor(model, o, info); addAccessories(model, o, info); } catch (e) { warnings.push('wardrobe: ' + e.message); console.warn(e); } }
   if (scene) captureRest(model);
+  // Face bones keep THIS person's own positions. Clips carry adult face positions, which tore the brows of smaller (child) heads.
+  const faceRest = [];
+  model.traverse((n) => { if (!n.isBone || !/[_ ]Head$|^Head$|mixamorigHead$/i.test(n.name)) return; n.traverse((c) => { if (c !== n && c.isBone) faceRest.push([c, c.position.clone()]); }); });
   const mixer = scene ? new THREE.AnimationMixer(model) : null;
   const actions = new Map(); let snap = null, lower = null;
   const act = (name) => {
@@ -257,6 +260,7 @@ export function buildActor(o) {
       }
       if (!snap) { snap = []; model.traverse((n) => { if (n.isBone) snap.push({ n, p: new THREE.Vector3(), q: new THREE.Quaternion() }); }); }
       for (const b of snap) { b.p.copy(b.n.position); b.q.copy(b.n.quaternion); }
+      for (const [n, p] of faceRest) n.position.copy(p);
       try { root.updateMatrixWorld(true); const gait = (e) => (e && /^(walk|run)_(neutral|cool|fast|slow|stroll)/.test(e.clip) ? (/^run/.test(e.clip) ? 9 : 4) * D : 0);
         const gc = gait(cur), gp = w < 1 ? gait(prev) : 0;          // faded with the clips, so starting and stopping never pops
         if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyCrouch(model, root, project, o.id, time, coverAmount(project, o.id, time)); applyImpact(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyGroove(model, root, project, o.id, time, pose.seated || 0); keepHandsIn(model, root, project, o.id, time, pose.seated || 0); applyMocap(model, project, o.id, time); applyGun(model, root, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
