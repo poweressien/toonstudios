@@ -29,8 +29,12 @@ export function initFilm(api) {
     },
     async dup() { commit(); const c = JSON.parse(JSON.stringify(S.project)); c.name = (c.name || 'Scene') + ' copy'; return film.add(c); },
     async remove(i = S.sceneIdx) {
-      if (S.scenes.length < 2) return false; commit(); S.scenes.splice(i, 1);
-      await film.go(Math.min(i, S.scenes.length - 1)); return true;
+      if (S.scenes.length < 2 || !Number.isInteger(i) || i < 0 || i >= S.scenes.length) return false;
+      commit(); const cur = S.sceneIdx; S.scenes.splice(i, 1);
+      // re-point the editor BEFORE go(): go() commits S.project into S.scenes[S.sceneIdx]
+      const next = i < cur ? cur - 1 : Math.min(cur, S.scenes.length - 1);
+      S.sceneIdx = next; S.project = S.scenes[next];
+      await film.go(next); return true;
     },
     async move(dir) {
       commit(); const i = S.sceneIdx, j = i + dir; if (j < 0 || j >= S.scenes.length) return;
