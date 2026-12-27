@@ -91,17 +91,24 @@ export async function exportWebM(stage, project, onProgress, signal, au = {}) {
 
 // ---- MP4 (H.264/AAC) rendered offline with WebCodecs: exact timing, plays everywhere, tab can stay in the background.
 export const mp4Supported = () => typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined';
-async function pickVideo(width, height, framerate, bitrate) {
-  for (const [codec, mux] of [['avc1.640033', 'avc'], ['avc1.640028', 'avc'], ['avc1.4d0028', 'avc'], ['avc1.42001f', 'avc'], ['vp09.00.31.08', 'vp9']]) {
-    const config = { codec, width, height, framerate, bitrate };
-    try { if ((await VideoEncoder.isConfigSupported(config)).supported) return { config, mux }; } catch (e) { /* try next */ }
+// Constant-quality first (bits go only where the picture needs them), capped variable bitrate as the fallback.
+async function pickVideo(width, height, framerate) {
+  const list = [['avc1.640033', 'avc'], ['avc1.640028', 'avc'], ['avc1.4d0028', 'avc'], ['avc1.42001f', 'avc'], ['vp09.00.31.08', 'vp9']];
+  const capped = Math.round(Math.max(9e5, width * height * framerate * 0.055));
+  for (const [codec, mux] of list) {
+    for (const config of [{ codec, width, height, framerate, bitrateMode: 'quantizer' }, { codec, width, height, framerate, bitrateMode: 'variable', bitrate: capped }]) {
+      try {
+        const r = await VideoEncoder.isConfigSupported(config);
+        if (r.supported && r.config.bitrateMode === config.bitrateMode) return { config, mux, quantizer: config.bitrateMode === 'quantizer' };
+      } catch (e) { /* try next */ }
+    }
   }
   throw new Error('This browser cannot encode video. Use a recent Chrome or Edge, or the WebM / PNG export.');
 }
 async function pickAudio(sampleRate) {
   if (typeof AudioEncoder === 'undefined') return null;
   for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
-    const config = { codec, sampleRate, numberOfChannels: 2, bitrate: 160000 };
+    const config = { codec, sampleRate, numberOfChannels: 2, bitrate: 96000 };
     try { if ((await AudioEncoder.isConfigSupported(config)).supported) return { config, mux }; } catch (e) { /* try next */ }
   }
   return null;
@@ -112,7 +119,8 @@ export async function exportMP4(stage, project, onProgress, signal, au = {}, fil
   const total = film ? film.total : Math.round(project.duration * project.fps);
   const w = project.width - (project.width % 2), h = project.height - (project.height % 2);
   const fps = project.fps;
-  const video = await pickVideo(w, h, fps, Math.round(Math.max(4e6, w * h * fps * 0.12)));
+  const video = await pickVideo(w, h, fps);
+  const q = project.exportQ || (video.mux === 'vp9' ? 33 : 26);          // lower = sharper and bigger
   const buf = au.buffer || null;
   const audio = buf ? await pickAudio(buf.sampleRate) : null;
   const muxer = new Muxer({
@@ -131,7 +139,7 @@ export async function exportMP4(stage, project, onProgress, signal, au = {}, fil
       if (failure) throw failure;
       const src = film ? await film.draw(i) : null; if (!film) stage.render(project, frameTime(project, i), { gizmos: false });
       const vf = new VideoFrame(src || stage.canvas, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
-      venc.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
+      venc.encode(vf, { keyFrame: i % (fps * 5) === 0, ...(video.quantizer ? { [video.mux]: { quantizer: q } } : {}) }); vf.close();
       while (venc.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 4));
       if (i % 4 === 0) { onProgress && onProgress((i + 1) / total, `Rendering ${i + 1}/${total}`); await new Promise((r) => setTimeout(r)); }
     }
@@ -151,7 +159,7 @@ export async function exportMP4(stage, project, onProgress, signal, au = {}, fil
   } finally { if (venc.state !== 'closed') venc.close(); if (aenc && aenc.state !== 'closed') aenc.close(); }
   muxer.finalize();
   save(new Blob([muxer.target.buffer], { type: 'video/mp4' }), `${safeName(project.name)}.mp4`);
-  return { audio: audio ? audio.mux : null, silent: !audio && !!buf };
+  return { audio: audio ? audio.mux : null, silent: !audio && !!buf, bytes: muxer.target.buffer.byteLength, mode: video.quantizer ? 'constant quality' : 'capped bitrate' };
 }
 
 export function saveFilm(scenes, idx, source) {

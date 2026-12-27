@@ -1,0 +1,116 @@
+// Clipping detector: reports every moment a body passes through a prop, the floor or another person,
+// or a moving prop passes through another prop. Tests bone centre-lines against the real triangles, so
+// standing next to a wall, sitting on a chair or having legs under a table is not reported.
+import * as THREE from 'three';
+import { ACTOR_UNITS as U } from './bodies.js';
+
+const BONES = { head: /[_ ]Head$|^Head$|Head$/i, neck: /Neck$/i, pelvis: /Pelvis$|Hips$/i,
+  lua: /L[_ ]?UpperArm$|LeftArm$/i, lfa: /L[_ ]?Forearm$|LeftForeArm$/i, lh: /L[_ ]?Hand$|LeftHand$/i,
+  rua: /R[_ ]?UpperArm$|RightArm$/i, rfa: /R[_ ]?Forearm$|RightForeArm$/i, rh: /R[_ ]?Hand$|RightHand$/i,
+  lt: /L[_ ]?Thigh$|LeftUpLeg$/i, lc: /L[_ ]?Calf$|LeftLeg$/i, lf: /L[_ ]?Foot$|LeftFoot$/i,
+  rt: /R[_ ]?Thigh$|RightUpLeg$/i, rc: /R[_ ]?Calf$|RightLeg$/i, rf: /R[_ ]?Foot$|RightFoot$/i };
+const SEGS = [['head', 'neck', 0.09], ['neck', 'pelvis', 0.13], ['lua', 'lfa', 0.05], ['lfa', 'lh', 0.04], ['rua', 'rfa', 0.05], ['rfa', 'rh', 0.04],
+  ['lt', 'lc', 0.07], ['lc', 'lf', 0.05], ['rt', 'rc', 0.07], ['rc', 'rf', 0.05]];
+const FLAT = /water|road|floor|ground|rug|grass|sidewalk|pavement|tile/i;
+const sleep = () => new Promise((r) => setTimeout(r, 0));
+
+function skeleton(rig) {
+  if (!rig._clipBones) { const out = {}; rig.root.traverse((n) => { if (n.isBone) for (const [k, rx] of Object.entries(BONES)) if (!out[k] && rx.test(n.name)) out[k] = n; }); rig._clipBones = out; }
+  const s = {};
+  for (const [k, b] of Object.entries(rig._clipBones)) { b.updateWorldMatrix(true, false); s[k] = new THREE.Vector3().setFromMatrixPosition(b.matrixWorld); }
+  return s;
+}
+function meshesOf(rig, id) {
+  const out = [];
+  rig.root.updateWorldMatrix(true, true);
+  rig.root.traverseVisible((n) => {
+    if (!n.isMesh || n.isSkinnedMesh || !n.geometry.attributes.position) return;
+    if (!n.geometry.boundingBox) n.geometry.computeBoundingBox();
+    const box = n.geometry.boundingBox.clone().applyMatrix4(n.matrixWorld);
+    if (box.max.y < 0.2) return;                                              // floors and floor decals
+    out.push({ id, part: n.name || '', mesh: n, box, inv: n.matrixWorld.clone().invert(), m: n.matrixWorld.elements.slice(0) });
+  });
+  return out;
+}
+const ray = new THREE.Ray(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), hit = new THREE.Vector3();
+// triangles of `o` crossed by the ray (local space) up to `len`; stops at the first unless counting
+function crossings(o, len, count) {
+  const g = o.mesh.geometry, p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count;
+  let c = 0; const seen = [];
+  for (let i = 0; i + 2 < n; i += 3) {
+    va.fromBufferAttribute(p, ix ? ix.getX(i) : i); vb.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1); vc.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2);
+    if (!ray.intersectTriangle(va, vb, vc, false, hit)) continue;
+    const d = hit.distanceTo(ray.origin);
+    if (d > len || seen.some((x) => Math.abs(x - d) < 1e-5)) continue;
+    seen.push(d); c++; if (!count) return c;
+  }
+  return c;
+}
+function segmentHits(o, a, b) {
+  const sb = new THREE.Box3().setFromPoints([a, b]); if (!sb.intersectsBox(o.box)) return false;
+  const la = a.clone().applyMatrix4(o.inv), lb = b.clone().applyMatrix4(o.inv), len = la.distanceTo(lb);
+  if (len < 1e-6) return false;
+  ray.origin.copy(la); ray.direction.copy(lb).sub(la).divideScalar(len);
+  return crossings(o, len, false) > 0;
+}
+function inside(o, pt) {                                                      // swallowed whole by a closed shape
+  if (!o.box.containsPoint(pt)) return false;
+  ray.origin.copy(pt).applyMatrix4(o.inv); ray.direction.set(0.0137, 1, 0.0071).normalize();
+  return crossings(o, Infinity, true) % 2 === 1;
+}
+function segDist(p1, q1, p2, q2) {                                            // closest distance between two segments
+  const d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2), a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b;
+  const cl = (x) => Math.min(1, Math.max(0, x));
+  let s = den > 1e-9 ? cl((b * f - c * e) / den) : 0, t = e > 1e-9 ? (b * s + f) / e : 0;
+  if (t < 0) { t = 0; s = a > 1e-9 ? cl(-c / a) : 0; } else if (t > 1) { t = 1; s = a > 1e-9 ? cl((b - c) / a) : 0; }
+  return p1.clone().addScaledVector(d1, s).distanceTo(p2.clone().addScaledVector(d2, t));
+}
+function edges(box) {
+  const s = box.clone(); const c = s.getCenter(new THREE.Vector3()), h = s.getSize(new THREE.Vector3()).multiplyScalar(0.4);
+  const P = (x, y, z) => new THREE.Vector3(c.x + x * h.x, c.y + y * h.y, c.z + z * h.z), out = [];
+  for (const u of [-1, 1]) for (const v of [-1, 1]) out.push([P(-1, u, v), P(1, u, v)], [P(u, -1, v), P(u, 1, v)], [P(u, v, -1), P(u, v, 1)]);
+  return out;
+}
+
+export async function clipCheck(api, { from = 0, to, fps = 6, budgetMs = 20000 } = {}) {
+  const { S, stage } = api, p = S.project, end = Math.min(p.duration, to ?? p.duration), started = Date.now();
+  const actors = p.objects.filter((o) => o.avatar && !o.phantom && !/^_crowd/.test(o.id));
+  const props = p.objects.filter((o) => o.glb && !o.phantom && !FLAT.test(o.glb) && o.clip !== false);
+  const seated = (id) => (p.seats || []).some((s) => s.who === id);
+  const held = (prop, who) => (p.attach || []).some((a) => a.who === prop && a.to === who);
+  const found = new Map(), prev = new Map();
+  const add = (who, what, t) => { const k = who + '|' + what, l = found.get(k) || found.set(k, []).get(k), last = l[l.length - 1]; if (last && t - last.b <= 1.6 / fps) last.b = t; else l.push({ who, what, a: t, b: t }); };
+  let t = from, n = 0, covered = from;
+  for (; t <= end + 1e-6; t += 1 / fps) {
+    api.seek(t, true);
+    const meshes = []; for (const o of props) { const rg = stage.rigs.get(o.id); if (rg && rg.root.visible) meshes.push(...meshesOf(rg, o.id)); }
+    const people = []; for (const o of actors) { const rg = stage.rigs.get(o.id); if (rg && rg.root.visible) people.push({ id: o.id, s: skeleton(rg) }); }
+    for (const a of people) {
+      const s = a.s, low = Object.values(s).reduce((m, v) => Math.min(m, v.y), Infinity);
+      if (low < -0.06 * U) add(a.id, 'the floor', t);
+      for (const m of meshes) {
+        if (held(m.id, a.id) || (seated(a.id) && /car|ferrari|^kv-/.test(p.objects.find((o) => o.id === m.id).glb))) continue;
+        if (SEGS.some(([i, j]) => s[i] && s[j] && segmentHits(m, s[i], s[j])) || (s.pelvis && inside(m, s.pelvis)) || (s.head && inside(m, s.head))) add(a.id, m.id, t);
+      }
+    }
+    for (let i = 0; i < people.length; i++) for (let j = i + 1; j < people.length; j++) {
+      const A = people[i].s, B = people[j].s;
+      if (!A.pelvis || !B.pelvis || A.pelvis.distanceTo(B.pelvis) > 2.5 * U) continue;
+      if (SEGS.some(([a, b, r]) => SEGS.some(([c, d, r2]) => A[a] && A[b] && B[c] && B[d] && segDist(A[a], A[b], B[c], B[d]) < (r + r2) * U * 0.7))) add(people[i].id, people[j].id, t);
+    }
+    const moved = meshes.filter((m) => { const k = m.mesh.uuid, q = prev.get(k); prev.set(k, m.m); return q && m.m.some((v, i) => Math.abs(v - q[i]) > 0.01); });
+    for (const m of moved) for (const o of meshes) if (o.id !== m.id && m.box.intersectsBox(o.box) && edges(m.box).some(([a, b]) => segmentHits(o, a, b))) add(m.id, o.id, t);
+    covered = t;
+    if (++n % 4 === 0) { await sleep(); if (Date.now() - started > budgetMs) break; }
+  }
+  api.seek(Math.min(S.t, p.duration), true);
+  const list = [...found.values()].flat().sort((x, y) => x.a - y.a);
+  return { list, covered, complete: covered >= end - 1.5 / fps };
+}
+export const clipLine = (c) => `CLIPPING: ${c.who} goes through ${c.what} at ${c.a.toFixed(1)}-${c.b.toFixed(1)}s`;
+export function clipReport(r) {
+  const out = r.list.slice(0, 12).map(clipLine);
+  if (r.list.length > 12) out.push(`...and ${r.list.length - 12} more clipping ranges.`);
+  if (!r.complete) out.push(`(clipping checked up to ${r.covered.toFixed(1)}s only: check a later range with review)`);
+  return out.length ? out : ['No clipping found.'];
+}

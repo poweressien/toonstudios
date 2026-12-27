@@ -14,6 +14,7 @@ import { kit } from './kit.js';
 import { drawCaptions, drawScreenFx, applyLook } from './overlay.js';
 import { kokoroStatus } from './speech.js';
 import { validateScene, summarize } from './qc.js';
+import { clipCheck, clipReport, clipLine } from './clipcheck.js';
 import { buildIndex, search, inspect as inspectAsset, overview, suggest, scriptAssets } from './discover.js';
 
 export function initLive(api) {
@@ -83,7 +84,9 @@ export function initLive(api) {
     async load({ script }) {
       const r = await api.liveLoad(script, 40000);
       await settle();
-      return { name: api.S.project.name, duration: api.S.project.duration, objects: objects(), scenes: api.S.film.list(), warnings: warnings(r.warnings), voices: r.voices };
+      let clips = [];                                             // every build is checked, so clipping is reported without being asked for
+      try { const c = await clipCheck(api, { fps: 4, budgetMs: 12000 }); if (c.list.length) clips = clipReport(c); else if (!c.complete) clips = [`Clipping checked only up to ${c.covered.toFixed(1)}s: run toonstudio_review on the rest.`]; } catch (e) { clips = ['Clipping check failed: ' + (e.message || e)]; }
+      return { name: api.S.project.name, duration: api.S.project.duration, objects: objects(), scenes: api.S.film.list(), warnings: [...clips, ...warnings(r.warnings)], voices: r.voices };
     },
     // The film exactly as this page holds it (the script that built it), so Claude can edit without the user pasting anything.
     async get_script() { return { script: api.S.lastScript || null, edited: api.sourceEdited(), scenes: api.S.film.list(), name: api.S.project.name, voices: voices() }; },
@@ -143,6 +146,7 @@ export function initLive(api) {
       for (const i of targets) {
         if (i !== api.S.sceneIdx) { await budget(f.go(i), 30000); await settle(15000); }
         issues.push(...validateScene({ ...api, kit }, { step }));
+        for (const c of (await clipCheck(api, { budgetMs: 25000 })).list) issues.push({ severity: 'error', code: 'CLIPPING', scene: api.S.project.name, t: c.a, object: c.who, message: clipLine(c) + '.', fix: 'Move the path, actor, prop or camera-independent staging so the two never cross, then validate again.' });
       }
       if (api.S.sceneIdx !== home) { await budget(f.go(home), 30000); await settle(15000); }
       return { scenes: targets.length, ...summarize(issues) };

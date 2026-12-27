@@ -3,6 +3,7 @@
 //  - motion numbers from the 3D skeletons (foot sliding, pose pops, floating), sampled at 12 fps
 //  - an audio report (loudness over time and which spoken lines have no sound)
 import { motionCheck } from './motioncheck.js';
+import { clipCheck, clipReport } from './clipcheck.js';
 import { drawCaptions, drawScreenFx, applyLook } from './overlay.js';
 import { screenTime } from './timewarp.js';
 import { mixToBuffer, cache, skey, entryDur } from './speech.js';
@@ -109,9 +110,10 @@ export async function review(api, { from = 0, to, frames = 12 } = {}) {
   }
   const motion = [...await motionNumbers(api, from, to), ...kneeShake(api, from, to)];
   const faults = motionCheck(p);
+  const clips = clipReport(await clipCheck(api, { from, to }));
   let audio; try { audio = await audioReport(api, from, to); } catch (e) { audio = ['Audio could not be mixed: ' + (e.message || e)]; }
   api.seek(home, true);
   const report = [`Review of ${from.toFixed(1)}-${to.toFixed(1)} s, ${drawn} frames ${step.toFixed(2)} s apart (read left to right, top to bottom).`,
-    'Motion:', ...motion.map((l) => '  ' + l), ...(faults.length ? faults.map((l) => '  ' + l) : ['  no jumps, overlaps or walking on the spot found']), ...audio].join('\n');
+    'Motion:', ...motion.map((l) => '  ' + l), ...(faults.length ? faults.map((l) => '  ' + l) : ['  no jumps, overlaps or walking on the spot found']), 'Solid objects:', ...clips.map((l) => '  ' + l), ...audio].join('\n');
   return { mime: 'image/jpeg', data: sheet.toDataURL('image/jpeg', 0.84).split(',')[1], report };
 }

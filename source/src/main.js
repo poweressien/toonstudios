@@ -17,6 +17,7 @@ import { kit } from './kit.js';
 import { ACTOR_MOTIONS, ALIAS, clipInfo } from './amotions.js';
 import { MOOD_NAMES } from './actor.js';
 import { review } from './review.js';
+import { clipCheck } from './clipcheck.js';
 import { startAudio, stopAudio, prepareAll, prepareSceneAudio, mixToWav, mixToBuffer, hasBrowserVoices, importAudioFile, loadKitAudio, browserVoices, KOKORO_VOICES, cache, userAudio, entryDur, audioCtx, pathOf, kokoroStatus } from './speech.js';
 import { SKIN, HAIR, FABRIC_NAMES, ACCESSORIES, wardrobe } from './wardrobe.js';
 import { validateScene, summarize, boundsOf } from './qc.js';
@@ -977,7 +978,7 @@ try { window.__toon = { S, stage, solidsAt, get tl() { return tl; } }; } catch (
 restoreVideos().then(() => { if (S.project && S.project.backdrop) frame(); });
 S.film = initFilm({ S, stage, afterProjectChange, prepareVoices, prepareAll, mixToBuffer, stopAudio });
 initLive({ S, videoList, missingVideo, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast, openProjectData, snapshotFilm });
-S.test = { liveLoad, seek, frame, review: (o) => review({ S, stage, seek }, o),
+S.test = { liveLoad, seek, frame, mp4: () => exportMP4(stage, S.project, () => {}, null, {}), clips: (o) => clipCheck({ S, stage, seek }, o), review: (o) => review({ S, stage, seek }, o),
   // ---- hooks used by tools/render-test/tests (QC, ragdoll, destruction, env kits)
   afterSelect: () => { buildObjList(); buildInspector(); frame(); },
   async cocShot(t) { stage.dofDebug = true; seek(t, true); frame(); const d = stage.renderer.domElement.toDataURL('image/png').split(',')[1]; stage.dofDebug = false; return d; },

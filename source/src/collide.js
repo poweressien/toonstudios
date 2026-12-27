@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { kit } from './kit.js';
 import { evalPose } from './anim.js';
+import { PRESETS } from './shapes.js';
+import { ACTOR_UNITS } from './bodies.js';
 
 export const BODY_R = 0.45;          // personal space used when PLANNING a path
 const MIN_SEP = 0.6;                 // people are pushed apart below this distance at RUN time (hugs and handshakes still fit)
@@ -40,12 +42,34 @@ function rectCircles(cx, cz, hx, hz, yawDeg) {
   return out;
 }
 
+// Props built from shapes are solid wherever a part stands at body height (walls, houses, towers, furniture).
+function shapeCircles(o, pose) {
+  if ((o.y || 0) > 2) return [];
+  const gs = ACTOR_UNITS * (o.gscale || 1) * (pose.s ?? 1), yaw = ((pose.ry || 0) * Math.PI) / 180, c = Math.cos(yaw), s = Math.sin(yaw);
+  const parts = [...(PRESETS[o.preset] ? PRESETS[o.preset](o) : []), ...(o.parts || [])];
+  const out = [];
+  for (const q of parts) {
+    const size = q.size || [1, 1, 1], at = q.at || [0, 0, 0], rot = q.rot || [0, 0, 0];
+    if (q.hidden || q.type === 'torus' || q.type === 'plane' || Math.abs(rot[0]) > 20 || Math.abs(rot[2]) > 20) continue;
+    const h = size[1] ?? size[0], y = (o.y || 0) + at[1] * gs, bottom = y - (h * gs) / 2, top = y + (h * gs) / 2;
+    if (h * gs < 0.4 || top < 0.5 || bottom > 2.8) continue;
+    const round = q.type === 'cylinder' || q.type === 'cone' || q.type === 'sphere' || q.type === 'capsule';
+    const hx = (size[0] * gs) / 2, hz = ((size[2] ?? size[0]) * gs) / 2;
+    const x = pose.px + (at[0] * c + at[2] * s) * gs, z = pose.pz + (-at[0] * s + at[2] * c) * gs;
+    const hard = top > 2;                                                   // low furniture only steers walking, so people can still sit
+    const circles = round ? [{ x, z, r: Math.max(hx, hz) }] : rectCircles(x, z, hx, hz, (pose.ry || 0) + rot[1]);
+    out.push(...circles.map((k) => ({ ...k, r: k.r + (hard ? 0.25 : 0), id: o.id, hard, auto: true })));
+  }
+  return out;
+}
+
 // All solid circles of one prop at time t: [{id,x,z,r,hard}]
 export function footprint(project, o, t = 0) {
   if (o.kind !== 'prop' || o.solid === false) return [];
   const pose = evalPose(project, o.id, 'prop', t);
   if (pose.s != null && pose.s < 0.05) return [];
   const sc = pose.s ?? 1;
+  if (o.glb === 'proc-shape' && !o.solid && !o.phys) return shapeCircles(o, pose);
   let hard = true, hx, hz, tag = '';
   if (o.solid || (o.phys && o.phys.mode === 'static')) {                    // marked by the author
     const sz = o.phys && o.phys.size, r = o.r != null ? o.r : sz ? Math.max(sz[0], sz[2]) / 2 : 0.6;
@@ -53,7 +77,8 @@ export function footprint(project, o, t = 0) {
   } else if (o.glb) {                                                        // automatic, from what the prop is
     const info = kit.catalog && kit.catalog.props.find((p) => p.id === o.glb); if (!info) return [];
     if (NOT_SOLID.test(o.glb)) return [];
-    const k = KIND.find(([re]) => re.test(info.kind || ''));
+    const big = /^lq-(lighthouse$|cliff-rock|vault-door|vale-machine|console|big-gear)/.test(o.glb);      // large story models are solid too
+    const k = big ? [null, { hard: true, r: 1 }] : KIND.find(([re]) => re.test(info.kind || ''));
     if (!k) return [];
     hard = k[1].hard;
     const gs = (o.gscale || 1) * (info.scale || (o.gscale ? 1 : 2)), bx = boxOf(o.glb);
