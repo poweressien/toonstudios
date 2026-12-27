@@ -1,3 +1,4 @@
+import { addMuscle } from './muscle.js';
 import { travelled } from './attach.js';
 import { gaitTable, gaitTime, isGait } from './gait.js';
 import { needsCycle, cycleClip } from './cycle.js';
@@ -171,6 +172,7 @@ export function buildActor(o) {
     const clay = new THREE.MeshStandardMaterial({ color: col, roughness: 0.62, metalness: 0.04 });
     model.traverse((n) => { if (!n.isMesh) return; const ms = Array.isArray(n.material) ? n.material : [n.material]; if (ms.some((m) => /opacity|hair|lash|brow|beard/i.test(m && m.name || ''))) { n.visible = false; return; } n.material = clay; n.castShadow = true; });
   } else if (scene && info) { try { repaintActor(model, o, info); addAccessories(model, o, info); } catch (e) { warnings.push('wardrobe: ' + e.message); console.warn(e); } }
+  if (scene && o.muscle) addMuscle(model, o.muscle);
   if (scene) captureRest(model);
   // Face bones keep THIS person's own positions. Clips carry adult face positions, which tore the brows of smaller (child) heads.
   const faceRest = [];

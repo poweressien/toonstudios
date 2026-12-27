@@ -306,7 +306,12 @@ export class Stage {
       this.selRing.scale.set(s * 1.2, s * 1.2, 1);
     } else this.selRing.visible = false;
 
-    this.fx.update([...(project.fx || []), ...(project.autoFx || [])], time);
+    this.fx.update([...(project.fx || []), ...(project.autoFx || [])].map((f) => {
+      const o = f.follow && project.objects?.find((x) => x.id === f.follow);
+      if (!o) return f;
+      const q = evalPose(project, o.id, o.kind, time);
+      return { ...f, position: [q.px, q.py, q.pz] };
+    }), time);
     this.toon.render(project, time, cam);
     this.focus = project.focus ? focusAt(this, project, time, cam.position) : null;
     if (this.focus) (this.dof || (this.dof = new Dof(this.renderer))).render(this.scene, cam, this.focus.dist, this.focus.blur, this.dofDebug);

@@ -56,6 +56,24 @@ export function createFx(scene) {
         const r = rand(17 + Math.round(f.t * 100));
         for (let i = 0; i < 36; i++) { const a = r() * Math.PI * 2, v = 1.5 + r() * 4.5, up = 1 + r() * 3.5, y = p[1] + up * age - 5.5 * age * age; if (y > 0) sprite(r() > 0.5 ? '#ffd27a' : '#fff2c0', true, [p[0] + Math.cos(a) * v * age, y, p[2] + Math.sin(a) * v * age], 0.022, 1 - age / 1.3); }
       }
+      if (f.type === 'beam' && f.to && age < (f.dur || 1)) {
+        const d = f.dur || 1, grow = Math.min(1, age / 0.12), fade = Math.min(1, (d - age) * 6), c = f.color || '#ff2a1a';
+        const v = f.to.map((x, i) => x - p[i]), n = Math.min(400, Math.ceil(Math.hypot(...v) / 0.025)), w = f.radius || 0.07;
+        for (let i = 0; i <= n * grow; i++) {
+          const q = p.map((x, j) => x + v[j] * (i / n)), pulse = 1 + 0.18 * Math.sin(i * 0.9 - age * 40);
+          sprite(c, false, q, w * pulse, 0.85 * fade); sprite('#ffffff', true, q, w * 0.45, fade);
+        }
+        const end = p.map((x, j) => x + v[j] * grow);
+        sprite(c, true, end, w * 5 * (1 + 0.15 * Math.sin(age * 50)), fade); sprite('#ffffff', true, end, w * 2.4, fade); light(end, 30 * fade);
+      }
+      if (f.type === 'aura' && age < (f.dur || 3)) {
+        const d = f.dur || 3, c = f.color || '#4dff5a', fade = Math.min(1, age * 4, (d - age) * 3), w = f.radius || 0.55;
+        for (let i = 0; i < 34; i++) {
+          const r = rand(211 + i), k = (age * (0.7 + r() * 0.8) + r()) % 1, a = r() * Math.PI * 2;
+          sprite(c, true, [p[0] + Math.cos(a) * w * (1 - k * 0.4), p[1] + k * 1.9, p[2] + Math.sin(a) * w * (1 - k * 0.4)], 0.05 + 0.1 * (1 - k), 0.75 * (1 - k) * fade);
+        }
+        light([p[0], p[1] + 1, p[2]], 8 * fade);
+      }
       const dur = f.dur || 5;
       if ((f.type === 'confetti' || f.type === 'money') && age < dur) {
         const money = f.type === 'money', spread = f.radius || 2.4, pal = ['#ff4d6d', '#ffd23f', '#3bceac', '#4d9de0', '#b07cff', '#ffffff'];

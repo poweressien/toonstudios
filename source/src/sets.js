@@ -7,6 +7,7 @@ export const SETS = {
   street:   { label: 'Street',      cam: { cx: 0, cy: 5.4, cz: 18, tx: 0, ty: 2, tz: -2, fov: 40 } },
   living:   { label: 'Living room', cam: { cx: 0, cy: 5.6, cz: 17, tx: 0, ty: 2, tz: 0, fov: 40 } },
   avenue:   { label: 'Avenue',      cam: { cx: 0, cy: 3, cz: 13, tx: 0, ty: 2.2, tz: -8, fov: 46 } },
+  space:    { label: 'Space',       cam: { cx: 0, cy: 3, cz: 14, tx: 0, ty: 2, tz: 0, fov: 42 } },
   stage:    { label: 'Plain stage', cam: { cx: 0, cy: 5.2, cz: 17, tx: 0, ty: 1.6, tz: 0, fov: 40 } },
 };
 
@@ -143,6 +144,21 @@ export function buildSet(name) {
   if (name === 'avenue') {       // open ground and a day sky; the road and buildings come from the proc-street prop
     floorPlane(g, 0x6f6a62, 300).position.y = -0.03;
     return { group: g, bg: 0xbcd9ee, cam: { cx: 0, cy: 3, cz: 13, tx: 0, ty: 2.2, tz: -8, fov: 46 }, floor: 30 };
+  }
+
+  if (name === 'space') {       // no floor: stars and a planet far below
+    let n = 7;
+    const r = () => (n = (n * 16807) % 2147483647) / 2147483647, pts = [];
+    for (let i = 0; i < 900; i++) { const a = r() * Math.PI * 2, y = r() * 2 - 1, q = Math.sqrt(1 - y * y); pts.push(Math.cos(a) * q * 70, y * 70, Math.sin(a) * q * 70); }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false })));
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
+    x.fillStyle = '#2b6fc4'; x.fillRect(0, 0, 1024, 512);
+    for (let i = 0; i < 420; i++) { x.fillStyle = i < 260 ? '#4f8f4a' : 'rgba(255,255,255,0.55)'; x.beginPath(); x.ellipse(r() * 1024, r() * 512, 8 + r() * 34, 4 + r() * 14, r() * 3, 0, 7); x.fill(); }
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(30, 64, 48), new THREE.MeshBasicMaterial({ map, fog: false }));
+    earth.position.set(0, -34, -16); earth.rotation.set(1.15, 0, 0.3); g.add(earth);
+    return { group: g, bg: 0x03040a, cam: { cx: 0, cy: 3, cz: 14, tx: 0, ty: 2, tz: 0, fov: 42 }, floor: 30 };
   }
 
   // stage

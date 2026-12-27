@@ -103,7 +103,13 @@ export function runScript(script) {
   // Commands run in listed order. Start time: explicit "t", or "after":"<id>" (+ optional "gap"),
   // or by default right after that same object's previous motion ends.
   const cursor = {};
-  const tl = script.timeline || [];
+  const tl = (script.timeline || []).flatMap((c) => {
+    if (c.do !== 'throw') return [c];
+    const t = c.t || 0;
+    return [{ who: c.who, do: 'reach', hand: 'r', target: c.target, t, dur: 0.3 },
+      { who: c.target, do: 'ragdoll', t: t + 0.45, push: c.push || [1, 0], force: c.force ?? 11, lift: c.lift ?? 6, dur: c.dur ?? 3, recover: c.recover ?? true },
+      { who: c.who, do: 'reach', target: null, t: t + 0.6 }];
+  });
   const framingTimes = [];                    // when each new camera shot starts: a live shot (ots, frame, dollyzoom) ends there
   const liveNow = (t) => { const s = (p.shots || []).filter((x) => x.t <= t).pop(); return s && !framingTimes.some((x) => x > s.t && x <= t) ? s : null; };
   p.cursors = cursor;
@@ -189,8 +195,20 @@ export function runScript(script) {
         else cameraMove(p, t, cmd.dur ?? 1, v, cmd.ease || 'ease');
         continue;
       }
+      if (cmd.do === 'fly') {
+        const o = findObject(p, cmd.who);
+        if (!o || !Array.isArray(cmd.to) || cmd.to.length !== 3) { warnings.push('fly needs "who" and "to": [x,y,z]'); continue; }
+        const a = evalPose(p, o.id, o.kind, t), d = cmd.dur ?? 1.5, N = 12;
+        for (let i = 0; i <= N; i++) {
+          const k = i / N, e = k * k * (3 - 2 * k), T = t + d * k;
+          setKey(p, o.id, 'px', T, a.px + (cmd.to[0] - a.px) * e, 'linear');
+          setKey(p, o.id, 'py', T, a.py + (cmd.to[1] - a.py) * e + Math.sin(Math.PI * k) * (cmd.arc || 0), 'linear');
+          setKey(p, o.id, 'pz', T, a.pz + (cmd.to[2] - a.pz) * e, 'linear');
+        }
+        continue;
+      }
       if (cmd.do === 'fx') {
-        (p.fx = p.fx || []).push({ type: cmd.type || 'explosion', t, at: cmd.at, on: cmd.on || cmd.who, y: cmd.y, radius: cmd.radius, strength: cmd.strength, dur: cmd.dur, count: cmd.count, color: cmd.color });
+        (p.fx = p.fx || []).push({ type: cmd.type || 'explosion', t, at: cmd.at, on: cmd.on || cmd.who, y: cmd.y, to: cmd.to, radius: cmd.radius, strength: cmd.strength, dur: cmd.dur, count: cmd.count, color: cmd.color });
         if (cmd.type === 'explosion' && cmd.shake !== false) { /* camera shake comes from the explosion itself */ }
         continue;
       }
@@ -371,7 +389,7 @@ export function runScript(script) {
     if (c.shake) { setKey(p, 'camera', 'shake', c.t || 0, c.shake, 'out'); setKey(p, 'camera', 'shake', (c.t || 0) + (c.shakeDur || 0.6), 0, 'ease'); }
   }
   for (const s of p.shots || []) { const next = framingTimes.filter((x) => x > s.t + 1e-6).sort((a, b) => a - b)[0]; if (next != null) s.end = s.end == null ? next : Math.min(s.end, next); }
-  for (const f of script.fx || []) (p.fx = p.fx || []).push({ type: f.type || 'explosion', t: +f.t || 0, at: f.at, on: f.on, y: f.y, radius: f.radius, strength: f.strength, dur: f.dur, count: f.count, color: f.color });
+  for (const f of script.fx || []) (p.fx = p.fx || []).push({ type: f.type || 'explosion', t: +f.t || 0, at: f.at, on: f.on, y: f.y, to: f.to, radius: f.radius, strength: f.strength, dur: f.dur, count: f.count, color: f.color });
   if (p.fx) {   // resolve positions: "at":[x,z] or [x,y,z], or "on":"<id>" (where that object is at time t)
     const pos = (id, t) => { const o = findObject(p, id); if (!o) return null; const q = evalPose(p, id, o.kind, t); return [q.px, q.py, q.pz]; };
     p.fx = p.fx.map((f) => {
@@ -379,7 +397,10 @@ export function runScript(script) {
       if (!position && f.on && !['speedlines', 'flash', 'impactframe', 'vignettepulse', 'rain', 'snow', 'fog', 'motes', 'lightning', 'embers'].includes(f.type)) { const q = pos(f.on, f.t); if (q) position = [q[0], q[1] + (f.y ?? (f.type === 'muzzle' ? 1.3 : 0.4)), q[2]]; else warnings.push(`fx: unknown object "${f.on}"`); }
       const SCREEN = ['speedlines', 'flash', 'impactframe', 'vignettepulse', 'rain', 'snow', 'fog', 'motes', 'lightning', 'embers'];
       if (!position && !SCREEN.includes(f.type)) { warnings.push('fx needs "at" or "on"'); return null; }
-      return { type: f.type, t: f.t, position, radius: f.radius, strength: f.strength, dur: f.dur, count: f.count, color: f.color };
+      let to = Array.isArray(f.to) ? f.to.slice() : null;
+      if (typeof f.to === 'string') { const q = pos(f.to, f.t); if (q) to = [q[0], q[1] + 1.2, q[2]]; else warnings.push(`fx: unknown target "${f.to}"`); }
+      if (f.type === 'beam' && !to) { warnings.push('beam needs "to": [x,y,z] or an id'); return null; }
+      return { type: f.type, t: f.t, position, to, follow: f.type === 'aura' && typeof f.on === 'string' ? f.on : undefined, radius: f.radius, strength: f.strength, dur: f.dur, count: f.count, color: f.color };
     }).filter(Boolean);
   }
   const endAll = Math.max(0, ...Object.values(cursor));
