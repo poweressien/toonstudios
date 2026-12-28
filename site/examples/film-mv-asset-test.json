@@ -1,0 +1,120 @@
+{
+ "name": "MV asset test",
+ "fps": 24,
+ "width": 1280,
+ "height": 720,
+ "scenes": [
+  {
+   "name": "Drive",
+   "set": "street",
+   "duration": 8,
+   "look": {
+    "sky": "dusk"
+   },
+   "cast": [
+    {
+     "id": "ace",
+     "avatar": "mv-driver",
+     "at": [
+      3,
+      0
+     ],
+     "face": 0
+    },
+    {
+     "id": "jay",
+     "avatar": "mv-passenger",
+     "at": [
+      -3,
+      0
+     ],
+     "face": 0
+    }
+   ],
+   "props": [
+    {
+     "id": "car",
+     "glb": "mv-sportscar",
+     "at": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "t1",
+     "glb": "mv-tower-a",
+     "at": [
+      -34,
+      -20
+     ]
+    },
+    {
+     "id": "t2",
+     "glb": "mv-tower-b",
+     "at": [
+      34,
+      -22
+     ]
+    },
+    {
+     "id": "tree",
+     "glb": "mv-tree",
+     "at": [
+      -14,
+      -8
+     ]
+    },
+    {
+     "id": "lamp",
+     "glb": "mv-streetlight",
+     "at": [
+      10,
+      -6
+     ]
+    },
+    {
+     "id": "title",
+     "glb": "mv-title-weownit",
+     "at": [
+      0,
+      -14
+     ],
+     "y": 6
+    }
+   ],
+   "timeline": [
+    {
+     "t": 0,
+     "who": "ace",
+     "do": "seat",
+     "car": "car",
+     "seat": "driver",
+     "door": false
+    },
+    {
+     "t": 0,
+     "who": "jay",
+     "do": "seat",
+     "car": "car",
+     "seat": "passenger",
+     "door": false
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "pos": [
+      7,
+      5,
+      10
+     ],
+     "look": [
+      0,
+      1.6,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}
