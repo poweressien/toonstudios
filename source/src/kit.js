@@ -62,7 +62,7 @@ async function fetchRetry(url, tries = 2, ms = 60000) {
   let err;
   for (let i = 0; i < tries; i++) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
-    try { const r = await fetch(url, { signal: ac.signal }); clearTimeout(t); return r; } catch (e) { clearTimeout(t); err = e.name === 'AbortError' ? new Error('timed out downloading ' + url) : e; }
+    try { const r = await fetch(url, { signal: ac.signal, cache: "no-cache" /* revalidate: a replaced model is picked up after a deploy */ }); clearTimeout(t); return r; } catch (e) { clearTimeout(t); err = e.name === 'AbortError' ? new Error('timed out downloading ' + url) : e; }
   }
   throw err;
 }
