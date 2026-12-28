@@ -25,6 +25,8 @@ import { fight } from './fight.js';
 import { expandStreet } from './street.js';
 import { kit } from './kit.js';
 import { expandAssets } from './library.js';
+import { addActing } from './acting.js';
+import { entryDur, estDur } from './speech.js';
 
 function camVals(c) {
   const v = {};
@@ -153,7 +155,7 @@ export function runScript(script) {
         if (!['shake', 'handheld', 'crashzoom'].includes(cmd.do)) framingTimes.push(t);
         if (cmd.do === 'shake') {
           const d = cmd.dur || 0.6;
-          setKey(p, 'camera', 'shake', t, cmd.amount ?? 1, 'out');
+          setKey(p, 'camera', 'shake', t, cmd.amount ?? 0.25, 'out');
           setKey(p, 'camera', 'shake', t + d, 0, 'ease');
         } else if (cmd.do === 'follow') {
           // chase camera: {"who":"camera","do":"follow","target":"car","t":0,"dur":6,"off":[0,3,-10],"lookoff":[0,1.2,2]}
@@ -411,6 +413,7 @@ export function runScript(script) {
     p.duration = Math.ceil(screenTime(p, action) * 2 - 1e-6) / 2;
   }
   delete p.cursors;
+  if (script.acting !== false) addActing(p, script.cast || [], p.duration, (e) => entryDur(e) || estDur(e.text));
   addGetUps(p);
   try { warnings.push(...motionCheck(p)); } catch (e) { warnings.push('motion check failed: ' + e.message); }
   p.warnings = warnings;
