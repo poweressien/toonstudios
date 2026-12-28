@@ -62,6 +62,22 @@ export const MOOD_NAMES = Object.keys(MOODS);
 
 // Walk/run clips must stay in place (the engine does the travelling). Any net drift left in a position track
 // moves the body twice and snaps back on every loop, so take that straight-line drift out.
+// The sit_* captures lower the hips but carry no knee bend, so the legs stayed straight and nobody ever looked seated.
+// Plant the feet on the floor in front of the hips: thighs come forward, knees bend, shins stand upright.
+const isSit = (e) => !!e && /^sit_/.test(e.clip);
+function applySitLegs(model, root, pose, k) {
+  if (k < 0.01) return;
+  const b = bonesOf(model); if (!b.legL.t || !b.legL.f || !b.legR.t || !b.legR.f) return;
+  root.updateMatrixWorld(true);
+  const fw = facing(b, root), ankle = 0.1 * ACTOR_SCALE * pose.scale * (model.userData.hipRatio || 1);
+  for (const l of [b.legL, b.legR]) {
+    const hip = l.t.getWorldPosition(new THREE.Vector3()), knee = l.c.getWorldPosition(new THREE.Vector3()), foot = l.f.getWorldPosition(new THREE.Vector3());
+    const goal = hip.clone().addScaledVector(fw, hip.distanceTo(knee) * 0.92); goal.y = root.position.y + ankle;
+    const q = l.f.getWorldQuaternion(new THREE.Quaternion());
+    twoBone(l.t, l.c, l.f, foot.lerp(goal, k), fw, 0.995, 0.02);
+    l.f.parent.getWorldQuaternion(_pq); l.f.quaternion.copy(_pq.invert().multiply(q)); l.f.updateWorldMatrix(false, true);
+  }
+}
 // low crouch used while getting up (project.crouches, see amotions.js): hips drop, chest leans, feet stay planted
 function applyCrouch(model, root, project, id, time, cover = 0) {
   const c = project.crouches && project.crouches.find((e) => e.who === id && time >= e.t && time < e.hold + e.up); if (!c && !cover) return;
@@ -100,6 +116,30 @@ function applyFists(model, project, id, time) {
   }
 }
 const inPlaceCache = new WeakMap();
+// Prop animations loop, except those named *_once (a door opening, a bridge breaking): they play once and hold.
+function playProp(mixer, clip) {
+  const a = mixer.clipAction(clip); a.reset();
+  if (/_once$/i.test(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+  a.play(); return a;
+}
+// The captures were made on adults and carry adult bone positions, which stretched a child's limbs and left the
+// feet hanging above the floor. A smaller body keeps its own bone lengths: only rotations are taken from the clip,
+// and the hips travel in proportion to how high this person's hips really are.
+const ADULT_HIP = 0.92;                              // metres, hip height in the captures when standing
+function fitToBody(clips, model) {
+  let hips = null; model.traverse((n) => { if (!hips && /(^|_| )bip01$/i.test(n.name)) hips = n; });
+  const k = hips ? hips.position.y / ADULT_HIP : 1;
+  if (!(k > 0.3 && k < 0.9)) return clips;           // adults (and unfamiliar rigs) play the capture untouched
+  model.userData.hipRatio = k;
+  const made = {};
+  return new Proxy(clips, { get(all, name) {
+    const c = all[name]; if (!c || made[name]) return made[name] || c;
+    const out = c.clone();
+    out.tracks = out.tracks.filter((t) => !t.name.endsWith('.position') || t.name === hips.name + '.position');
+    for (const t of out.tracks) if (t.name.endsWith('.position')) for (let i = 0; i < t.values.length; i++) t.values[i] *= k;
+    return (made[name] = out);
+  } });
+}
 const usable = (c) => (needsCycle(c.name) ? cycleClip(c) : c);          // real runs are looped first (cycle.js)
 function inPlace(clip) {
   let c = inPlaceCache.get(clip); if (c) return c;
@@ -140,7 +180,7 @@ function placeholder() {
 export function buildActor(o) {
   const info = kit.avatarInfo(o.avatar);
   const scene = info ? kit.avatarSync(o.avatar) : null;
-  const clips = info ? kit.clipsSync(info.anims) : null;
+  let clips = info ? kit.clipsSync(info.anims) : null;
   const root = new THREE.Group();
   const model = scene || placeholder();
   root.add(model);
@@ -177,6 +217,7 @@ export function buildActor(o) {
   // Face bones keep THIS person's own positions. Clips carry adult face positions, which tore the brows of smaller (child) heads.
   const faceRest = [];
   model.traverse((n) => { if (!n.isBone || !/[_ ]Head$|^Head$|mixamorigHead$/i.test(n.name)) return; n.traverse((c) => { if (c !== n && c.isBone) faceRest.push([c, c.position.clone()]); }); });
+  if (scene && clips) clips = fitToBody(clips, model);
   const mixer = scene ? new THREE.AnimationMixer(model) : null;
   const actions = new Map(); let snap = null, lower = null;
   const act = (name) => {
@@ -265,7 +306,7 @@ export function buildActor(o) {
       for (const [n, p] of faceRest) n.position.copy(p);
       try { root.updateMatrixWorld(true); const gait = (e) => (e && /^(walk|run)_(neutral|cool|fast|slow|stroll)/.test(e.clip) ? (/^run/.test(e.clip) ? 9 : 4) * D : 0);
         const gc = gait(cur), gp = w < 1 ? gait(prev) : 0;          // faded with the clips, so starting and stopping never pops
-        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyCrouch(model, root, project, o.id, time, coverAmount(project, o.id, time)); applyImpact(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyGroove(model, root, project, o.id, time, pose.seated || 0); keepHandsIn(model, root, project, o.id, time, pose.seated || 0); applyMocap(model, project, o.id, time); applyGun(model, root, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
+        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); else applySitLegs(model, root, pose, (isSit(cur) ? w : 0) + (w < 1 && isSit(prev) ? 1 - w : 0)); applyCrouch(model, root, project, o.id, time, coverAmount(project, o.id, time)); applyImpact(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyGroove(model, root, project, o.id, time, pose.seated || 0); keepHandsIn(model, root, project, o.id, time, pose.seated || 0); applyMocap(model, project, o.id, time); applyGun(model, root, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
 
       if (fl) {                                                          // limbs flop and settle
         const amp = (fl.e.flail ?? 1) * Math.exp(-fl.u * 1.3) * (fl.ang > 0.02 ? 1 : 0);
@@ -309,7 +350,7 @@ export function buildActor(o) {
 export function buildGlbProp(o) {
   const root = new THREE.Group();
   const scene = kit.propSync(o.glb);
-  let dims = null; const warnings = []; let mixer = null, action = null, pickClip = null, curClip = null, t0 = 0;
+  let dims = null; const warnings = []; let mixer = null, action = null, pickClip = null, curClip = null, restClip = null, t0 = 0;
   const pinfo = kit.catalog && kit.catalog.props.find((p) => p.id === o.glb);
   const veh = pinfo && pinfo.vehicle, wheels = []; let wheelR = (veh && veh.wheelRadius) || 0.35;       // real cars: catalog.json "vehicle" block (yaw, wheels, glass, paint, seats)
   const gs = (o.gscale || 1) * (pinfo && pinfo.scale ? pinfo.scale : (o.gscale ? 1 : 2));
@@ -343,8 +384,10 @@ export function buildGlbProp(o) {
       mixer = new THREE.AnimationMixer(scene);
       const find = (name) => { const w = String(name || 'idle').toLowerCase(); return clips.find((c) => c.name.toLowerCase() === w) || clips.find((c) => c.name.toLowerCase().split('|').pop() === w) || clips.find((c) => c.name.toLowerCase().includes(w)) || null; };
       pickClip = find;
-      const first = find(o.anim) || (o.anim ? null : clips[0]);
-      if (first) { action = mixer.clipAction(first); action.play(); curClip = first; } else warnings.push(`prop "${o.glb}" has no animation "${o.anim}" (have: ${clips.map((c) => c.name.split('|').pop()).join(', ')})`);
+      // story props stand still until a script asks for motion (a door must not open by itself)
+      const first = find(o.anim) || (o.anim || /^lq-/.test(o.glb) ? null : clips[0]);
+      restClip = first;
+      if (first) { action = playProp(mixer, first); curClip = first; } else if (o.anim) warnings.push(`prop "${o.glb}" has no animation "${o.anim}" (have: ${clips.map((c) => c.name.split('|').pop()).join(', ')})`);
     }
   } else {
     const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x8890a8, transparent: true, opacity: 0.5 }));
@@ -372,9 +415,12 @@ export function buildGlbProp(o) {
       if (mixer && time != null) {
         if (o.animTrack && o.animTrack.length) {
           let cur = null; for (const e of o.animTrack) { if (e.t <= time + 1e-6) cur = e; else break; }
-          if (cur) { const c = pickClip(cur.clip); if (c && c !== curClip) { mixer.stopAllAction(); action = mixer.clipAction(c); action.play(); curClip = c; } t0 = cur.t; }
-          else t0 = 0;
+          // "idle" on a prop with no idle clip means: stand still. Before the first command, the rest clip plays again.
+          const c = cur ? pickClip(cur.clip) || (cur.clip === 'idle' ? null : curClip) : restClip;
+          if (c !== curClip) { mixer.stopAllAction(); action = c ? playProp(mixer, c) : null; curClip = c; }
+          t0 = cur ? cur.t : 0;
         }
+        if (action && action.loop === THREE.LoopOnce) { action.paused = false; action.enabled = true; }   // scrubbing back re-arms a one-shot
         mixer.setTime(((time - t0) + (o.animOffset || 0)) * (o.animSpeed || 1));
       }
     },

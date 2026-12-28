@@ -12250,8 +12250,11 @@
    "style": "realistic",
    "scale": 1.75,
    "license": "CC0 (generated for this kit)",
-   "source": "scripts/make_lights_props.py (procedural geometry + procedural textures)",
-   "note": "When the Lights Went Quiet. Real-world metre scale, gscale 1."
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "spin"
+   ]
   },
   {
    "id": "lq-cliff-rock",
@@ -12283,8 +12286,11 @@
    "style": "realistic",
    "scale": 1.75,
    "license": "CC0 (generated for this kit)",
-   "source": "scripts/make_lights_props.py (procedural geometry + procedural textures)",
-   "note": "When the Lights Went Quiet. Real-world metre scale, gscale 1."
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "run"
+   ]
   },
   {
    "id": "lq-flashlight",
@@ -12305,8 +12311,11 @@
    "style": "realistic",
    "scale": 1.75,
    "license": "CC0 (generated for this kit)",
-   "source": "scripts/make_lights_props.py (procedural geometry + procedural textures)",
-   "note": "When the Lights Went Quiet. Real-world metre scale, gscale 1."
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "collapse_once"
+   ]
   },
   {
    "id": "lq-guard",
@@ -12316,8 +12325,12 @@
    "style": "realistic",
    "scale": 1.75,
    "license": "CC0 (generated for this kit)",
-   "source": "scripts/make_lights_props.py (procedural geometry + procedural textures)",
-   "note": "When the Lights Went Quiet. Real-world metre scale, gscale 1."
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale. Animations: walk, grab_once. Names ending _once play one time and hold.",
+   "animations": [
+    "walk",
+    "grab_once"
+   ]
   },
   {
    "id": "lq-keeper-drawing",
@@ -12338,8 +12351,13 @@
    "style": "realistic",
    "scale": 1.75,
    "license": "CC0 (generated for this kit)",
-   "source": "scripts/make_lights_props.py (procedural geometry + procedural textures)",
-   "note": "When the Lights Went Quiet. Real-world metre scale, gscale 1."
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale. Animations: open_once, hatch_once, shut_once. Names ending _once play one time and hold.",
+   "animations": [
+    "open_once",
+    "hatch_once",
+    "shut_once"
+   ]
   },
   {
    "id": "lq-lighthouse",
@@ -12360,8 +12378,12 @@
    "style": "realistic",
    "scale": 1.75,
    "license": "CC0 (generated for this kit)",
-   "source": "scripts/make_lights_props.py (procedural geometry + procedural textures)",
-   "note": "When the Lights Went Quiet. Real-world metre scale, gscale 1."
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale. Animations: flap, twitch. Names ending _once play one time and hold.",
+   "animations": [
+    "flap",
+    "twitch"
+   ]
   },
   {
    "id": "lq-mina-device",
@@ -12382,8 +12404,12 @@
    "style": "realistic",
    "scale": 1.75,
    "license": "CC0 (generated for this kit)",
-   "source": "scripts/make_lights_props.py (procedural geometry + procedural textures)",
-   "note": "When the Lights Went Quiet. Real-world metre scale, gscale 1."
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale. Animations: fly, droop_once. Names ending _once play one time and hold.",
+   "animations": [
+    "fly",
+    "droop_once"
+   ]
   },
   {
    "id": "lq-power-core",
@@ -12426,8 +12452,12 @@
    "style": "realistic",
    "scale": 1.75,
    "license": "CC0 (generated for this kit)",
-   "source": "scripts/make_lights_props.py (procedural geometry + procedural textures)",
-   "note": "When the Lights Went Quiet. Real-world metre scale, gscale 1."
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale. Animations: run, wild. Names ending _once play one time and hold.",
+   "animations": [
+    "run",
+    "wild"
+   ]
   },
   {
    "id": "lq-vault-door",
@@ -12437,8 +12467,239 @@
    "style": "realistic",
    "scale": 1.75,
    "license": "CC0 (generated for this kit)",
-   "source": "scripts/make_lights_props.py (procedural geometry + procedural textures)",
-   "note": "When the Lights Went Quiet. Real-world metre scale, gscale 1."
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "open_once"
+   ]
+  },
+  {
+   "id": "lq-balcony",
+   "name": "balcony",
+   "file": "props/lq-balcony.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": []
+  },
+  {
+   "id": "lq-cavern",
+   "name": "cavern",
+   "file": "props/lq-cavern.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": []
+  },
+  {
+   "id": "lq-clock-tower",
+   "name": "clock tower",
+   "file": "props/lq-clock-tower.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "tick"
+   ]
+  },
+  {
+   "id": "lq-crystal-dark",
+   "name": "crystal dark",
+   "file": "props/lq-crystal-dark.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "run"
+   ]
+  },
+  {
+   "id": "lq-crystal-healed",
+   "name": "crystal healed",
+   "file": "props/lq-crystal-healed.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "run"
+   ]
+  },
+  {
+   "id": "lq-drop-gate",
+   "name": "drop gate",
+   "file": "props/lq-drop-gate.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "drop_once"
+   ]
+  },
+  {
+   "id": "lq-gull",
+   "name": "gull",
+   "file": "props/lq-gull.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "fly"
+   ]
+  },
+  {
+   "id": "lq-holo-map",
+   "name": "holo map",
+   "file": "props/lq-holo-map.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "swirl"
+   ]
+  },
+  {
+   "id": "lq-lever",
+   "name": "lever",
+   "file": "props/lq-lever.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "pull_once"
+   ]
+  },
+  {
+   "id": "lq-lightkeeper-dark",
+   "name": "lightkeeper dark",
+   "file": "props/lq-lightkeeper-dark.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale. Animations: fly, droop_once. Names ending _once play one time and hold.",
+   "animations": [
+    "fly",
+    "droop_once"
+   ]
+  },
+  {
+   "id": "lq-loose-pipe",
+   "name": "loose pipe",
+   "file": "props/lq-loose-pipe.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": []
+  },
+  {
+   "id": "lq-metal-arm",
+   "name": "metal arm",
+   "file": "props/lq-metal-arm.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "swing"
+   ]
+  },
+  {
+   "id": "lq-pipes",
+   "name": "pipes",
+   "file": "props/lq-pipes.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": []
+  },
+  {
+   "id": "lq-platform",
+   "name": "platform",
+   "file": "props/lq-platform.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": [
+    "tilt_once"
+   ]
+  },
+  {
+   "id": "lq-rotor",
+   "name": "rotor",
+   "file": "props/lq-rotor.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale. Animations: spin, wild. Names ending _once play one time and hold.",
+   "animations": [
+    "spin",
+    "wild"
+   ]
+  },
+  {
+   "id": "lq-tower-room",
+   "name": "tower room",
+   "file": "props/lq-tower-room.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": []
+  },
+  {
+   "id": "lq-vent",
+   "name": "vent",
+   "file": "props/lq-vent.glb",
+   "kind": "realistic story prop",
+   "style": "realistic",
+   "scale": 1.75,
+   "license": "CC0 (generated for this kit)",
+   "source": "scripts/make_lights_props2.py (procedural geometry + procedural textures)",
+   "note": "When the Lights Went Quiet. Real-world metre scale.",
+   "animations": []
   }
  ],
  "audio": [
