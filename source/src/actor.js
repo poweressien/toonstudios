@@ -62,22 +62,6 @@ export const MOOD_NAMES = Object.keys(MOODS);
 
 // Walk/run clips must stay in place (the engine does the travelling). Any net drift left in a position track
 // moves the body twice and snaps back on every loop, so take that straight-line drift out.
-// The sit_* captures lower the hips but carry no knee bend, so the legs stayed straight and nobody ever looked seated.
-// Plant the feet on the floor in front of the hips: thighs come forward, knees bend, shins stand upright.
-const isSit = (e) => !!e && /^sit_/.test(e.clip);
-function applySitLegs(model, root, pose, k) {
-  if (k < 0.01) return;
-  const b = bonesOf(model); if (!b.legL.t || !b.legL.f || !b.legR.t || !b.legR.f) return;
-  root.updateMatrixWorld(true);
-  const fw = facing(b, root), ankle = 0.1 * ACTOR_SCALE * pose.scale * (model.userData.hipRatio || 1);
-  for (const l of [b.legL, b.legR]) {
-    const hip = l.t.getWorldPosition(new THREE.Vector3()), knee = l.c.getWorldPosition(new THREE.Vector3()), foot = l.f.getWorldPosition(new THREE.Vector3());
-    const goal = hip.clone().addScaledVector(fw, hip.distanceTo(knee) * 0.92); goal.y = root.position.y + ankle;
-    const q = l.f.getWorldQuaternion(new THREE.Quaternion());
-    twoBone(l.t, l.c, l.f, foot.lerp(goal, k), fw, 0.995, 0.02);
-    l.f.parent.getWorldQuaternion(_pq); l.f.quaternion.copy(_pq.invert().multiply(q)); l.f.updateWorldMatrix(false, true);
-  }
-}
 // low crouch used while getting up (project.crouches, see amotions.js): hips drop, chest leans, feet stay planted
 function applyCrouch(model, root, project, id, time, cover = 0) {
   const c = project.crouches && project.crouches.find((e) => e.who === id && time >= e.t && time < e.hold + e.up); if (!c && !cover) return;
@@ -306,7 +290,7 @@ export function buildActor(o) {
       for (const [n, p] of faceRest) n.position.copy(p);
       try { root.updateMatrixWorld(true); const gait = (e) => (e && /^(walk|run)_(neutral|cool|fast|slow|stroll)/.test(e.clip) ? (/^run/.test(e.clip) ? 9 : 4) * D : 0);
         const gc = gait(cur), gp = w < 1 ? gait(prev) : 0;          // faded with the clips, so starting and stopping never pops
-        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); else applySitLegs(model, root, pose, (isSit(cur) ? w : 0) + (w < 1 && isSit(prev) ? 1 - w : 0)); applyCrouch(model, root, project, o.id, time, coverAmount(project, o.id, time)); applyImpact(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyGroove(model, root, project, o.id, time, pose.seated || 0); keepHandsIn(model, root, project, o.id, time, pose.seated || 0); applyMocap(model, project, o.id, time); applyGun(model, root, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
+        if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyCrouch(model, root, project, o.id, time, coverAmount(project, o.id, time)); applyImpact(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyGroove(model, root, project, o.id, time, pose.seated || 0); keepHandsIn(model, root, project, o.id, time, pose.seated || 0); applyMocap(model, project, o.id, time); applyGun(model, root, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
 
       if (fl) {                                                          // limbs flop and settle
         const amp = (fl.e.flail ?? 1) * Math.exp(-fl.u * 1.3) * (fl.ang > 0.02 ? 1 : 0);

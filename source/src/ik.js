@@ -43,7 +43,7 @@ function targetPos(project, target, time, part) {
   if (Array.isArray(target)) return new THREE.Vector3(target[0], target[1] ?? 2, target[2] ?? 0);
   const o = findObject(project, target); if (!o) return null;
   const q = evalPose(project, o.id, o.kind, time);
-  const h = o.kind === 'critter' ? (part === 'hand' ? 1.9 : 2.75) * (q.scale ?? 1) * (o.avatar ? 1 : 0.4) : 0.6 * (q.s ?? 1);
+  const h = o.kind === 'critter' ? (part === 'hand' ? 1.9 : 2.75) * (q.scale ?? 1) * (o.avatar ? (/child/.test(o.avatar) ? 0.82 : 1) : 0.4) : 0.6 * (q.s ?? 1);   // children's heads are lower
   return new THREE.Vector3(q.px, (q.py || 0) + h, q.pz);
 }
 
