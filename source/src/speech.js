@@ -6,6 +6,7 @@ import { screenTime } from './timewarp.js';
 //  - Audio engine: plays speech + music/sfx during playback, and mixes them to a WAV for export.
 import { kit } from './kit.js';
 import { synth } from './eleven.js';
+import { workerTTS } from './ttsworker.js';
 
 // ---------------------------------------------------------------- lip-sync
 const VOWEL = { a: 'aa', e: 'E', i: 'I', o: 'O', u: 'U', y: 'I' };
@@ -174,17 +175,8 @@ export async function loadKokoro(onMsg) {
     kokoroPct = 0; kokoroErr = '';
     onMsg && onMsg('Downloading the neural voice engine (about 90 MB, once)…');
     // Code: this site's own copy first, then two public mirrors. Model: retried, because a dropped download was the usual failure.
-    const local = /^https?:$/.test(location.protocol) ? [location.origin + '/vendor/kokoro/kokoro.bundle.js'] : [];
-    let mod = null, why = '';
-    for (const url of [...local, 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm', 'https://esm.sh/kokoro-js@1.2.1']) {
-      try { mod = await import(/* @vite-ignore */ url); break; } catch (e) { why = `${new URL(url).host}: ${e.message}`; }
-    }
-    if (!mod) throw new Error('the voice engine code could not be loaded (' + why + ')');
-    // The voice engine's WebAssembly (22 MB) is served from this site when it is there (a CDN fetch of it is what fails on some networks).
-    try {
-      const base = location.origin + '/vendor/ort/', r = await fetch(base + 'ort-wasm-simd-threaded.jsep.wasm', { method: 'HEAD' });
-      if (r.ok) { const env = mod.env || (await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm')).env; env.backends.onnx.wasm.wasmPaths = base; onMsg && onMsg('Voice engine files: from this site'); }
-    } catch (e) { /* no local copy: the library's CDN default is used */ }
+    const web = /^https?:$/.test(location.protocol);
+    const urls = [...(web ? [location.origin + '/vendor/kokoro/kokoro.bundle.js'] : []), 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm', 'https://esm.sh/kokoro-js@1.2.1'];
     let gpu = false; try { gpu = !!navigator.gpu && localStorage.getItem('toon.kokoroGpu') === '1'; } catch (e) { /* storage blocked */ }
     const files = {};
     const progress_callback = (p) => {
@@ -194,11 +186,31 @@ export async function loadKokoro(onMsg) {
       kokoroPct = Math.min(99, Math.round((l / t) * 100));
       onMsg && onMsg(`Downloading voice engine ${kokoroPct}% (${(l / 1048576).toFixed(0)} of ${(t / 1048576).toFixed(0)} MB)`);
     };
-    const get = (useGpu) => mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', useGpu ? { dtype: 'fp32', device: 'webgpu', progress_callback } : { dtype: 'q8', device: 'wasm', progress_callback });
-    for (let tries = 0; ; tries++) {
-      try { kokoro = await get(gpu && tries === 0); break; } catch (e) {
-        if (tries >= 2) throw new Error('the voice model could not be downloaded from huggingface.co after 3 tries (' + e.message + '). Use ElevenLabs or an audio file instead.');
-        onMsg && onMsg('Voice download failed, trying again…'); await new Promise((r) => setTimeout(r, 2000 * (tries + 1)));
+    const model = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+    const retrying = () => onMsg && onMsg('Voice download failed, trying again…');
+    const giveUp = (e) => new Error('the voice model could not be downloaded from huggingface.co after 3 tries (' + e.message + '). Use ElevenLabs or an audio file instead.');
+    // Preferred: in a background worker, so the page stays responsive while lines are spoken.
+    try {
+      kokoro = await workerTTS({ urls, ortBase: web ? location.origin + '/vendor/ort/' : '', gpu, model, onProgress: progress_callback, onRetry: retrying });
+    } catch (e) {
+      if (!e.noWorker) throw giveUp(e);
+      console.warn('Voice worker unavailable, using the page thread:', e.message);
+      let mod = null, why = '';
+      for (const url of urls) {
+        try { mod = await import(/* @vite-ignore */ url); break; } catch (err) { why = `${new URL(url).host}: ${err.message}`; }
+      }
+      if (!mod) throw new Error('the voice engine code could not be loaded (' + why + ')');
+      // The voice engine's WebAssembly (22 MB) is served from this site when it is there (a CDN fetch of it is what fails on some networks).
+      try {
+        const base = location.origin + '/vendor/ort/', r = await fetch(base + 'ort-wasm-simd-threaded.jsep.wasm', { method: 'HEAD' });
+        if (r.ok) { const env = mod.env || (await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm')).env; env.backends.onnx.wasm.wasmPaths = base; }
+      } catch (err) { /* no local copy: the library's CDN default is used */ }
+      const get = (useGpu) => mod.KokoroTTS.from_pretrained(model, useGpu ? { dtype: 'fp32', device: 'webgpu', progress_callback } : { dtype: 'q8', device: 'wasm', progress_callback });
+      for (let tries = 0; ; tries++) {
+        try { kokoro = await get(gpu && tries === 0); break; } catch (err) {
+          if (tries >= 2) throw giveUp(err);
+          retrying(); await new Promise((r) => setTimeout(r, 2000 * (tries + 1)));
+        }
       }
     }
     kokoroPct = 100;
@@ -231,6 +243,7 @@ export async function prepareEntry(e, onMsg) {
       const buf = audioCtx().createBuffer(1, a.audio.length, a.sampling_rate);
       buf.copyToChannel(a.audio, 0);
       cache.set(k, { buffer: buf, env: envelope(buf), dur: buf.duration });
+      if (!tts.inWorker) await new Promise((r) => setTimeout(r, 30));      // let the page breathe between lines
     });
   }
 }

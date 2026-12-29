@@ -78,6 +78,9 @@ export async function clipCheck(api, { from = 0, to, fps = 6, budgetMs = 20000 }
   const props = p.objects.filter((o) => o.glb && !o.phantom && !FLAT.test(o.glb) && o.clip !== false);
   const seated = (id) => (p.seats || []).some((s) => s.who === id);
   const held = (prop, who) => (p.attach || []).some((a) => a.who === prop && a.to === who);
+  // a carried prop always touches the hand(s) holding it: those limbs are not clipping
+  const gripOf = (prop, who, t) => (p.carries || []).find((c) => c.prop === prop && c.who === who && t >= c.t && (c.t1 == null || t <= c.t1 + (c.blend ?? 0.45)));
+  const gripArm = (c, j) => !!c && (c.hand === 'both' ? /^[lr](fa|h)$/ : c.hand === 'l' ? /^l(fa|h)$/ : /^r(fa|h)$/).test(j);
   const found = new Map(), prev = new Map();
   const add = (who, what, t) => { const k = who + '|' + what, l = found.get(k) || found.set(k, []).get(k), last = l[l.length - 1]; if (last && t - last.b <= 1.6 / fps) last.b = t; else l.push({ who, what, a: t, b: t }); };
   let t = from, n = 0, covered = from;
@@ -90,7 +93,8 @@ export async function clipCheck(api, { from = 0, to, fps = 6, budgetMs = 20000 }
       if (low < -0.06 * U) add(a.id, 'the floor', t);
       for (const m of meshes) {
         if (held(m.id, a.id) || (seated(a.id) && /car|ferrari|^kv-/.test(p.objects.find((o) => o.id === m.id).glb))) continue;
-        if (SEGS.some(([i, j]) => s[i] && s[j] && segmentHits(m, s[i], s[j])) || (s.pelvis && inside(m, s.pelvis)) || (s.head && inside(m, s.head))) add(a.id, m.id, t);
+        const grip = gripOf(m.id, a.id, t);
+        if (SEGS.some(([i, j]) => !gripArm(grip, j) && s[i] && s[j] && segmentHits(m, s[i], s[j])) || (s.pelvis && inside(m, s.pelvis)) || (s.head && inside(m, s.head))) add(a.id, m.id, t);
       }
     }
     for (let i = 0; i < people.length; i++) for (let j = i + 1; j < people.length; j++) {

@@ -43,7 +43,6 @@ export function motionCheck(p) {
       for (const c of objs) if (/car|ferrari|^kv-|bus|truck|sedan/.test(c.glb || '') && Math.hypot(now[a.id].px - now[c.id].px, now[a.id].pz - now[c.id].pz) < 1.6) add('overlap', a.id + ' + ' + c.id, t);
     });
   }
-  const msgs = out.filter((r) => r.kind === 'sudden jump' || r.kind.startsWith('back') || r.b - r.a >= 0.25).map((r) => `motion: ${r.kind}: ${r.who} at ${r.a.toFixed(1)}-${r.b.toFixed(1)}s`);
   // camera: hard cuts that come too quickly
   const cuts = [], d = [], ts = []; let c0 = null;
   for (let t = 0; t <= p.duration; t += step) {
@@ -53,6 +52,9 @@ export function motionCheck(p) {
   }
   // a cut is a jump far bigger than the movement around it; a fast chase camera moves a lot on EVERY sample
   d.forEach((v, i) => { if (v > 2.5 && v > 2.5 * Math.min(d[i - 1] ?? 0, d[i + 1] ?? 0) + 1) cuts.push(ts[i]); });
+  // an actor moved to a new mark exactly on a camera cut is never seen jumping
+  const hidden = (r) => r.kind === 'sudden jump' && cuts.some((c) => Math.abs(c - r.a) <= step * 1.5);
+  const msgs = out.filter((r) => !hidden(r) && (r.kind === 'sudden jump' || r.kind.startsWith('back') || r.b - r.a >= 0.25)).map((r) => `motion: ${r.kind}: ${r.who} at ${r.a.toFixed(1)}-${r.b.toFixed(1)}s`);
   cuts.forEach((t, i) => { if (i && t - cuts[i - 1] > step * 1.5 && t - cuts[i - 1] < 1.5) msgs.push(`motion: camera shot only ${(t - cuts[i - 1]).toFixed(1)}s long at ${cuts[i - 1].toFixed(1)}s`); });
   return msgs.slice(0, 20);
 }
