@@ -1,0 +1,5 @@
+node_modules/
+f/
+*.glb
+*.jpg
+package*.json
