@@ -17,13 +17,14 @@ export function motionCheck(p) {
     if (o && t - o.b <= step * 1.5) o.b = t; else { open[k] = { kind, who, a: t, b: t }; out.push(open[k]); }
   };
   const seated = (id, t) => (p.seats || []).some((s) => s.who === id && t >= s.t && (s.t1 == null || t <= s.t1 + s.exit));
+  const climbing = (id, t) => (p.climbs || []).some((c) => c.who === id && t >= c.t && (c.end == null || t < c.end));
   const clipAt = (id, t) => { let c = null; for (const e of (p.clips && p.clips[id]) || []) if (e.t <= t) c = e; else break; return c; };
   for (let t = 0; t <= p.duration; t += step) {
     const now = {};
     for (const o of objs) {
       const q = evalPose(p, o.id, o.kind, t), l = last[o.id]; now[o.id] = q; last[o.id] = q;
       if (!l) continue;
-      const dx = q.px - l.px, dz = q.pz - l.pz, v = Math.hypot(dx, dz) / step, riding = seated(o.id, t) || (p.attach || []).some((a) => a.who === o.id);
+      const dx = q.px - l.px, dz = q.pz - l.pz, v = Math.hypot(dx, dz) / step, riding = seated(o.id, t) || climbing(o.id, t) || (p.attach || []).some((a) => a.who === o.id);
       if (riding) continue;
       if (v > 40) add('sudden jump', o.id, t);
       if (v > 0.6) {
@@ -37,7 +38,7 @@ export function motionCheck(p) {
         if (walking && !c.ramp && v < 0.1) add('walking on the spot', o.id, t);
       }
     }
-    const people = objs.filter((o) => o.avatar && !o.phantom && !seated(o.id, t));
+    const people = objs.filter((o) => o.avatar && !o.phantom && !seated(o.id, t) && !climbing(o.id, t));
     people.forEach((a, i) => {
       for (const b of people.slice(i + 1)) if (now[a.id] && Math.hypot(now[a.id].px - now[b.id].px, now[a.id].pz - now[b.id].pz) < 0.8) add('overlap', a.id + ' + ' + b.id, t);
       for (const c of objs) if (/car|ferrari|^kv-|bus|truck|sedan/.test(c.glb || '') && Math.hypot(now[a.id].px - now[c.id].px, now[a.id].pz - now[c.id].pz) < 1.6) add('overlap', a.id + ' + ' + c.id, t);

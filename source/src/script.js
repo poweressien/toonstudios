@@ -360,6 +360,10 @@ export function runScript(script) {
         (p.grooves = p.grooves || []).push({ who: o.id, t, dur: cmd.dur || 4, bpm: cmd.bpm || 112, amount: cmd.amount ?? 1, hands: cmd.hands });
         continue;
       }
+      if (cmd.do === 'climb') {                 // up stairs: "steps" = tread points [[x,y,z],…], the first is the floor at the bottom; "rate" = steps per second
+        (p.climbs = p.climbs || []).push({ who: o.id, t, rate: cmd.rate || 2, pts: cmd.steps || [], end: cmd.dur ? t + cmd.dur : null });
+        continue;
+      }
       if (cmd.do === 'look') {                 // head turns to a person/prop id or a point [x,y,z]; target:null ends it
         const lt = cmd.target ?? cmd.at ?? null; if (lt && typeof lt === 'object' && !Array.isArray(lt) && !lt.id) lt.id = o.id;
         (p.looks = p.looks || []).push({ who: o.id, t, dur: cmd.dur ?? 0.4, target: lt, w: cmd.weight ?? 0.85 });

@@ -9,6 +9,7 @@ export const SETS = {
   avenue:   { label: 'Avenue',      cam: { cx: 0, cy: 3, cz: 13, tx: 0, ty: 2.2, tz: -8, fov: 46 } },
   space:    { label: 'Space',       cam: { cx: 0, cy: 3, cz: 14, tx: 0, ty: 2, tz: 0, fov: 42 } },
   stage:    { label: 'Plain stage', cam: { cx: 0, cy: 5.2, cz: 17, tx: 0, ty: 1.6, tz: 0, fov: 40 } },
+  open:     { label: 'Open ground (bring your own set)', cam: { cx: 0, cy: 5.2, cz: 17, tx: 0, ty: 1.6, tz: 0, fov: 40 } },
 };
 
 const OU = { value: 0.06 };
@@ -159,6 +160,11 @@ export function buildSet(name) {
     const earth = new THREE.Mesh(new THREE.SphereGeometry(30, 64, 48), new THREE.MeshBasicMaterial({ map, fog: false }));
     earth.position.set(0, -34, -16); earth.rotation.set(1.15, 0, 0.3); g.add(earth);
     return { group: g, bg: 0x03040a, cam: { cx: 0, cy: 3, cz: 14, tx: 0, ty: 2, tz: 0, fov: 42 }, floor: 30 };
+  }
+
+  if (name === 'open') {                      // dark earth only, no stage markings: the scene's own set pieces cover it
+    floorPlane(g, 0x3a332b, 400); g.children[g.children.length - 1].position.y = -0.3;
+    return { group: g, bg: 0x2c3350, cam: { cx: 0, cy: 5.2, cz: 17, tx: 0, ty: 1.6, tz: 0, fov: 40 }, floor: 30 };
   }
 
   // stage
