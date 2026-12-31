@@ -371,6 +371,84 @@ def path():                                                      # ground in fro
         x = rng.choice((-1, 1)) * rng.uniform(4.5, 14); z = rng.uniform(-4.6, 5.2)
         rock(x, .03, z, .18, .12, .2, LEAF if i % 3 else ROCK, .45, 2, i)
 
+# ---------------- laboratory corridor and escape capsule
+def torus(x, y, z, R, r, m, rot=(90, 0, 0)):
+    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=40, minor_segments=10)
+    o = bpy.context.object; uv = o.data.uv_layers[0]; uv.name = 'UVMap'; o.data.materials.append(m)
+    o.location = (x, -z, y); o.rotation_euler = [math.radians(a) for a in rot]
+    for p in o.data.polygons: p.use_smooth = True
+    return o
+
+def lab_mats():
+    g = globals()
+    g['CONC'] = mat('lab_wall', '#6f7a70', 'plaster', .9, per=.35, bump=5)
+    g['DECK'] = mat('deck', '#4b4f55', 'metal', .45, .7, per=.6)
+    g['PIPE'] = mat('pipe', '#4a5258', 'metal', .4, .75, per=1.2)
+    g['RUST'] = mat('pipe_rust', '#6e3a30', 'metal', .55, .5, per=1.2)
+    g['HULL'] = mat('hull', '#b9bec2', 'metal', .38, .55, per=.5)
+    g['DARK'] = mat('dark_inside', '#14161c', 'flat', .95)
+    g['TUBE'] = mat('tube_light', '#dfe9ea', 'flat', .5, emit='#e8fbff', es=3.0)
+    g['GREENL'] = mat('lamp_green', '#2f9d4f', 'flat', .4, emit='#4dff88', es=2.2)
+    g['REDL'] = mat('lamp_red', '#a82c22', 'flat', .4, emit='#ff4a35', es=2.2)
+    g['BLUEL'] = mat('lamp_blue', '#2a6fb0', 'flat', .4, emit='#4ab8ff', es=2.2)
+
+def corridor():                                                  # 36 m of pipe-lined wall, runs along x
+    lab_mats()
+    B(-18, 18, -.05, 0, -2.6, 9, DECK, 0); B(-18, 18, 0, 5.5, -2.8, -2.6, CONC, 0)
+    for i in range(-36, 37): B(i * .5 - .006, i * .5 + .006, 0, .004, -2.6, 3.0, DARK, 0)
+    for y, r, m, z in ((3.25, .14, PIPE, -2.35), (2.85, .07, RUST, -2.45), (.45, .1, PIPE, -2.45), (.2, .05, RUST, -2.5)):
+        cyl(0, y, z, r, 36, m, rot=(0, 90, 0), seg=16)
+        for x in range(-17, 18, 3): cyl(x, y, z, r + .025, .09, m, rot=(0, 90, 0), seg=16)
+    for i, x in enumerate(np.arange(-17, 17.5, 1.9)):
+        x = float(x); k = i % 4
+        if k == 0: cyl(x, 2.1, -2.45, .12, 4.2, PIPE); torus(x, 1.6, -2.45, .13, .025, RUST, (0, 0, 0))
+        elif k == 1:
+            B(x - .45, x + .45, .75, 2.05, -2.6, -2.42, PIPE, .03); B(x - .36, x + .36, 1.55, 1.93, -2.42, -2.4, DARK, 0)
+            for j in range(5): cyl(x - .28 + j * .14, 1.25, -2.4, .035, .04, (GREENL, REDL, GREENL, BRASS, BLUEL)[(i + j) % 5], rot=(90, 0, 0), seg=10)
+            for j in range(3): B(x - .34, x + .34, .9 + j * .08, .93 + j * .08, -2.42, -2.4, DARK, 0)
+        elif k == 2: cyl(x, 2.1, -2.48, .07, 4.2, RUST); cyl(x + .22, 2.1, -2.48, .045, 4.2, PIPE); torus(x, 1.3, -2.32, .2, .028, RUST, (90, 0, 0))
+        else: B(x - .7, x + .7, 3.62, 3.72, -2.6, -2.4, TUBE, 0); B(x - .25, x + .25, 1.1, 1.75, -2.6, -2.48, DECK, .02); cyl(x, 1.45, -2.46, .11, .03, TRIM, rot=(90, 0, 0))
+
+def capsule():                                                   # front face at z = 0, doorway 1.3 wide x 2.25 high
+    lab_mats()
+    B(-12, 12, -.05, 0, -2.6, 12, DECK, 0); B(-12, 12, 0, 7, -2.8, -2.6, CONC, 0)
+    cy, R = 2.0, 2.35; a0 = math.asin((0 - cy + .3) / R)
+    pts = [(.65, 0.0), (.65, 2.25), (-.65, 2.25), (-.65, 0.0)]
+    a1 = math.pi - a0; arc = [(R * math.cos(a1 + (a0 + math.tau - a1) * 0), 0)]
+    start, end = math.radians(238), math.radians(-58)
+    ring = [(R * math.cos(start + (end - start) * i / 40), max(0.0, cy + R * math.sin(start + (end - start) * i / 40))) for i in range(41)]
+    poly(pts + ring, HULL, .16, 'z', -.16)
+    torus(0, cy, .02, R, .12, PIPE)
+    for i in range(30):
+        a = math.radians(-50 + i * 280 / 29); rock((R - .22) * math.cos(a), cy + (R - .22) * math.sin(a), .03, .035, .035, .03, BRASS, 0, 2, i)
+    for x0, x1 in ((-.8, -.65), (.65, .8)): B(x0, x1, 0, 2.4, -.05, .14, PIPE, .03)
+    B(-.8, .8, 2.25, 2.4, -.05, .14, PIPE, .03)
+    B(-.66, .66, 0, 2.26, -1.9, -1.8, DARK, 0)
+    for s in (-1, 1): B(s * .66 - .02, s * .66 + .02, 0, 2.26, -1.85, -.16, DARK, 0)
+    B(-.68, .68, 2.25, 2.3, -1.85, -.16, DARK, 0)
+    for x, y, r in ((-1.45, 2.2, .42), (1.5, 2.2, .42), (1.35, .95, .25)):
+        torus(x, y, .07, r, .09, BRASS); cyl(x, y, .02, r, .05, GLASS, rot=(90, 0, 0), seg=32)
+    for s, lamp in ((-1, BLUEL), (1, REDL)):
+        for i in range(3):
+            x = s * (2.0 + .22 * i); y = 3.6 - .5 * i
+            cyl(x, y, -.2, .09, .5, PIPE, rot=(0, s * 45, 0)); torus(x + s * .2, y + .2, -.2, .2, .055, lamp, (0, s * 45, 0)); torus(x + s * .12, y + .12, -.2, .23, .04, PIPE, (0, s * 45, 0))
+    for x in (-4.2, 4.2):
+        cyl(x, 2.6, -2.3, .22, 5.2, PIPE); cyl(x + .6, 2.6, -2.4, .09, 5.2, RUST); B(x - 1.5, x - .7, .8, 2.0, -2.6, -2.4, PIPE, .03)
+        for j in range(4): cyl(x - 1.35 + j * .17, 1.3, -2.38, .04, .04, (GREENL, REDL, BLUEL, GREENL)[j], rot=(90, 0, 0), seg=10)
+    B(-.9, .9, 0, .06, .14, .8, DECK, .02)
+
+def capsule_door():
+    lab_mats()
+    B(-.68, .68, 0, 2.27, -.05, .05, HULL, .03); torus(0, 1.55, .06, .28, .07, BRASS); cyl(0, 1.55, .04, .27, .04, GLASS, rot=(90, 0, 0))
+    for y in (.3, .65, 2.05): B(-.6, .6, y, y + .07, .05, .08, PIPE, .01)
+    torus(.38, 1.0, .1, .13, .025, IRON)
+
+def tears():                                                     # streaming drops, origin between the eyes
+    lab_mats(); drop = mat('tear', '#4fb4ff', 'flat', .05, emit='#2a86e0', es=.35)
+    for s in (-1, 1):
+        for i in range(5):
+            r = .0095 - .0010 * i; rock(s * (.062 + .020 * i), .011 * i - .001 * i * i, .052 * i, r, r, r * 2.4, drop, 0, 2, i)
+
 ASSETS = {
     'env-house-cream': lambda: house(6.0, 4.6, 2, CREAM, REDROOF, STONE),
     'env-house-blue': lambda: house(5.8, 4.4, 2, BLUEW, SLATE, None, shop=True),
@@ -380,7 +458,7 @@ ASSETS = {
     'env-cottage-lit-b': lambda: house(4.2, 3.6, 2, BLUEW, SLATE, STONE, lit=True),
     'env-cobbles': cobbles, 'env-cliff': cliff, 'env-headland': headland,
     'env-workshop': workshop, 'env-bench': bench, 'env-chair': chair,
-    'env-lh-front': lh_front, 'env-lh-hall': lh_hall, 'env-path': path,
+    'env-corridor': corridor, 'env-capsule': capsule, 'env-capsule-door': capsule_door, 'env-tears': tears, 'env-lh-front': lh_front, 'env-lh-hall': lh_hall, 'env-path': path,
 }
 
 def build(name, fn):

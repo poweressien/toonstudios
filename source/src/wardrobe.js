@@ -23,7 +23,7 @@ export const FABRIC = {
   'grey': ['solid', ['#7b7e84']], 'sky': ['solid', ['#7fb2e5']], 'pink': ['solid', ['#e58fb0']],
 };
 export const FABRIC_NAMES = Object.keys(FABRIC);
-export const ACCESSORIES = ['gele', 'fila', 'agbada', 'sleeves-wide', 'cane', 'beads', 'glasses', 'bowtie', 'cap'];
+export const ACCESSORIES = ['gele', 'fila', 'agbada', 'sleeves-wide', 'cane', 'beads', 'glasses', 'bowtie', 'cap', 'turban'];
 export const wardrobe = { onDone: null };
 
 // ---------- procedural fabric patterns (canvas tiles)
@@ -226,9 +226,20 @@ export function addAccessories(model, o, info) {
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.128, 24, 12, 0, 6.283, 0, 1.45), m); dome.position.copy(hc); g.add(dome);
       const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.012, 20, 1, false, -1.2, 2.4), m); brim.position.copy(hc).add(new THREE.Vector3(0, 0.0, 0.14)); brim.scale.set(1.0, 1, 1.0); g.add(brim);
       attach(model, head, g);
+    } else if (id === 'turban' && head) {
+      const m = mat(0xe9e0cc, fab && FABRIC[fab] ? fab : null, 2, 0.9);
+      const y0 = eyeY + 0.052, z0 = faceZ - 0.1;                 // brow line, middle of the skull
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.102, 28, 16, 0, 6.283, 0, 1.62), m); dome.scale.set(1, 1.2, 1.14); dome.position.set(0, y0, z0); g.add(dome);
+      // wrapped bands, crossing over the brow
+      for (const [y, r, tx, tz] of [[0.004, 0.094, 0.2, 0], [0.024, 0.097, 0.12, 0.2], [0.024, 0.097, 0.12, -0.2], [0.056, 0.085, -0.06, 0.12], [0.084, 0.064, -0.12, -0.1]]) {
+        const b = new THREE.Mesh(new THREE.TorusGeometry(r, 0.017, 10, 32), m); b.rotation.set(Math.PI / 2 - tx, tz, 0, 'YXZ'); b.scale.set(1, 1.14, 1); b.position.set(0, y0 + y, z0); g.add(b);
+      }
+      attach(model, head, g);
     } else if (id === 'glasses' && head) {
       const m = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.4 });
-      const ey = eyeY, z = faceZ;
+      const le = findBone(model, /leye$/), re = findBone(model, /reye$/);     // real eye bones when the rig has them
+      const eyes = le && re ? wp(le).add(wp(re)).multiplyScalar(0.5) : null;
+      const ey = eyes ? eyes.y : eyeY, z = eyes ? eyes.z + 0.022 : faceZ;
       for (const sx of [-0.033, 0.033]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0035, 8, 20), m); r.position.set(sx, ey, z); g.add(r); const lens = new THREE.Mesh(new THREE.CircleGeometry(0.026, 20), new THREE.MeshStandardMaterial({ color: 0x223344, transparent: true, opacity: 0.25 })); lens.position.set(sx, ey, z); g.add(lens); }
       const br = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.02, 6), m); br.rotation.z = Math.PI / 2; br.position.set(0, ey + 0.01, z); g.add(br);
       for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 0.12, 6), m); arm.rotation.x = Math.PI / 2; arm.position.set(sx * 0.062, ey + 0.005, z - 0.06); g.add(arm); }
