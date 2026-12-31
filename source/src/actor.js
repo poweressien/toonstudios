@@ -14,6 +14,7 @@ import { applyGun } from './gun.js';
 import { applyImpact, coverAmount } from './combat.js';
 import { captureRest, applyMocap } from './mocap.js';
 import { speechState } from './speech.js';
+import { getTune } from './tune.js';
 import { repaintActor, addAccessories } from './wardrobe.js';
 import { applyGroove } from './groove.js';
 import { applyLook, applyReach, applyCarry, applySeatLegs, twoBone, bonesOf, facing } from './ik.js';
@@ -317,6 +318,13 @@ export function buildActor(o) {
         if (e.who !== o.id || !MOODS[e.mood] || time < e.t || time > e.t + e.dur + 0.5) continue;
         const w = Math.min(1, (time - e.t) / 0.25, Math.max(0, (e.t + e.dur + 0.25 - time) / 0.25)) * (e.w ?? 1);
         if (w > 0) for (const [k, v] of Object.entries(MOODS[e.mood])) setMorph(k, v * w);
+      }
+      const F = getTune(project, 'face', o.id) || getTune(project, 'face', o.avatar);   // saved in Face Lab
+      if (F) {
+        const add = (n, v) => { const k = n.toLowerCase(); for (const m of morphMeshes) { const i = m.by[k]; if (i !== undefined && v > 0) m.mesh.morphTargetInfluences[i] = Math.min(1, m.mesh.morphTargetInfluences[i] + v); } };
+        const l = F.lift || 0, s = F.tilt || 0;
+        for (const e of ['Left', 'Right']) { add('BrowOuterUp' + e, l); add('BrowDown' + e, Math.max(0, -l) + Math.max(0, -s)); add('EyeBlink' + e, F.blink || 0); }
+        add('BrowInnerUp', Math.max(0, l) + Math.max(0, s));
       }
       if (o.body) {                                            // body proportions: {"height":1.1,"width":1.3,"head":1.2,"arms":1.1,"legs":1.1}
         const B = o.body, sc = ACTOR_SCALE * pose.scale;

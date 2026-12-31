@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0 auto;max-width:640px;padding:12px;background:#17181a;color:#eee;font:14px system-ui}button,select,input{background:#34363a;color:#eee;border:0;border-radius:6px;padding:8px;margin:3px}label{display:flex;gap:8px;align-items:center}label span{width:80px}input[type=range]{flex:1}a{color:#8cf}.r{display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #333}</style>
+<title>ToonStudio Sound Lab</title></head><body><h3>Voice &amp; sound tuning</h3>
+<select id="snd"></select><input type="file" id="f" accept="audio/*"><button id="mic">Record mic</button>
+<div id="sl"></div><select id="pre"></select><button id="play">Play</button><button id="wav">Download WAV</button><button id="keep">Use in films</button><p id="msg"></p>
+<script type="module">
+import {DEF,pitched,connect} from './tune.js';
+const $=i=>document.getElementById(i),ac=new AudioContext(),t={...DEF};let buf,src,rec,name='';
+for(const k in DEF){const [a,b,s]=k==='pitch'?[-12,12,1]:k==='pan'?[-1,1,.1]:['bass','mid','treble'].includes(k)?[-15,15,1]:[0,1,k==='radio'?1:.05];
+ const l=document.createElement('label');l.innerHTML=`<span>${k}</span><input id="t_${k}" type="range" min="${a}" max="${b}" step="${s}" value="0">`;l.lastChild.oninput=e=>t[k]=+e.target.value;$('sl').append(l);}
+const P={Natural:{},Chipmunk:{pitch:7},Giant:{pitch:-6,bass:6,reverb:.2},Villain:{pitch:-3,bass:4,reverb:.3},Child:{pitch:4,treble:3},'Phone call':{radio:1},Cave:{reverb:.8,echo:.4}};
+$('pre').replaceChildren(...Object.keys(P).map(n=>new Option(n)));
+$('pre').onchange=e=>{Object.assign(t,DEF,P[e.target.value]);for(const k in t)$('t_'+k).value=t[k];};
+const load=async(data,n)=>{try{buf=await ac.decodeAudioData(data);name=n;$('msg').textContent='Loaded '+n;}catch(e){$('msg').textContent='Could not read that audio';}};
+$('f').onchange=async e=>{const f=e.target.files[0];load(await f.arrayBuffer(),f.name);};
+$('snd').onchange=async e=>{const o=e.target.selectedOptions[0];load(await(await fetch(o.dataset.f)).arrayBuffer(),o.value);};
+$('mic').onclick=async()=>{if(rec?.state==='recording'){rec.stop();$('mic').textContent='Record mic';return;}
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),c=[];rec=new MediaRecorder(s);rec.ondataavailable=e=>c.push(e.data);
+ rec.onstop=async()=>{s.getTracks().forEach(x=>x.stop());load(await new Blob(c).arrayBuffer(),'recording');};rec.start();$('mic').textContent='Stop';}catch(e){$('msg').textContent='Microphone blocked';}};
+function run(c){const s=c.createBufferSource();s.buffer=pitched(c,buf,t.pitch);connect(c,t,s,c.destination);s.start();return s;}
+$('play').onclick=()=>{if(!buf)return;ac.resume();try{src?.stop()}catch(e){}src=run(ac);};
+$('wav').onclick=async()=>{if(!buf)return;const o=new OfflineAudioContext(2,buf.length+buf.sampleRate*2,buf.sampleRate);run(o);const r=await o.startRendering(),n=r.length,d=new DataView(new ArrayBuffer(44+n*4));
+ const w=(p,s)=>[...s].forEach((c,i)=>d.setUint8(p+i,c.charCodeAt(0)));w(0,'RIFF');d.setUint32(4,36+n*4,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,2,true);d.setUint32(24,r.sampleRate,true);d.setUint32(28,r.sampleRate*4,true);d.setUint16(32,4,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*4,true);
+ for(let c=0;c<2;c++){const x=r.getChannelData(c);for(let i=0;i<n;i++)d.setInt16(44+i*4+c*2,Math.max(-1,Math.min(1,x[i]))*32767,true);}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download='tuned.wav';a.click();};
+$('keep').onclick=()=>{const kind=confirm('OK = a character voice. Cancel = a sound or music.')?'voice':'sound',k=prompt(kind==='voice'?'Character id in your film':'Sound id',kind==='voice'?'':name);if(!k)return;
+ const s=JSON.parse(localStorage.getItem('toon.tune')||'{}');(s[kind]??={})[k]={...t};localStorage.setItem('toon.tune',JSON.stringify(s));$('msg').textContent='Saved for '+k;};
+const c=await(await fetch('catalog.json')).json();$('snd').append(new Option('Pick a kit sound',''),...c.audio.map(a=>{const o=new Option(a.id);o.dataset.f=a.file;return o;}));
+</script></body></html>

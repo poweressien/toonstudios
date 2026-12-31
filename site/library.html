@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0 auto;max-width:640px;padding:12px;background:#17181a;color:#eee;font:14px system-ui}button,select,input{background:#34363a;color:#eee;border:0;border-radius:6px;padding:8px;margin:3px}label{display:flex;gap:8px;align-items:center}label span{width:80px}input[type=range]{flex:1}a{color:#8cf}.r{display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #333}</style>
+<title>ToonStudio Assets</title></head><body><h3>Download assets</h3>
+<select id="kind"><option>avatars</option><option>props</option><option>audio</option><option>animations</option></select><input id="q" placeholder="Search"><button id="zip">Zip selected</button><p id="msg"></p><div id="list"></div>
+<script type="module">
+import {zipSync,strToU8} from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
+const $=i=>document.getElementById(i),c=await(await fetch('catalog.json')).json(),sel=new Map();
+function items(k){if(k!=='animations')return c[k];return Object.values(c.animations).flatMap(a=>(a.files||[a.file]).map(f=>({id:f.split('/').pop(),file:f})));}
+function draw(){const q=$('q').value.toLowerCase();$('list').replaceChildren(...items($('kind').value).filter(a=>(a.id+' '+(a.name||'')).toLowerCase().includes(q)).slice(0,200).map(a=>{
+ const d=document.createElement('div');d.className='r';d.innerHTML='<span><input type="checkbox"> <b></b></span><a download>Download</a>';
+ d.querySelector('b').textContent=a.name||a.id;d.querySelector('a').href=a.file;const x=d.querySelector('input');x.checked=sel.has(a.file);x.onchange=()=>x.checked?sel.set(a.file,a):sel.delete(a.file);return d;}));}
+$('kind').onchange=$('q').oninput=draw;draw();
+$('zip').onclick=async()=>{if(!sel.size)return;$('msg').textContent='Packing '+sel.size+' files…';
+ try{const out={'CREDITS.txt':strToU8([...sel.values()].map(a=>`${a.file}: ${a.license||'see repo CREDITS.txt'}`).join('\n'))};
+ for(const f of sel.keys()){const r=await fetch(f);if(!r.ok)throw Error(f);out[f]=new Uint8Array(await r.arrayBuffer());}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([zipSync(out,{level:0})]));a.download='toon-assets.zip';a.click();$('msg').textContent='Done';}
+ catch(e){$('msg').textContent='Failed: '+e.message;}};
+</script></body></html>

@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ToonStudio Face Lab</title>
+<style>body{margin:0;background:#17181a;color:#eee;font:14px system-ui;display:flex;flex-direction:column;height:100dvh}
+#top{padding:6px 10px}#v{flex:1;min-height:0;touch-action:none}canvas{display:block}#ui{padding:8px;overflow:auto;max-height:46dvh}
+button,select,input[type=file]{background:#34363a;color:#eee;border:0;border-radius:6px;padding:8px;margin:2px;max-width:100%}
+label{display:flex;gap:8px;align-items:center}label span{width:80px}input[type=range]{flex:1}#msg{color:#9d9;padding:4px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body>
+<div id="top"><select id="av"></select><input type="file" id="file" accept=".glb"><div id="chk"></div></div><div id="v"></div>
+<div id="ui"><div id="cams"></div><label><input type="checkbox" id="wire">Wire</label>
+<label><span><select id="shape" style="width:80px"></select></span><input type="range" id="amt" min="0" max="1" step=".01" value="0"></label>
+<div id="sl"></div><button id="talk">Talk</button><button id="rig">Tap-to-rig</button><button id="save">Save face (JSON)</button><button id="film">Use in films</button><button id="col">Collision</button><button id="chk2">Validate</button><button id="glb">Export character</button><div id="msg"></div></div>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const $=id=>document.getElementById(id), box=$('v');
+const R=new T.WebGLRenderer({antialias:true});box.append(R.domElement);
+const S=new T.Scene();S.background=new T.Color('#222427');S.add(new T.HemisphereLight('#fff','#889',3));
+const sun=new T.DirectionalLight('#fff',2.5);sun.position.set(1,2,3);S.add(sun);
+const C=new T.PerspectiveCamera(30,1,.01,100),O=new OrbitControls(C,R.domElement);
+let model,meshes=[],brows=[],head,height=1.8,base=0,talking=false,taps=null;
+const clean=k=>k.replace(/^(AA_VI_\d+_|AK_\d+_)/,'').toLowerCase();
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const val={lookX:0,lookY:0,lift:0,tilt:0,size:1,blink:0};
+for(const [k,n,a,b] of [['lookX','Look L/R',-1,1],['lookY','Look up/dn',-1,1],['lift','Brow lift',-1,1],['tilt','Brow tilt',-1,1],['size','Brow size',.6,1.5],['blink','Blink',0,1]]){
+ const l=document.createElement('label');l.innerHTML=`<span>${n}</span><input type="range" min="${a}" max="${b}" step=".01" value="${val[k]}">`;l.lastChild.oninput=e=>val[k]=+e.target.value;$('sl').append(l);}
+function scan(){
+ meshes=[];brows=[];head=null;const names=new Map();
+ model.traverse(n=>{ if(n.isBone&&/head$/i.test(n.name))head=n; if(n.isBone&&/eyebrow/i.test(n.name))brows.push([n,n.scale.clone()]);
+  if(n.isMesh){n.frustumCulled=false;const by={};for(const [k,i] of Object.entries(n.morphTargetDictionary||{})){by[clean(k)]=i;names.set(clean(k),k.replace(/^(AA_VI_\d+_|AK_\d+_)/,''));}meshes.push({m:n,by});}});
+ $('shape').replaceChildren(...[...names].map(([k,v])=>new Option(v,k)));
+ const has=r=>[...names.keys()].some(k=>r.test(k))?'✓':'✗';
+ $('chk').textContent=`${has(/^(aa|jawopen)$/)} Mouth  ${has(/eyelook/)} Eyes  ${has(/^brow/)} Eyebrows  ${names.size} shapes`;
+}
+async function load(buf){
+ const g=await loader.parseAsync(buf,'');if(model)S.remove(model);model=g.scene;S.add(model);
+ model.updateMatrixWorld(true);scan();
+ const b=new T.Box3(),v=new T.Vector3();model.traverse(n=>{if(n.isBone)b.expandByPoint(n.getWorldPosition(v));});
+ if(b.isEmpty())b.setFromObject(model);height=(b.max.y-b.min.y)*1.05;base=b.min.y;cam('Face');
+}
+function cam(n){
+ const full=n!=='Face',t=new T.Vector3(0,base+height*.5,0);
+ if(!full){if(head){head.getWorldPosition(t);t.y+=height*.04}else t.y=base+height*.9}
+ const d=height*(full?2.3:.55),a={Side:Math.PI/2,Back:Math.PI,'3/4':Math.PI/4}[n]||0;
+ C.position.set(t.x+Math.sin(a)*d,t.y,t.z+Math.cos(a)*d);O.target.copy(t);O.update();
+}
+for(const n of ['Front','Side','Back','3/4','Face','Frame']){const b=document.createElement('button');b.textContent=n;b.onclick=()=>cam(n);$('cams').append(b);}
+function set(n,v){for(const {m,by} of meshes){const i=by[n];if(i!==undefined)m.morphTargetInfluences[i]=Math.min(1,m.morphTargetInfluences[i]+v);}}
+function face(t){
+ for(const {m} of meshes)m.morphTargetInfluences?.fill(0);
+ set($('shape').value,+$('amt').value);
+ if(talking){const v=['aa','e','o','pp','i','u','ff'],p=t/140,i=Math.floor(p),w=Math.sin((p-i)*Math.PI);set(v[i%7],w);set('jawopen',w*.3);}
+ const {lookX:x,lookY:y,lift:l,tilt:s,blink}=val;
+ set('eyelookoutleft',Math.max(0,x));set('eyelookinright',Math.max(0,x));set('eyelookinleft',Math.max(0,-x));set('eyelookoutright',Math.max(0,-x));
+ for(const e of ['left','right']){set('eyelookup'+e,Math.max(0,y));set('eyelookdown'+e,Math.max(0,-y));set('eyeblink'+e,blink);
+  set('browouterup'+e,Math.max(0,l));set('browdown'+e,Math.max(0,-l)+Math.max(0,-s));}
+ set('browinnerup',Math.max(0,l)+Math.max(0,s));
+ for(const [b,s0] of brows)b.scale.copy(s0).multiplyScalar(val.size);
+}
+/* Tap-to-rig: for models with no face shapes. Tap the mouth, then each eyebrow. */
+function addShape(mesh,name,centre,radius,move,below){
+ const g=mesh.geometry,p=g.attributes.position,inv=mesh.matrixWorld.clone().invert(),out=new Float32Array(p.count*3),v=new T.Vector3();
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld);
+  const d=v.distanceTo(centre);if(d>radius||(below&&v.y>centre.y))continue;
+  const w=(1-(d/radius)**2)**2,a=v.clone().applyMatrix4(inv),c=v.clone().add(move.clone().multiplyScalar(w)).applyMatrix4(inv).sub(a);c.toArray(out,i*3);}
+ g.morphAttributes.position??=[];g.morphTargetsRelative=true;g.morphAttributes.position.push(new T.BufferAttribute(out,3));
+ mesh.userData.names??=[];mesh.userData.names.push(name);
+}
+function build([mouth,bl,br]){
+ const h=height,V=(x,y,z)=>new T.Vector3(x*h,y*h,z*h);
+ for(const mesh of new Set([mouth,bl,br].map(t=>t.object))){
+  if(mesh.geometry.morphAttributes.position){$('msg').textContent='This mesh already has shapes.';return;}
+  mesh.geometry=mesh.geometry.clone();
+  addShape(mesh,'JawOpen',mouth.point,h*.07,V(0,-.025,0),true);
+  addShape(mesh,'BrowInnerUp',bl.point.clone().lerp(br.point,.5),h*.05,V(0,.012,0));
+  for(const [s,t] of [['Left',bl],['Right',br]]){addShape(mesh,'BrowOuterUp'+s,t.point,h*.035,V(0,.012,0));addShape(mesh,'BrowDown'+s,t.point,h*.035,V(0,-.01,0));}
+  mesh.updateMorphTargets();mesh.morphTargetDictionary=Object.fromEntries(mesh.userData.names.map((n,i)=>[n,i]));mesh.material=mesh.material.clone();
+ }
+ scan();$('msg').textContent='Rigged. Try the shape and brow sliders.';
+}
+const steps=['Tap the middle of the mouth','Tap the eyebrow on the LEFT of your screen','Tap the eyebrow on the RIGHT of your screen'];
+$('rig').onclick=()=>{cam('Face');taps=[];$('msg').textContent=steps[0];};
+let down;R.domElement.onpointerdown=e=>down=[e.clientX,e.clientY];
+R.domElement.onpointerup=e=>{if(!taps||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8)return;
+ const r=R.domElement.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),C);
+ const hit=ray.intersectObject(model,true)[0];if(!hit)return;taps.push(hit);
+ if(taps.length<3)$('msg').textContent=steps[taps.length];else{const t=taps;taps=null;
+  /* screen-left is the character's right */ build([t[0],t[2],t[1]]);}};
+$('wire').onchange=e=>model.traverse(n=>{for(const m of [n.material].flat())if(m)m.wireframe=e.target.checked;});
+$('talk').onclick=()=>talking=!talking;
+function dl(data,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();}
+$('save').onclick=()=>dl(JSON.stringify({shape:$('shape').value,amount:+$('amt').value,...val},null,1),'face.json');
+$('glb').onclick=async()=>{for(const {m} of meshes)if(m.userData.names)m.userData.targetNames=m.userData.names;if(cols)collision();model.userData.toonstudio={face:{...val},collision:collision()};S.remove(cols);cols=null;dl(await new GLTFExporter().parseAsync(model,{binary:true}),'face.glb');};
+let cols=null;
+function collision(){ if(cols){S.remove(cols);cols=null;return null;} cols=new T.Group();const data=[],v=new T.Vector3();
+ const bone=r=>{let f;model.traverse(n=>{if(!f&&n.isBone&&r.test(n.name))f=n});return f?f.getWorldPosition(v).clone():null;};
+ for(const [name,r,y,rad] of [['head',/head$/i,.9,.08],['chest',/spine2?$/i,.68,.12],['hips',/pelvis|hips/i,.52,.11],['handL',/(l hand|lefthand)$/i,.5,.04],['handR',/(r hand|righthand)$/i,.5,.04]]){
+  const p=bone(r)||new T.Vector3(0,base+height*y,0),R2=rad*height;data.push({name,center:p.toArray(),radius:R2});
+  const m=new T.Mesh(new T.SphereGeometry(R2,10,8),new T.MeshBasicMaterial({color:'#3f8',wireframe:true}));m.position.copy(p);cols.add(m);}
+ S.add(cols);return data;}
+$('col').onclick=collision;
+function validate(){let tris=0,bones=0;model.traverse(n=>{if(n.isBone)bones++;if(n.isMesh)tris+=(n.geometry.index||n.geometry.attributes.position).count/3;});
+ $('msg').textContent=`${$('chk').textContent} | ${bones?'✓':'✗'} ${bones} bones | ${tris<80000?'✓':'! heavy'} ${Math.round(tris)} triangles`;}
+$('chk2').onclick=validate;
+$('film').onclick=()=>{const k=prompt('Character id in your film (or avatar id)',$('av').selectedOptions[0]?.text||'');if(!k)return;
+ const t=JSON.parse(localStorage.getItem('toon.tune')||'{}');(t.face??={})[k]={...val};localStorage.setItem('toon.tune',JSON.stringify(t));$('msg').textContent='Saved. Films in this browser now use it for '+k;};
+$('file').onchange=async e=>{try{await load(await e.target.files[0].arrayBuffer())}catch(x){$('msg').textContent='Could not open: '+x.message}};
+const get=async p=>{const r=await fetch(p);if(!r.ok)throw Error(p+' '+r.status);return r;};
+$('av').onchange=async e=>{$('msg').textContent='Loading…';try{await load(await(await get(e.target.value)).arrayBuffer());$('msg').textContent='';}catch(x){$('msg').textContent=x.message}};
+new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;R.setSize(w,h,false);R.domElement.style.cssText='width:100%;height:100%';C.aspect=w/h;C.updateProjectionMatrix();}).observe(box);
+R.setAnimationLoop(t=>{if(model)face(t);R.render(S,C);});
+try{const cat=await(await get('catalog.json')).json();$('av').replaceChildren(...cat.avatars.map(a=>new Option(a.id,a.file)));$('av').onchange({target:$('av')});}
+catch(x){$('msg').textContent='No catalog here. Open a .glb file instead.';}
+</script></body></html>
