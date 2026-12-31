@@ -1,0 +1,107 @@
+{
+ "ls-cngbus": {
+  "cx": -0.06,
+  "cz": -0.0,
+  "miny": -0.11
+ },
+ "ls-busdoor": {
+  "cx": 0.0,
+  "cz": 0.007,
+  "miny": 0.0
+ },
+ "ls-businside": {
+  "cx": 0.1,
+  "cz": -0.0,
+  "miny": -0.06
+ },
+ "ls-taxi": {
+  "cx": 0.0,
+  "cz": -0.0,
+  "miny": -0.08
+ },
+ "ls-home": {
+  "cx": 0.0,
+  "cz": -0.15,
+  "miny": -0.07
+ },
+ "ls-homedoor": {
+  "cx": 0.0,
+  "cz": 0.042,
+  "miny": 0.0
+ },
+ "ls-street": {
+  "cx": 0.15,
+  "cz": -0.0,
+  "miny": -0.2
+ },
+ "ls-highway": {
+  "cx": 1.488,
+  "cz": -17.092,
+  "miny": -18.079
+ },
+ "ls-passing": {
+  "cx": -1.242,
+  "cz": -10.246,
+  "miny": -8.542
+ },
+ "ls-city": {
+  "cx": 0.0,
+  "cz": -15.0,
+  "miny": -0.2
+ },
+ "ls-park": {
+  "cx": 0.0,
+  "cz": 4.0,
+  "miny": -0.2
+ },
+ "ls-reststop": {
+  "cx": -0.381,
+  "cz": -5.328,
+  "miny": -12.889
+ },
+ "ls-bag": {
+  "cx": 0.0,
+  "cz": -0.0,
+  "miny": 0.0
+ },
+ "ls-bottle": {
+  "cx": 0.0,
+  "cz": -0.0,
+  "miny": 0.0
+ },
+ "ls-biscuit": {
+  "cx": 0.0,
+  "cz": -0.0,
+  "miny": 0.0
+ },
+ "ls-bin": {
+  "cx": 0.0,
+  "cz": -0.0,
+  "miny": 0.0
+ },
+ "ls-backpack": {
+  "cx": 0.0,
+  "cz": 0.028,
+  "miny": 0.0
+ },
+ "ls-belt": {
+  "cx": -0.02,
+  "cz": -0.0,
+  "miny": 0.0
+ },
+ "ls-birds": {
+  "cx": -0.05,
+  "cz": -0.15,
+  "miny": -0.05
+ },
+ "ls-taxiopen": {
+  "cx": 0.0,
+  "cz": -0.0,
+  "miny": -0.08
+ },
+ "ls-bootlid": {
+  "cx": 0.0,
+  "cz": -0.0,
+  "miny": 0.0
+ }
+}

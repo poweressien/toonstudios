@@ -23,7 +23,7 @@ export const FABRIC = {
   'grey': ['solid', ['#7b7e84']], 'sky': ['solid', ['#7fb2e5']], 'pink': ['solid', ['#e58fb0']],
 };
 export const FABRIC_NAMES = Object.keys(FABRIC);
-export const ACCESSORIES = ['gele', 'fila', 'agbada', 'sleeves-wide', 'cane', 'beads', 'glasses', 'bowtie', 'cap', 'turban'];
+export const ACCESSORIES = ['gele', 'fila', 'agbada', 'sleeves-wide', 'cane', 'beads', 'glasses', 'bowtie', 'cap', 'turban', 'backpack'];
 export const wardrobe = { onDone: null };
 
 // ---------- procedural fabric patterns (canvas tiles)
@@ -244,6 +244,20 @@ export function addAccessories(model, o, info) {
       const br = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.02, 6), m); br.rotation.z = Math.PI / 2; br.position.set(0, ey + 0.01, z); g.add(br);
       for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 0.12, 6), m); arm.rotation.x = Math.PI / 2; arm.position.set(sx * 0.062, ey + 0.005, z - 0.06); g.add(arm); }
       attach(model, head, g);
+    } else if (id === 'backpack' && spine) {
+      const k = H / 1.75, sp = wp(spine), body = mat(0x1f6f78, null, 1, 0.85), trim = mat(0x14181c, null, 1, 0.8), tag = mat(0xf0a81e, null, 1, 0.6);
+      const blob = (w, h, d, m, x, y, z) => { const geo = new THREE.SphereGeometry(0.5, 28, 20), a = geo.attributes.position;      // rounded box
+        for (let i = 0; i < a.count; i++) for (let c = 0; c < 3; c++) { const v = a.getComponent(i, c) * 2; a.setComponent(i, c, 0.5 * Math.sign(v) * Math.pow(Math.abs(v), 0.45)); }
+        geo.computeVertexNormals(); const o3 = new THREE.Mesh(geo, m); o3.scale.set(w, h, d); o3.position.set(x, y, z); o3.castShadow = true; g.add(o3); };
+      const cy = sp.y + 0.075 * k, cz = sp.z - 0.205 * k;
+      blob(0.31 * k, 0.4 * k, 0.17 * k, body, 0, cy, cz); blob(0.24 * k, 0.19 * k, 0.07 * k, body, 0, cy - 0.08 * k, cz - 0.095 * k);
+      blob(0.2 * k, 0.016 * k, 0.012 * k, tag, 0, cy + 0.0 * k, cz - 0.128 * k);
+      for (const s of [-1, 1]) {
+        const pts = [[0.095, 0.17, -0.11], [0.105, 0.24, -0.02], [0.112, 0.2, 0.095], [0.12, 0.08, 0.14], [0.135, -0.06, 0.1], [0.14, -0.1, -0.09]]
+          .map(([x, y, z]) => new THREE.Vector3(s * x * k, sp.y + (y + 0.02) * k, sp.z + z * k));
+        const strap = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.016 * k, 6), trim); strap.castShadow = true; g.add(strap);
+      }
+      attach(model, spine, g);
     } else if (id === 'beads' && (neck || spine)) {
       const m = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.3 });
       const nb = neck ? wp(neck) : new THREE.Vector3(0, top - 0.25, 0);

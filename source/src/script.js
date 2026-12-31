@@ -202,7 +202,7 @@ export function runScript(script) {
         if (!o || !Array.isArray(cmd.to) || cmd.to.length !== 3) { warnings.push('fly needs "who" and "to": [x,y,z]'); continue; }
         const a = evalPose(p, o.id, o.kind, t), d = cmd.dur ?? 1.5, N = 12;
         for (let i = 0; i <= N; i++) {
-          const k = i / N, e = k * k * (3 - 2 * k), T = t + d * k;
+          const k = i / N, e = cmd.ease === 'linear' ? k : k * k * (3 - 2 * k), T = t + d * k;
           setKey(p, o.id, 'px', T, a.px + (cmd.to[0] - a.px) * e, 'linear');
           setKey(p, o.id, 'py', T, a.py + (cmd.to[1] - a.py) * e + Math.sin(Math.PI * k) * (cmd.arc || 0), 'linear');
           setKey(p, o.id, 'pz', T, a.pz + (cmd.to[2] - a.pz) * e, 'linear');
