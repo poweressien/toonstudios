@@ -72,17 +72,18 @@ function edges(box) {
   return out;
 }
 
-export async function clipCheck(api, { from = 0, to, fps = 6, budgetMs = 20000 } = {}) {
-  const { S, stage } = api, p = S.project, end = Math.min(p.duration, to ?? p.duration), started = Date.now();
+export async function clipCheck(api, { from = 0, to, fps = 6, budgetMs = 20000, signal, onProgress } = {}) {
+  const { S, stage } = api, p = S.project, end = Math.min(p.duration - 1 / (p.fps || 24), to ?? p.duration), started = Date.now();
   const actors = p.objects.filter((o) => o.avatar && !o.phantom && !/^_crowd/.test(o.id));
   const props = p.objects.filter((o) => o.glb && !o.phantom && !FLAT.test(o.glb) && o.clip !== false);
   const seated = (id) => (p.seats || []).some((s) => s.who === id);
+  const sitting = (id, t) => { let c = ''; for (const e of (p.clips && p.clips[id]) || []) if (e.t <= t + 1e-6) c = e.clip; return /^sit/.test(c); };
   const held = (prop, who) => (p.attach || []).some((a) => a.who === prop && a.to === who);
   // a carried prop always touches the hand(s) holding it: those limbs are not clipping
   const gripOf = (prop, who, t) => (p.carries || []).find((c) => c.prop === prop && c.who === who && t >= c.t && (c.t1 == null || t <= c.t1 + (c.blend ?? 0.45)));
   const gripArm = (c, j) => !!c && (c.hand === 'both' ? /^[lr](fa|h)$/ : c.hand === 'l' ? /^l(fa|h)$/ : /^r(fa|h)$/).test(j);
   const found = new Map(), prev = new Map();
-  const add = (who, what, t) => { const k = who + '|' + what, l = found.get(k) || found.set(k, []).get(k), last = l[l.length - 1]; if (last && t - last.b <= 1.6 / fps) last.b = t; else l.push({ who, what, a: t, b: t }); };
+  const add = (who, what, t, at) => { const k = who + '|' + what, l = found.get(k) || found.set(k, []).get(k), last = l[l.length - 1]; if (last && t - last.b <= 1.6 / fps) last.b = t; else l.push({ who, what, a: t, b: t, at }); };
   let t = from, n = 0, covered = from;
   for (; t <= end + 1e-6; t += 1 / fps) {
     api.seek(t, true);
@@ -92,9 +93,13 @@ export async function clipCheck(api, { from = 0, to, fps = 6, budgetMs = 20000 }
       const s = a.s, low = Object.values(s).reduce((m, v) => Math.min(m, v.y), Infinity);
       if (low < -0.06 * U) add(a.id, 'the floor', t);
       for (const m of meshes) {
-        if (held(m.id, a.id) || (seated(a.id) && /car|ferrari|^kv-/.test(p.objects.find((o) => o.id === m.id).glb))) continue;
+        const glb = p.objects.find((o) => o.id === m.id).glb;
+        // a rider touches his bike, and a sitting passenger his car: that is contact, not passing through
+        if (held(m.id, a.id) || (seated(a.id) && /car|ferrari|^kv-/.test(glb)) || (sitting(a.id, t) && /bike|bicycle|okada|keke|taxi/.test(glb))) continue;
         const grip = gripOf(m.id, a.id, t);
-        if (SEGS.some(([i, j]) => !gripArm(grip, j) && s[i] && s[j] && segmentHits(m, s[i], s[j])) || (s.pelvis && inside(m, s.pelvis)) || (s.head && inside(m, s.head))) add(a.id, m.id, t);
+        const seg = SEGS.find(([i, j]) => !gripArm(grip, j) && s[i] && s[j] && segmentHits(m, s[i], s[j]));
+        const swallowed = !seg && ((s.pelvis && inside(m, s.pelvis)) ? 'pelvis' : (s.head && inside(m, s.head)) ? 'head' : '');
+        if (seg || swallowed) add(a.id, m.id, t, { part: seg ? seg[0] + '-' + seg[1] : swallowed, mesh: m.part, box: [m.box.min.toArray(), m.box.max.toArray()].map((v) => v.map((x) => +x.toFixed(2))), p: (s.pelvis || new THREE.Vector3()).toArray().map((x) => +x.toFixed(2)) });
       }
     }
     for (let i = 0; i < people.length; i++) for (let j = i + 1; j < people.length; j++) {
@@ -105,7 +110,8 @@ export async function clipCheck(api, { from = 0, to, fps = 6, budgetMs = 20000 }
     const moved = meshes.filter((m) => { const k = m.mesh.uuid, q = prev.get(k); prev.set(k, m.m); return q && m.m.some((v, i) => Math.abs(v - q[i]) > 0.01); });
     for (const m of moved) for (const o of meshes) if (o.id !== m.id && m.box.intersectsBox(o.box) && edges(m.box).some(([a, b]) => segmentHits(o, a, b))) add(m.id, o.id, t);
     covered = t;
-    if (++n % 4 === 0) { await sleep(); if (Date.now() - started > budgetMs) break; }
+    if (signal && signal.aborted) break;
+    if (++n % (signal ? 1 : 4) === 0) { if (onProgress) onProgress((t - from) / Math.max(0.001, end - from)); await sleep(); if (Date.now() - started > budgetMs) break; }
   }
   api.seek(Math.min(S.t, p.duration), true);
   const list = [...found.values()].flat().sort((x, y) => x.a - y.a);

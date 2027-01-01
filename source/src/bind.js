@@ -128,6 +128,14 @@ function attachedPose(project, rig, cur, time) {
     const r = Array.isArray(cur.rot) ? cur.rot : [0, 0, cur.rot || 0];
     return { wq: q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0] * D, r[1] * D, r[2] * D))), wp: new THREE.Vector3(off[0] * s.x, off[1] * s.x, off[2] * s.x).applyQuaternion(q).add(p) };
   }
+  if (cur.mode === 'palm') {                  // a phone, card or ticket: lies on the open hand with its face turned to the holder's eyes
+    const side = /^l/i.test(cur.bone || 'rhand') ? 'l' : 'r', tip = findBone(body.model, side + ' finger2') || findBone(body.model, side + ' finger1'), head = findBone(body.model, 'head');
+    const c = p.clone(); if (tip) c.lerp(tip.getWorldPosition(new THREE.Vector3()), 0.9);
+    const n = (head ? head.getWorldPosition(new THREE.Vector3()) : c.clone().add(_y)).sub(c).normalize();           // screen (+y of the model)
+    const up = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize(), z = up.negate(), x = new THREE.Vector3().crossVectors(n, z);
+    const q2 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, z));
+    return { wq: q2, wp: c.addScaledVector(n, (0.035 + off[1]) * sc) };
+  }
   const yaw = body.root.rotation.y, rot = Array.isArray(cur.rot) ? (cur.rot[1] || 0) : (cur.rot || 0), [dx, dz] = rotY(off[0] * sc, off[2] * sc, yaw);
   return { wq: new THREE.Quaternion().setFromAxisAngle(_y, yaw + rot * D), wp: new THREE.Vector3(p.x + dx, p.y + off[1] * sc + anchorOf(cur.anchor), p.z + dz) };
 }

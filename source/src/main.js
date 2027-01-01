@@ -18,6 +18,7 @@ import { ACTOR_MOTIONS, ALIAS, clipInfo } from './amotions.js';
 import { MOOD_NAMES } from './actor.js';
 import { review } from './review.js';
 import { clipCheck } from './clipcheck.js';
+import { initMonitor } from './monitor.js';
 import { startAudio, stopAudio, prepareAll, prepareSceneAudio, mixToWav, mixToBuffer, hasBrowserVoices, importAudioFile, loadKitAudio, browserVoices, KOKORO_VOICES, cache, userAudio, entryDur, audioCtx, pathOf, kokoroStatus } from './speech.js';
 import { SKIN, HAIR, FABRIC_NAMES, ACCESSORIES, wardrobe } from './wardrobe.js';
 import { validateScene, summarize, boundsOf } from './qc.js';
@@ -593,7 +594,7 @@ function snapshotFilm() {
 }
 $('#fileOpen').onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
-  try { openProjectData(JSON.parse(await f.text()), f.name); } catch (err) { toast('Could not open: ' + err.message, 4000); }
+  try { const text = await f.text(); await monitor.activity.during('Building the scenes from ' + f.name + '…', () => openProjectData(JSON.parse(text), f.name)); } catch (err) { toast('Could not open: ' + err.message, 4000); }
   e.target.value = '';
 };
 
@@ -631,7 +632,7 @@ $('#btnScript').onclick = () => {
   $('#scBuild').onclick = () => {
     let sc;
     try { sc = JSON.parse($('#scriptTa').value); } catch (e) { return toast('That is not valid JSON: ' + e.message, 5000); }
-    if (loadScript(sc)) closeModal();
+    monitor.activity.during('Building the scenes…', () => { if (loadScript(sc)) closeModal(); });   // stays open if the script is wrong
   };
 };
 
@@ -977,8 +978,9 @@ stage.onPhysics = () => frame();
 try { window.__toon = { S, stage, solidsAt, get tl() { return tl; } }; } catch (e) { /* debug hook only */ }
 restoreVideos().then(() => { if (S.project && S.project.backdrop) frame(); });
 S.film = initFilm({ S, stage, afterProjectChange, prepareVoices, prepareAll, mixToBuffer, stopAudio });
+const monitor = initMonitor({ S, stage, seek, frame });
 initLive({ S, videoList, missingVideo, setSource, sourceEdited, stage, seek, frame, togglePlay, doExport, liveLoad, realBrief, toast, openProjectData, snapshotFilm });
-S.test = { liveLoad, seek, frame, mp4: () => exportMP4(stage, S.project, () => {}, null, {}), clips: (o) => clipCheck({ S, stage, seek }, o), review: (o) => review({ S, stage, seek }, o),
+S.test = { monitor, liveLoad, seek, frame, mp4: () => exportMP4(stage, S.project, () => {}, null, {}), clips: (o) => clipCheck({ S, stage, seek }, o), review: (o) => review({ S, stage, seek }, o),
   // ---- hooks used by tools/render-test/tests (QC, ragdoll, destruction, env kits)
   afterSelect: () => { buildObjList(); buildInspector(); frame(); },
   async cocShot(t) { stage.dofDebug = true; seek(t, true); frame(); const d = stage.renderer.domElement.toDataURL('image/png').split(',')[1]; stage.dofDebug = false; return d; },

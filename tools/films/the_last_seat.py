@@ -16,7 +16,7 @@ class Scene:
         s.d['audio'].append(a)
     def prop(s, id, glb, x=0, z=0, y=0, face=0, scale=None, raw=False):
         c = dict(cx=0, cz=0, miny=0) if raw else CEN.get(glb, dict(cx=0, cz=0, miny=0))
-        d = dict(id=id, glb=glb, at=[round(x + c['cx'] * K, 3), round(z + c['cz'] * K, 3)], y=round(y + c['miny'] * K, 3), face=face, solid=False, clip=False)
+        d = dict(id=id, glb=glb, at=[round(x + c['cx'] * K, 3), round(z + c['cz'] * K, 3)], y=round(y + c['miny'] * K, 3), face=face, solid=False)
         if scale: d['scale'] = scale
         s.d['props'].append(d); s.pos[id] = [d['at'][0], d['y'], d['at'][1]]; return id
     def person(s, id, avatar, x, z, face=0, **k):
@@ -51,8 +51,8 @@ class Scene:
     def put(s, id, t, x, y, z, ry=None):
         ch = dict(px=round(x, 3), py=round(y, 3), pz=round(z, 3))
         if ry is not None: ch['ry'] = ry
-        s.c(id, 'set', t, ch=ch, dur=.02); s.pos[id] = [x, y, z]
-    def away(s, id, t): s.put(id, t, 900 + len(s.d['timeline']), 0, -60)
+        s.c(id, 'set', t, ch=ch, dur=.02 if t > 0 else 0); s.pos[id] = [x, y, z]
+    def away(s, id, t): s.put(id, t, 900 + 3 * len(s.d['timeline']), 0, -60)
     def attach(s, prop, to, t=0, bone='rhand', **k): s.c(prop, 'attach', t, to=to, bone=bone, **k)
     def done(s):
         s.d['timeline'].sort(key=lambda e: e['t']); return s.d
@@ -71,7 +71,7 @@ def scene1():
                                       ('house-two-storey', -46, -36, 0), ('bungalow-zinc', -20, -40, 0), ('duplex-modern', 4, -42, 0), ('bungalow-tile', 24, -40, 0), ('duplex-modern', 44, -38, 0),
                                       ('bungalow-zinc', -30, 24, 180), ('house-two-storey', 24, 26, 180))):
         s.prop(f'h{i}', g, x, z, face=f, raw=True)
-    for i, (g, x, z) in enumerate((('coconut-palm', -25, -14), ('mango-tree', -5, -16), ('coconut-palm', 19, -15), ('mango-tree', 39, -12), ('palm-tree', 2, -30), ('big-tree-shade', -36, -10), ('water-tank-stand', -26, -29), ('water-tank-stand', 17, -32), ('electric-pole', -12, -5), ('electric-pole', 16, -5))):
+    for i, (g, x, z) in enumerate((('coconut-palm', -25, -14), ('mango-tree', -5, -16), ('coconut-palm', 19, -15), ('mango-tree', 39, -12), ('palm-tree', 2, -30), ('big-tree-shade', -36, -10), ('water-tank-stand', -26, -29), ('water-tank-stand', 17, -32), ('electric-pole', -12, -5), ('electric-pole', 12.6, -5))):
         s.prop(f't{i}', g, x, z, raw=True)
     s.prop('wall1', 'compound-wall-4m', -18, -7, raw=True); s.prop('wall2', 'compound-wall-4m', -11, -7, raw=True); s.prop('gate', 'metal-gate', -4.5, -7, raw=True)
     s.prop('kiosk', 'kiosk-shop', 6, -7.5, raw=True); s.prop('table', 'market-table-goods', 9.8, -5.4, raw=True)
@@ -97,7 +97,7 @@ def scene1():
     s.cam(7.9, [24, 4.2, 6], [15, 1.8, -3], 40, to=[21, 3.8, 5], dur=1.4)
     # --- inside the house (built far to the right, x = 200)
     H = 200
-    s.prop('home', 'ls-home', H, 0); s.prop('door', 'ls-homedoor', H + 3.68, -5.35)
+    s.prop('home', 'ls-home', H, 0); s.prop('door', 'ls-homedoor', H + 3.68, -5.35); s.d['props'][-1]['clip'] = False   # a door sits inside its frame
     s.prop('bag', 'ls-bag', H - 4.3, -1.6, y=1.1)
     daniel(s, H - 3.2, -1.4, 250, pack=False)
     s.person('dan2', DANIEL, H + 500, -60, 0, acc=['backpack'])
@@ -105,7 +105,7 @@ def scene1():
     s.cam(9.3, [H + .5, 4.6, 6.6], [H - 3.6, 1.6, -2.0], 46, to=[H - .6, 3.9, 4.6], dur=2.7)
     s.play('daniel', 9.3, 'work_table', 1.6); s.mood('daniel', 9.3, 'happy', 15)
     s.ots(12.3, H - 3.2, -1.4, 0, 40)          # phone: time check
-    s.face('daniel', 10.7, H - 3.2, 6); s.attach('phone', 'daniel', 11.0, mode='follow', anchor='center'); s.play('daniel', 11.0, 'cell_phone_textmessage', 3.0)
+    s.face('daniel', 10.7, H - 3.2, 6); s.attach('phone', 'daniel', 11.0, mode='palm', anchor='center'); s.play('daniel', 11.0, 'cell_phone_textmessage', 3.0)
     s.away('phone', 14.0)
     s.cam(14.0, [H - .4, 1.6, 2.6], [H - 3.2, .9, -1.4], 38)            # sneakers
     s.c('daniel', 'play', 14.1, clip='crouch_in', dur=.6, loop=False); s.play('daniel', 14.7, 'crouch_idle', 1.1); s.c('daniel', 'play', 15.8, clip='crouch_out', dur=.6, loop=False)
@@ -122,7 +122,7 @@ def scene1():
     s.cam(22.0, [H - .2, 3.6, 3.8], [H + 3.4, 1.9, -5.0], 44)
     s.walk('dan2', 22.2, (H + 3.6, -4.6), (H + 3.7, -7.4), speed=2.0)
     s.snd('oc-front-door-open-1', 22.9, .5)
-    s.c('door', 'set', 23.0, ch=dict(px=H + 4.6, pz=-5.9, ry=80), dur=.6)
+    s.c('door', 'set', 23.0, ch=dict(px=H + 4.8, pz=-6.3, ry=80), dur=.6)
     return s.done()
 
 # ====================================================================== 2. THE JOURNEY TO THE PARK  0:25-0:45
@@ -150,7 +150,7 @@ def scene2():
     s.walk('daniel', 0, (-1.2, -.2), speed=2.4, clip='walk_cool_01')
     s.fol(0, 5.6, 'daniel', [3.6, 3.0, 8.2], [.2, 2.0, 0], 38)
     s.cam(5.6, [15.5, 4.4, 12.5], [6, 1.6, 1], 40, to=[14, 4.0, 11.5], dur=1.6)
-    s.prop('phone', 'mobile-phone', 500, -60, raw=True); s.attach('phone', 'daniel', 6.0, bone='rhand', mode='follow', anchor='center')
+    s.prop('phone', 'mobile-phone', 500, -60, raw=True); s.attach('phone', 'daniel', 6.0, bone='rhand', mode='palm', anchor='center')
     s.play('daniel', 5.9, 'cell_phone_textmessage', 3.1); s.ots(7.2, -1.2, -.2, 90)
     # --- the CNG terminal (x = 300)
     P = 300
@@ -162,11 +162,11 @@ def scene2():
     s.person('driver', 'male_adult_07', P + 13.2, -1.6, 250); s.play('driver', 9, 'documents_idle', 11)
     s.person('lug1', 'female_adult_15', P - 13, -.4, 90); s.prop('case1', 'travel-suitcase', P - 13, -.4, raw=True); s.attach('case1', 'lug1', mode='upright', anchor='top')
     s.walk('lug1', 9, (P + .4, -1.4), speed=1.9)
-    s.person('lug2', 'male_adult_12', P + 17, -.8, 270); s.prop('case2', 'travel-suitcase', P + 17, 3.6, raw=True); s.attach('case2', 'lug2', mode='upright', anchor='top')
-    s.walk('lug2', 9, (P - 6, -1.0), speed=2.0)
+    s.person('lug2', 'male_adult_12', P + 14, -1.4, 90); s.prop('case2', 'travel-suitcase', P + 17, 3.6, raw=True); s.attach('case2', 'lug2', mode='upright', anchor='top')
+    s.walk('lug2', 11.5, (P + 24, -1.4), speed=2.0)
     s.person('ask1', 'female_adult_11', P - 15, -3, 80); s.person('ask2', 'male_adult_11', P - 12.6, -2.6, 260); s.play('ask1', 9, 'gestic_talk_neutral_03', 11); s.play('ask2', 9, 'gestic_presentation_left_01', 11)
     s.away('daniel', 9.1)
-    daniel2 = s.person('dan2', DANIEL, P - 6.5, 7.0, 140, acc=['backpack']); s.attach('bag', 'dan2', 9.1, mode='upright', anchor='top', bone='lhand'); s.attach('phone', 'dan2', 9.1, bone='rhand', mode='follow', anchor='center')
+    daniel2 = s.person('dan2', DANIEL, P - 6.5, 7.0, 140, acc=['backpack']); s.attach('bag', 'dan2', 9.1, mode='upright', anchor='top', bone='lhand'); s.attach('phone', 'dan2', 9.1, bone='rhand', mode='palm', anchor='center')
     s.away('phone', 10.0)
     s.cam(9.0, [P - 16, 9.5, 19], [P - 1, 1.6, -5], 48, to=[P - 9, 6.5, 16], dur=2.95, lto=[P, 1.8, -4])
     t = s.walk('dan2', 9.2, (P + 1.0, 1.6), (P + 7.2, -1.7), speed=2.7)
@@ -175,7 +175,7 @@ def scene2():
     s.cam(15.4, [P + 9.8, 3.0, 2.6], [P + 7.1, 2.5, -1.8], 34)
     s.say('dan2', 15.8, 'Na this one. Make we move!', V_DAN); s.play('dan2', 15.6, 'gestic_talk_excited_01', 2.2)
     s.cam(18.0, [P + 1.5, 3.4, 6.0], [P + 9.0, 1.8, -4.0], 42)
-    s.walk('dan2', 18.0, (P + 9.9, -2.2), speed=2.0)
+    s.walk('dan2', 18.0, (P + 9.9, -1.2), (P + 9.9, -2.4), speed=2.4)
     return s.done()
 
 # ====================================================================== 3. THE BUS EXPERIENCE  0:45-1:15
@@ -192,19 +192,20 @@ def interior(s, ox, scroll_t=0, scroll_dur=None, moving=True):
     if moving:
         for v in ('view', 'view2'): s.fly(v, scroll_t, scroll_dur, dx=-72, ease='linear')
     x, z = seatxz(ox, 3.9, -.6)
-    s.person('pilot', 'male_adult_07', ox + 3.98 * K, -.6 * K, 90); s.play('pilot', 0, 'sit_chair_idle_neutral_01', s.dur)
+    s.person('pilot', 'male_adult_07', ox + 3.98 * K, -.6 * K, 90); s.play('pilot', 0, 'sit_chair_idle_neutral_01', s.dur, fade=0)
 def seated(s, id, avatar, ox, row, z, clip, dur, **k):
     x, wz = seatxz(ox, row, z); s.person(id, avatar, round(x, 3), round(wz, 3), 90, **k); s.play(id, 0, clip, dur, fade=0); return id
 def passengers(s, ox, dur, skip=()):
     if 'elder' not in skip:
         seated(s, 'elder', 'female_adult_17', ox, 1.2, -.55, 'sit_chair_idle_neutral_02', dur, hair='grey', elder=True, acc=['glasses'])
         s.prop('purse', 'handbag', ox + 1.45 * K, -.55 * K, y=1.2, raw=True)
-    seated(s, 'phoneman', 'male_adult_13', ox, 0.0, .97, 'sit_chair_idle_neutral_01', dur)
+    seated(s, 'phoneman', 'male_adult_13', ox, 0.0, .98, 'sit_chair_idle_neutral_01', dur)
     seated(s, 'mum', 'female_adult_05', ox, -1.2, -.55, 'sit_chair_gestic_shrug_01', dur)
-    seated(s, 'child', 'female_child_01', ox, -1.2, -.97, 'sit_chair_idle_look_around', dur, skin='brown')
+    seated(s, 'child', 'female_child_01', ox, -1.2, -1.05, 'sit_chair_idle_look_around', dur, skin='brown')
+    cx_, cz_ = seatxz(ox, -1.2, -1.05); s.put('child', 0, cx_, .24, cz_, 90)
     seated(s, 'vent', 'male_adult_09', ox, -2.4, .55, 'sit_chair_idle_waiting_01', dur)
     seated(s, 'chat1', 'female_adult_11', ox, 2.4, .55, 'sit_chair_gestic_shrug_02', dur)
-    seated(s, 'chat2', 'male_adult_16', ox, 2.4, .97, 'sit_chair_idle_relaxed_01', dur)
+    seated(s, 'chat2', 'male_adult_16', ox, 2.4, -.55, 'sit_chair_idle_relaxed_01', dur)
     seated(s, 'back', 'female_adult_02', ox, -3.6, -.55, 'sit_chair_idle_scratch_head', dur)
 
 def scene3():
@@ -226,7 +227,7 @@ def scene3():
     interior(s, B_, 0, 30, moving=False)
     passengers(s, B_, 30)
     ax = B_ - .6 * K
-    dn = s.person('dan2', DANIEL, B_ + 4.4, 0, 270); s.prop('pack', 'ls-backpack', 900, -90)
+    dn = s.person('dan2', DANIEL, B_ + 3.3, 0, 270); s.prop('pack', 'ls-backpack', 900, -90, scale=.8)
     s.attach('pack', 'dan2', 0, bone='lhand', mode='upright', anchor='top')
     s.away('daniel', 4.6)
     s.cam(4.6, [B_ - 7.2, 3.35, .25], [B_ + 3.0, 2.0, -.1], 52, to=[B_ - 6.2, 3.25, .25], dur=3.6)
@@ -237,14 +238,14 @@ def scene3():
     s.c('pack', 'fly', 9.65, to=[round(ax - .1 + CEN['ls-backpack']['cx'] * K, 2), 3.34, 1.78], dur=1.0, arc=.25)
     s.cam(11.6, [B_ + .9, 3.95, -.9], [ax, 3.45, 1.75], 42)
     # sits by the window
-    x, z = seatxz(B_, -.0 - .0, .97)
-    dx, dz = seatxz(B_, -.0, -.97)
-    wx, wz = seatxz(B_, -.0, -.97)
+    x, z = seatxz(B_, -.0 - .0, 1.05)
+    dx, dz = seatxz(B_, -.0, -1.05)
+    wx, wz = seatxz(B_, -.0, -1.05)
     s.person('dsit', DANIEL, B_ + 900, -70, 90)
     s.play('dsit', 0, 'sit_chair_idle_relaxed_01', 30, fade=0)
     s.away('dan2', 13.2); s.put('dsit', 13.2, wx, 0, wz, 90); s.away('bag', 13.2)
     s.cam(13.2, [B_ + 2.3, 3.0, .05], [wx, 2.0, wz + .2], 40, to=[B_ + 1.8, 2.9, -.1], dur=4.2)
-    s.prop('belt', 'ls-belt', 900, -95)
+    s.prop('belt', 'ls-belt', 900, -95); s.d['props'][-1]['clip'] = False   # a seatbelt lies on the body
     s.c('belt', 'set', 17.6, ch=dict(px=round(wx + .32, 2), py=1.22, pz=round(wz, 2)), dur=.02)
     s.cam(17.3, [wx + 1.9, 3.0, wz + 1.9], [wx + .2, 1.45, wz], 34)
     s.cam(19.3, [wx + 3.0, 2.8, wz + 1.6], [wx, 2.2, wz], 36, to=[wx + 2.7, 2.75, wz + 1.45], dur=4.6)
@@ -264,12 +265,11 @@ def scene4():
     s.prop('road', 'ls-highway', 0, 0)
     V = 9.0
     s.prop('bus', 'ls-cngbus', -110, 3.4); s.fly('bus', 0, 30, dx=V * 30, ease='linear')
-    s.prop('car1', 'sedan-car', -150, 3.6, face=90, raw=True); s.d['props'][-1]['at'] = [-150, -.0]; s.pos['car1'] = [-150, s.pos['car1'][1], -3.4]
-    s.d['props'][-1]['at'] = [-40, -3.4]; s.d['props'][-1]['face'] = 270; s.pos['car1'] = [-40, 0, -3.4]; s.fly('car1', 0, 30, dx=-240, ease='linear')
-    s.prop('car2', 'ls-taxi', -175, -3.3); s.fly('car2', 0, 30, dx=V * 30 + 90, ease='linear')
-    s.prop('truck', 'tipper-truck', 90, -3.4, face=270, raw=True); s.fly('truck', 0, 30, dx=-150, ease='linear')
+    s.prop('car1', 'sedan-car', -40, -5.0, face=270, raw=True); s.fly('car1', 0, 30, dx=-240, ease='linear')
+    s.prop('car2', 'ls-taxi', -175, -.35); s.fly('car2', 0, 30, dx=V * 30 + 90, ease='linear')
+    s.prop('truck', 'tipper-truck', 90, -5.0, face=270, raw=True); s.fly('truck', 0, 30, dx=-150, ease='linear')
     for i, (x, z) in enumerate(((-52, -9.6), (-46, -9.2), (-41, -9.8))):
-        s.person(f'mk{i}', ('female_adult_14', 'male_adult_08', 'female_adult_11')[i], x, z - 2.6, 0); s.play(f'mk{i}', 0, ('gestic_talk_neutral_01', 'work_table', 'gestic_presentation_left_01')[i], 30)
+        s.person(f'mk{i}', ('female_adult_14', 'male_adult_08', 'female_adult_11')[i], x, -9.6, 0); s.play(f'mk{i}', 0, ('gestic_talk_neutral_01', 'work_table', 'gestic_presentation_left_01')[i], 30)
     bx = lambda t: -110 + V * t
     # aerial, side tracking, front tracking
     s.cam(0, [bx(0) + 26, 17, 24], [bx(0) + 2, 1, -2], 48, to=[bx(5.6) + 14, 10, 20], dur=5.6, lto=[bx(5.6) + 2, 1.5, -2], ease='linear')
@@ -278,21 +278,21 @@ def scene4():
     B_ = 700
     interior(s, B_, 10.2, 14.8)
     passengers(s, B_, 30, skip=())
-    wx, wz = seatxz(B_, 0, -.97)
+    wx, wz = seatxz(B_, 0, -1.05)
     daniel(s, round(wx, 3), round(wz, 3), 90, pack=False); s.play('daniel', 0, 'sit_chair_idle_relaxed_01', 30, fade=0)
     s.prop('pack', 'ls-backpack', B_ - .7 * K, 1.78, y=3.34)
     s.cam(10.2, [wx + 2.7, 2.75, wz + 1.7], [wx, 2.15, wz], 32, to=[wx + 2.3, 2.7, wz + 1.5], dur=3.8)
     s.mood('daniel', 10, 'happy', 16); s.play('daniel', 11.0, 'sit_chair_idle_look_around', 4.0)
     s.cam(14.0, [wx + .2, 2.9, wz + 1.0], [wx + 3.5, 2.0, wz - 3.0], 56)                # POV: the scenery
     # the neighbour offers biscuits
-    px, pz = seatxz(B_, 0, -.55)
+    px, pz = seatxz(B_, 0, -.44)
     s.person('giver', 'female_adult_15', round(px, 3), round(pz, 3), 90, skin='brown'); s.play('giver', 0, 'sit_chair_idle_neutral_02', 17.0, fade=0)
     s.prop('biscuit', 'ls-biscuit', 900, -90)
     s.attach('biscuit', 'giver', 16.6, mode='upright', anchor='center')
     s.cam(16.6, [B_ + 2.6, 3.1, .75], [wx + .1, 2.0, wz + .45], 38)
     s.play('giver', 17.0, 'sit_chair_gestic_shrug_01', 5.0); s.face('giver', 17.2, wx + 2.0, wz)
     s.mood('giver', 17, 'happy', 6); s.say('giver', 17.6, 'You want some?', V_WOMAN)
-    s.say('daniel', 19.6, 'Ah, thank you!', V_DAN); s.play('daniel', 19.4, 'sit_chair_gestic_shrug_02', 3.0); s.mood('daniel', 19.4, 'laugh', 3)
+    s.say('daniel', 19.6, 'Ah, thank you!', V_DAN); s.play('daniel', 19.4, 'sit_chair_idle_neutral_02', 3.0); s.mood('daniel', 19.4, 'laugh', 3)
     s.c('biscuit', 'attach', 20.4, to='daniel', bone='rhand', mode='upright', anchor='center')
     s.cam(21.4, [wx + 3.1, 2.8, wz + 1.6], [wx, 2.05, wz + .2], 34)
     s.cam(23.2, [B_ + 8.6, 3.0, .5], [B_ + 7.0, 2.2, -1.1], 46)
@@ -315,20 +315,21 @@ def scene5():
     s.person('stocker', 'male_adult_09', 14.6, 4.4, 10, skin='dark'); s.play('stocker', 0, 'work_table', 30)
     s.person('photo1', 'female_adult_15', -14, -3.6, 200); s.person('photo2', 'male_adult_12', -11.8, -3.2, 215)
     s.play('photo1', 6, 'take_picture', 6, loop=False); s.play('photo2', 0, 'gestic_presentation_right_01', 30); s.play('photo1', 12, 'cell_phone_textmessage', 18)
-    s.person('parent', 'female_adult_11', 18, -2, 270); s.person('kid', 'male_child_01', 18.2, -.8, 270, skin='brown')
-    s.walk('parent', 2, (-2, -4.5), speed=1.5); s.walk('kid', 2, (-1.8, -3.4), speed=1.5)
+    s.prop('phone2', 'mobile-phone', 900, -90, scale=1.3, raw=True); s.attach('phone2', 'photo1', 6.0, bone='rhand', mode='palm', anchor='center')
+    s.person('parent', 'female_adult_11', 18, -4.2, 270); s.person('kid', 'male_child_01', 18.2, -5.2, 270, skin='brown')
+    s.walk('parent', 2, (-2, -4.3), speed=1.5); s.walk('kid', 2, (-1.2, -5.5), speed=1.5)
     s.person('attendant', 'male_adult_20', -4.6, 2.9, 180, acc=['cap'], skin='dark'); s.away('attendant', 0); s.put('attendant', 4.8, -4.6, 0, 2.9, 180); s.play('attendant', 4.9, 'work_mid', 25)
-    s.person('driver', 'male_adult_07', 30, -60, 0); s.person('worker', 'male_adult_11', 12.6, -2.6, 250, acc=['cap'], skin='dark')
+    s.person('driver', 'male_adult_07', 900, -60, 0); s.person('worker', 'male_adult_11', 12.6, -2.6, 250, acc=['cap'], skin='dark')
     s.put('driver', 5.4, 10.2, 0, -2.6, 90); s.play('driver', 5.5, 'gestic_talk_relaxed_01', 17.6); s.play('worker', 0, 'gestic_talk_relaxed_02', 30)
     # passengers step down one after another
-    for i, (av, t0, pts) in enumerate((('female_adult_17', 4.8, ((7, 4), (4, 9), (-1, 12.5))), ('male_adult_13', 6.0, ((8, 5), (13, 8.6))), ('female_adult_05', 7.2, ((6.4, 4.4), (2, 3.0), (-2.2, 2.8))), ('male_adult_16', 8.6, ((9, 4.6), (19, 3.0))))):
+    for i, (av, t0, pts) in enumerate((('female_adult_17', 4.8, ((6.9, 4.2), (4, 9), (-1, 12.5))), ('male_adult_13', 5.8, ((6.9, 4.2), (13, 8.6))), ('female_adult_05', 7.4, ((6.9, 3.8), (2, 3.2), (-2.2, 3.2))), ('male_adult_16', 8.5, ((6.9, 3.8), (13, 3.6), (19, 4.8))))):
         k = dict(hair='grey', elder=True) if i == 0 else {}
         s.person(f'p{i}', av, 600 + i * 8, -60, 0, **k); s.put(f'p{i}', t0, door[0], 0, door[1] - 1.0, 0)
-        e = s.walk(f'p{i}', t0 + .1, *pts, speed=1.7); s.play(f'p{i}', e + .1, ('idle_stretch_arms_01', 'idle_look_around_01', 'gestic_talk_neutral_03', 'idle_stretch_arms_01')[i], 30 - e - .1)
+        e = s.walk(f'p{i}', t0 + .1, *pts, speed=2.3 if i == 3 else 1.7); s.play(f'p{i}', e + .1, ('idle_stretch_arms_01', 'idle_look_around_01', 'gestic_talk_neutral_03', 'idle_stretch_arms_01')[i], 30 - e - .1)
     s.cam(0, [-2, 8.0, 27], [-7, 2, 0], 54, to=[2, 6.0, 23], dur=4.6, lto=[2, 2, 0])
-    daniel(s, 700, -60, 0, pack=False); s.put('daniel', 9.4, door[0], 0, door[1] - 1.0, 0); s.mood('daniel', 9.4, 'happy', 20)
+    daniel(s, 700, -60, 0, pack=False); s.put('daniel', 9.75, door[0], 0, door[1] - 1.0, 0); s.mood('daniel', 9.4, 'happy', 20)
     s.cam(4.6, [14.5, 3.8, 13], [4, 1.8, 1], 40, to=[12.5, 3.6, 12], dur=4.6)
-    e = s.walk('daniel', 9.6, (4.4, 4.6), speed=1.8)
+    e = s.walk('daniel', 9.9, (6.9, 4.2), (4.4, 4.6), speed=1.8)
     s.cam(9.4, [8.6, 3.0, 11], [5.4, 2.2, 3], 36)
     s.face('daniel', e, 6, 12); s.play('daniel', e + .1, 'idle_stretch_arms_01', 2.0, loop=False)
     s.play('daniel', e + 2.1, 'idle_look_around_01', .9)
@@ -344,7 +345,7 @@ def scene5():
     s.play('daniel', 19.2, 'documents_take', .9, loop=False); s.play('daniel', 20.0, 'drink_drinking', 1.6)
     s.cam(19.6, [-5.6, 3.2, 9.4], [-7.6, 2.5, 5.2], 32)
     s.prop('phone', 'mobile-phone', 900, -80, raw=True); s.face('daniel', 21.0, -7, 20); s.attach('water', 'daniel', 21.0, bone='lhand', mode='upright', anchor='center')
-    s.attach('phone', 'daniel', 21.0, bone='rhand', mode='follow', anchor='center'); s.play('daniel', 21.1, 'take_picture', 1.6, loop=False)
+    s.attach('phone', 'daniel', 21.0, bone='rhand', mode='palm', anchor='center'); s.play('daniel', 21.1, 'take_picture', 1.6, loop=False)
     s.cam(21.1, [-9.8, 3.3, 2.2], [-6.6, 2.5, 8.0], 42)                                  # over the shoulder, the landscape
     s.cam(22.6, [-7.2, 2.9, 9.2], [-7.6, 2.55, 5.2], 30)
     s.away('phone', 22.7); s.mood('daniel', 22.6, 'laugh', 2.4); s.say('daniel', 23.0, 'Omo, this life sweet!', V_DAN); s.play('daniel', 22.8, 'gestic_talk_excited_01', 1.9)
@@ -355,7 +356,7 @@ def scene5():
     e = s.walk('daniel', 26.2, (-3.9, 5.4), speed=2.9)
     s.c('water', 'detach', e); s.c('water', 'set', e + .01, ch=dict(px=-3.6, py=1.9, pz=5.7), dur=.02); s.c('water', 'fly', e + .05, to=[-3.2, .95, 6.2], dur=.35, arc=.4); s.c('water', 'set', e + .42, ch=dict(py=-20), dur=.02)
     s.put('daniel', 28.3, 4.4, 0, 3.4, 124)
-    s.walk('daniel', 28.35, (6.9, 1.6), speed=2.6)
+    s.walk('daniel', 28.35, (6.9, 3.3), (6.9, 1.4), speed=2.8)
     s.cam(28.3, [12.0, 3.8, 10.0], [5.6, 1.9, 2.4], 40)
     for i in range(4): s.away(f'p{i}', 27.0 + i * .02)
     return s.done()
@@ -368,12 +369,15 @@ def scene6():
     s.prop('city', 'ls-city')
     def drive(id, glb, x, z, dx, face, t=0, dur=14, raw=True):
         s.prop(id, glb, x, z, face=face, raw=raw); s.fly(id, t, dur, dx=dx, ease='linear')
-    drive('c1', 'ls-taxi', -40, 4.0, 90, 0, raw=False); drive('c2', 'sedan-car', 34, -4.0, -80, 270); drive('c3', 'danfo-bus', 62, -4.0, -92, 270)
-    drive('c4', 'sedan-car', -75, 4.0, 80, 90); drive('c5', 'keke-tricycle', 8, -4.0, -55, 270)
-    for i, (av, x, z, tx, tz) in enumerate((('female_adult_15', -11.2, -10, -11.2, 10), ('male_adult_16', -10.2, 10.5, -10.2, -10), ('female_adult_11', 11.4, -9.5, 11.4, 10.5), ('male_adult_08', 10.6, 11, 10.6, -10), ('male_adult_12', -24, -9.4, 4, -9.4), ('female_adult_10', 26, -10.6, -2, -10.6))):
+    def stop_at_lights(id, glb, x, z, x1, face, raw=True):
+        s.prop(id, glb, x, z, face=face, raw=raw); s.fly(id, 0, 3.4, dx=x1 - x)
+    stop_at_lights('c1', 'ls-taxi', -34, 4.0, -19, 0, raw=False); stop_at_lights('c4', 'sedan-car', -56, 4.0, -31, 90)
+    stop_at_lights('c2', 'sedan-car', 36, -4.0, 20, 270); stop_at_lights('c3', 'danfo-bus', 62, -4.0, 32, 270)
+    drive('c5', 'keke-tricycle', -18, -4.0, -40, 270)
+    for i, (av, x, z, tx, tz) in enumerate((('female_adult_15', -11.2, -10, -11.2, 10), ('male_adult_16', -10.2, 10.5, -10.2, -10), ('female_adult_11', 11.4, -9.5, 11.4, 10.5), ('male_adult_08', 10.6, 11, 10.6, -10), ('male_adult_12', -24, -7.7, 2, -7.7), ('female_adult_10', 24, -8.3, -1, -8.3))):
         s.person(f'w{i}', av, x, z, 0); s.walk(f'w{i}', 0, (tx, tz), speed=1.9)
-    s.prop('sstall', 'market-stall-umbrella', 16, -13, raw=True); s.person('svend', 'female_adult_14', 16, -14.4, 0, acc=['gele']); s.play('svend', 0, 'gestic_presentation_right_01', 30)
-    s.person('scust', 'male_adult_11', 17.8, -11.6, 210); s.play('scust', 0, 'gestic_talk_neutral_02', 30)
+    s.prop('sstall', 'market-stall-umbrella', 16, -13, raw=True); s.person('svend', 'female_adult_14', 16, -16.2, 0, acc=['gele']); s.play('svend', 0, 'gestic_presentation_right_01', 30)
+    s.person('scust', 'male_adult_11', 18.2, -10.0, 210); s.play('scust', 0, 'gestic_talk_neutral_02', 30)
     s.cam(0, [-55, 34, 46], [0, 4, -18], 50, to=[-16, 22, 34], dur=5.2, lto=[2, 3, -14], ease='linear')
     s.cam(5.2, [-18, 5, 10.5], [-9, 2.4, -6], 46, to=[-12, 4.6, 9.8], dur=2.6)
     s.cam(7.8, [24, 4.0, 2], [13, 2.2, -13], 44, to=[21, 3.8, 1], dur=2.0)
@@ -385,20 +389,20 @@ def scene6():
     s.person('tdriver', 'male_adult_12', P + 23.9, 1.0, 270); s.play('tdriver', 9.8, 'idle_waiting_01', 14)
     s.person('tm', 'male_adult_20', P - 8, 2.2, 60, acc=['cap'], skin='dark'); s.play('tm', 9.8, 'cmu_gesture_direct_traffic_wave_13_26', 20)
     s.person('tv', 'female_adult_07', P - 10, 5.5, 60, acc=['gele']); s.play('tv', 9.8, 'gestic_presentation_left_01', 20)
-    for i, (av, t0, pts) in enumerate((('female_adult_17', 13.6, ((P + 9.9, -1.2), (P + 6, 3.0), (P - 18, 4.0))), ('male_adult_13', 14.7, ((P + 9.9, -1.7), (P + 6, -1.5), (P - 9, -1.6))), ('female_adult_05', 15.7, ((P + 10.6, -1.6), (P + 14, -1.5), (P + 19, -5.0))))):
+    for i, (av, t0, pts) in enumerate((('female_adult_17', 13.6, ((P + 9.9, -1.2), (P + 6, 3.0), (P - 18, 4.0))), ('male_adult_13', 14.7, ((P + 9.9, -.8), (P + 6, -.6), (P - 9, -.8))))):
         k = dict(hair='grey', elder=True) if i == 0 else {}
         s.person(f'p{i}', av, 800 + i * 8, -60, 0, **k); s.put(f'p{i}', t0, P + 9.9, 0, -3.4, 0)
         s.prop(f'cs{i}', 'travel-suitcase', 850 + i, -60, raw=True); s.attach(f'cs{i}', f'p{i}', t0, mode='upright', anchor='top')
         s.walk(f'p{i}', t0 + .1, *pts, speed=1.7)
     s.cam(9.8, [P + 18, 6.5, 14], [P + 1, 1.6, -4], 44, to=[P + 16, 4.4, 9.5], dur=4.4, lto=[P + 9, 1.8, -2.6])
     daniel(s, 900, -90, 0); s.prop('bag', 'ls-bag', 900, -95); s.attach('bag', 'daniel', 0, mode='upright', anchor='top', bone='lhand')
-    s.put('daniel', 16.7, P + 9.9, 0, -3.5, 0); s.mood('daniel', 16, 'happy', 14)
-    e = s.walk('daniel', 16.8, (P + 10.2, 1.2), speed=2.0)
+    s.put('daniel', 16.7, P + 9.7, 0, -3.5, 0); s.mood('daniel', 16, 'happy', 14)
+    e = s.walk('daniel', 16.8, (P + 9.7, -.4), (P + 10.2, 1.2), speed=2.0)
     s.cam(15.8, [P + 13.1, 3.0, 7.4], [P + 9.9, 2.1, -.8], 38)
     s.face('daniel', e, P + 11.6, 8); s.play('daniel', e + .1, 'idle_stretch_arms_01', 1.4, loop=False)
     s.cam(18.6, [P + 12.2, 2.9, 6.2], [P + 10.2, 2.5, 1.2], 32)
     s.say('daniel', 19.2, "New city. New memories. Let's go!", V_DAN); s.play('daniel', 19.0, 'gestic_talk_excited_01', 2.6)
-    s.prop('phone', 'mobile-phone', 900, -80, raw=True); s.attach('phone', 'daniel', 20.5, bone='rhand', mode='follow', anchor='center')
+    s.prop('phone', 'mobile-phone', 900, -80, raw=True); s.attach('phone', 'daniel', 20.5, bone='rhand', mode='palm', anchor='center')
     s.face('daniel', 20.5, P + 10.2, 9); s.play('daniel', 20.4, 'cell_phone_textmessage', 2.3); s.ots(21.4, P + 10.2, 1.2, 0)
     s.away('phone', 22.7)
     s.put('daniel', 22.75, P + 16.6, 0, 3.6, 90)                         # cut: he is nearly at the taxi
@@ -437,7 +441,7 @@ def scene7():
     s.person('tdriver', 'male_adult_12', -30 + .4 * K, 4.0 - .4 * K, 90); s.put('tdriver', 0, -30 + .4 * K, -.16, 4.0 - .4 * K, 90)
     s.play('tdriver', 0, 'sit_chair_idle_neutral_01', 15, fade=0); s.fly('tdriver', .05, 14.95, dx=V * 14.95, ease='linear')
     for i, (av, x, tx) in enumerate((('female_adult_15', -14, 6), ('male_adult_16', 22, 4), ('female_adult_11', 34, 48))):
-        z = -13.4 if i == 1 else -12
+        z = -13.4 if i == 1 else -11.2
         s.person(f'w{i}', av, x, z, 0); s.walk(f'w{i}', 0, (tx, z), speed=1.6)
     cx = lambda t: -30 + V * t
     s.mood('daniel', 0, 'happy', 15)
