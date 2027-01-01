@@ -53,6 +53,38 @@ function segmentHits(o, a, b) {
   ray.origin.copy(la); ray.direction.copy(lb).sub(la).divideScalar(len);
   return crossings(o, len, false) > 0;
 }
+// the triangles of a mesh that lie inside `region`, in world space
+function trisIn(m, region) {
+  const g = m.mesh.geometry, p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, out = [], tb = new THREE.Box3();
+  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i + 2 < n; i += 3) {
+    for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(m.mesh.matrixWorld);
+    if (tb.setFromPoints(v).intersectsBox(region)) { out.push([v[0].clone(), v[1].clone(), v[2].clone()]); if (out.length >= 600) break; }
+  }
+  return out;
+}
+// do two meshes cut through each other? Edges of one against triangles of the other, only where their boxes overlap.
+// The overlap is shrunk by a few millimetres so that resting contact is not a hit.
+function meshHit(a, b) {
+  const region = a.box.clone().intersect(b.box); if (region.isEmpty()) return false;
+  const size = region.getSize(new THREE.Vector3()); if (Math.min(size.x, size.y, size.z) < 0.03 * U) return false;
+  region.min.y = Math.max(region.min.y, 0.1 * U);            // tyres and feet settling into the road are not a hit
+  if (region.isEmpty()) return false;
+  region.expandByScalar(-0.012 * U);
+  const A = trisIn(a, region), B = trisIn(b, region), d = new THREE.Vector3(), q = new THREE.Vector3(), r = new THREE.Ray();
+  const cuts = (from, into) => from.some((t) => [0, 1, 2].some((k) => {
+    const s = t[k], e = t[(k + 1) % 3], len = d.subVectors(e, s).length(); if (len < 1e-6) return false;
+    r.origin.copy(s); r.direction.copy(d).divideScalar(len);
+    return into.some((u) => r.intersectTriangle(u[0], u[1], u[2], false, q) && q.distanceTo(s) < len && region.containsPoint(q));
+  }));
+  return cuts(A, B) || cuts(B, A);
+}
+// the finger bones of one hand as short segments
+function fingers(rig, side) {
+  const hand = rig._clipBones && rig._clipBones[side === 'l' ? 'lh' : 'rh'], out = [];
+  if (hand) hand.traverse((n) => { if (n !== hand && n.isBone && n.parent.isBone && /finger/i.test(n.name)) out.push([new THREE.Vector3().setFromMatrixPosition(n.parent.matrixWorld), new THREE.Vector3().setFromMatrixPosition(n.matrixWorld)]); });
+  return out;
+}
 function inside(o, pt) {                                                      // swallowed whole by a closed shape
   if (!o.box.containsPoint(pt)) return false;
   ray.origin.copy(pt).applyMatrix4(o.inv); ray.direction.set(0.0137, 1, 0.0071).normalize();
@@ -78,24 +110,38 @@ export async function clipCheck(api, { from = 0, to, fps = 6, budgetMs = 20000, 
   const props = p.objects.filter((o) => o.glb && !o.phantom && !FLAT.test(o.glb) && o.clip !== false);
   const seated = (id) => (p.seats || []).some((s) => s.who === id);
   const sitting = (id, t) => { let c = ''; for (const e of (p.clips && p.clips[id]) || []) if (e.t <= t + 1e-6) c = e.clip; return /^sit/.test(c); };
-  const held = (prop, who) => (p.attach || []).some((a) => a.who === prop && a.to === who);
   // a carried prop always touches the hand(s) holding it: those limbs are not clipping
   const gripOf = (prop, who, t) => (p.carries || []).find((c) => c.prop === prop && c.who === who && t >= c.t && (c.t1 == null || t <= c.t1 + (c.blend ?? 0.45)));
   const gripArm = (c, j) => !!c && (c.hand === 'both' ? /^[lr](fa|h)$/ : c.hand === 'l' ? /^l(fa|h)$/ : /^r(fa|h)$/).test(j);
-  const found = new Map(), prev = new Map();
+  const found = new Map();
+  // who is holding this prop at time t (attach list), and which hand
+  const holding = (prop, t) => { let c = null; for (const a of p.attach || []) if (a.who === prop && (a.t || 0) <= t + 1e-6 && (!c || (a.t || 0) >= (c.t || 0))) c = a; return c && c.to ? c : null; };
+  // things that get carried or moved: checked triangle by triangle against everything, moving or not
+  const mobile = new Set([...(p.attach || []).map((a) => a.who), ...(p.carries || []).map((c) => c.prop), ...Object.keys(p.tracks || {})]);
+  const partOf = (a, b) => (p.objects.find((o) => o.id === a) || {}).partOf === b || (p.objects.find((o) => o.id === b) || {}).partOf === a;
   const add = (who, what, t, at) => { const k = who + '|' + what, l = found.get(k) || found.set(k, []).get(k), last = l[l.length - 1]; if (last && t - last.b <= 1.6 / fps) last.b = t; else l.push({ who, what, a: t, b: t, at }); };
   let t = from, n = 0, covered = from;
   for (; t <= end + 1e-6; t += 1 / fps) {
     api.seek(t, true);
     const meshes = []; for (const o of props) { const rg = stage.rigs.get(o.id); if (rg && rg.root.visible) meshes.push(...meshesOf(rg, o.id)); }
-    const people = []; for (const o of actors) { const rg = stage.rigs.get(o.id); if (rg && rg.root.visible) people.push({ id: o.id, s: skeleton(rg) }); }
+    const people = []; for (const o of actors) { const rg = stage.rigs.get(o.id); if (rg && rg.root.visible) people.push({ id: o.id, s: skeleton(rg), rig: rg }); }
     for (const a of people) {
       const s = a.s, low = Object.values(s).reduce((m, v) => Math.min(m, v.y), Infinity);
       if (low < -0.06 * U) add(a.id, 'the floor', t);
       for (const m of meshes) {
         const glb = p.objects.find((o) => o.id === m.id).glb;
         // a rider touches his bike, and a sitting passenger his car: that is contact, not passing through
-        if (held(m.id, a.id) || (seated(a.id) && /car|ferrari|^kv-/.test(glb)) || (sitting(a.id, t) && /bike|bicycle|okada|keke|taxi/.test(glb))) continue;
+        const att = holding(m.id, t);
+        if (att && att.to === a.id) {            // in the hand: fingers must not stick through it, nor must it sink into the body
+          const side = /^l/i.test(att.bone || 'rhand') ? 'l' : 'r';
+          // the topmost part of a hanging thing is its handle: fingers close round it by design
+          const top = att.anchor === 'top' ? Math.max(...meshes.filter((o) => o.id === m.id).map((o) => o.box.max.y)) : null, handle = top != null && m.box.max.y > top - 0.01 * U;
+          if (!handle && fingers(a.rig, side).some(([u, v]) => segmentHits(m, u, v))) add(a.id, m.id, t, { part: side + ' fingers', mesh: m.part });
+          const own = SEGS.find(([i, j]) => !new RegExp('^' + side + '(ua|fa|h)$').test(j) && s[i] && s[j] && segmentHits(m, s[i], s[j]));
+          if (own) add(a.id, m.id, t, { part: own[0] + '-' + own[1], mesh: m.part });
+          continue;
+        }
+        if ((seated(a.id) && /car|ferrari|^kv-/.test(glb)) || (sitting(a.id, t) && /bike|bicycle|okada|keke|taxi/.test(glb))) continue;
         const grip = gripOf(m.id, a.id, t);
         const seg = SEGS.find(([i, j]) => !gripArm(grip, j) && s[i] && s[j] && segmentHits(m, s[i], s[j]));
         const swallowed = !seg && ((s.pelvis && inside(m, s.pelvis)) ? 'pelvis' : (s.head && inside(m, s.head)) ? 'head' : '');
@@ -107,8 +153,16 @@ export async function clipCheck(api, { from = 0, to, fps = 6, budgetMs = 20000, 
       if (!A.pelvis || !B.pelvis || A.pelvis.distanceTo(B.pelvis) > 2.5 * U) continue;
       if (SEGS.some(([a, b, r]) => SEGS.some(([c, d, r2]) => A[a] && A[b] && B[c] && B[d] && segDist(A[a], A[b], B[c], B[d]) < (r + r2) * U * 0.7))) add(people[i].id, people[j].id, t);
     }
-    const moved = meshes.filter((m) => { const k = m.mesh.uuid, q = prev.get(k); prev.set(k, m.m); return q && m.m.some((v, i) => Math.abs(v - q[i]) > 0.01); });
-    for (const m of moved) for (const o of meshes) if (o.id !== m.id && m.box.intersectsBox(o.box) && edges(m.box).some(([a, b]) => segmentHits(o, a, b))) add(m.id, o.id, t);
+    const pairs = new Set();
+    for (const m of meshes) {
+      if (!mobile.has(m.id)) continue;
+      for (const o of meshes) {
+        if (o.id === m.id || partOf(m.id, o.id) || found.get(m.id + '|' + o.id)?.at(-1)?.b === t || found.get(o.id + '|' + m.id)?.at(-1)?.b === t) continue;
+        const key = m.mesh.uuid < o.mesh.uuid ? m.mesh.uuid + o.mesh.uuid : o.mesh.uuid + m.mesh.uuid;
+        if (pairs.has(key)) continue; pairs.add(key);
+        if (meshHit(m, o)) add(m.id, o.id, t);
+      }
+    }
     covered = t;
     if (signal && signal.aborted) break;
     if (++n % (signal ? 1 : 4) === 0) { if (onProgress) onProgress((t - from) / Math.max(0.001, end - from)); await sleep(); if (Date.now() - started > budgetMs) break; }

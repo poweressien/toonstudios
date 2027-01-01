@@ -83,6 +83,7 @@ export function addObject(p, spec) {
   if (spec.color) o.color = spec.color;
   if (spec.body) o.body = spec.body;
   if (spec.clip === false) o.clip = false;   // part of the building it sits in: not a collision
+  if (spec.partOf) o.partOf = spec.partOf;   // a lid on its car, a door on its frame: they touch by design
   if (spec.solid != null) o.solid = !!spec.solid; if (spec.r != null) o.r = +spec.r;   // solid:true = people walk AROUND it (r = radius in metres, default 0.6)
   if (spec.phys) o.phys = typeof spec.phys === 'object' ? JSON.parse(JSON.stringify(spec.phys)) : { mode: 'dynamic' };
   p.objects.push(o);

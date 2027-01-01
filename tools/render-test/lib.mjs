@@ -9,6 +9,7 @@ export async function launch({ site = process.env.SITE || path.resolve('../../si
   const srv = http.createServer((q, r) => { let f = path.join(site, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Access-Control-Allow-Origin': '*' }); r.end(d); } }); }).listen(port);
   const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), headless: 'shell', args: [...chromium.args, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--window-size=1280,900'], defaultViewport: { width: 1280, height: 900 } });
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => { window.__noAutoCheck = true; });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
   await page.goto(`http://localhost:${port}/ToonStudio.html`, { waitUntil: 'load', timeout: 60000 });

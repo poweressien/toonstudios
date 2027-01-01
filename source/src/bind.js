@@ -130,11 +130,28 @@ function attachedPose(project, rig, cur, time) {
   }
   if (cur.mode === 'palm') {                  // a phone, card or ticket: lies on the open hand with its face turned to the holder's eyes
     const side = /^l/i.test(cur.bone || 'rhand') ? 'l' : 'r', tip = findBone(body.model, side + ' finger2') || findBone(body.model, side + ' finger1'), head = findBone(body.model, 'head');
-    const c = p.clone(); if (tip) c.lerp(tip.getWorldPosition(new THREE.Vector3()), 0.9);
+    const c = p.clone(); if (tip) c.lerp(tip.getWorldPosition(new THREE.Vector3()), 0.6);
     const n = (head ? head.getWorldPosition(new THREE.Vector3()) : c.clone().add(_y)).sub(c).normalize();           // screen (+y of the model)
     const up = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize(), z = up.negate(), x = new THREE.Vector3().crossVectors(n, z);
     const q2 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, z));
-    return { wq: q2, wp: c.addScaledVector(n, (0.035 + off[1]) * sc) };
+    // rest it ON the hand: lift it clear of the highest finger or thumb joint, so no finger ever pokes through
+    let top = 0; const hand = findBone(body.model, side + ' hand'), at = new THREE.Vector3();
+    if (hand) hand.traverse((b) => { if (b.isBone) top = Math.max(top, at.setFromMatrixPosition(b.matrixWorld).sub(c).dot(n)); });
+    return { wq: q2, wp: c.addScaledVector(n, top + (0.018 + off[1]) * sc) };
+  }
+  // a bag or case hangs from the knuckles, not from the wrist, so the hand closes on its handle instead of sinking into it
+  const grip = cur.anchor === 'top' && /hand/i.test(cur.bone || 'rhand') && findBone(body.model, (/^l/i.test(cur.bone || 'rhand') ? 'l' : 'r') + ' finger21');
+  if (grip) { grip.getWorldPosition(p); p.y -= needH() * 0.08 - 0.02 * sc; }
+  // a bottle or packet sits in front of the fingers, not through them (there is no curled-finger pose)
+  if (cur.anchor === 'center' && /hand/i.test(cur.bone || 'rhand') && !cur.carry) {
+    const hand = findBone(body.model, (/^l/i.test(cur.bone || 'rhand') ? 'l' : 'r') + ' hand'), mid = hand && findBone(body.model, (/^l/i.test(cur.bone || 'rhand') ? 'l' : 'r') + ' finger2');
+    if (mid) {
+      if (rig._half == null) { rig.root.updateMatrixWorld(true); const z = new THREE.Box3().setFromObject(rig.root).getSize(new THREE.Vector3()); rig._half = Math.min(z.x, z.z) / 2; }
+      mid.getWorldPosition(p);
+      const f = new THREE.Vector3(Math.sin(body.root.rotation.y), 0, Math.cos(body.root.rotation.y)), at = new THREE.Vector3(); let reach = 0;
+      hand.traverse((b) => { if (b.isBone) reach = Math.max(reach, at.setFromMatrixPosition(b.matrixWorld).sub(p).dot(f)); });
+      p.addScaledVector(f, reach + rig._half + 0.008 * sc);
+    }
   }
   const yaw = body.root.rotation.y, rot = Array.isArray(cur.rot) ? (cur.rot[1] || 0) : (cur.rot || 0), [dx, dz] = rotY(off[0] * sc, off[2] * sc, yaw);
   return { wq: new THREE.Quaternion().setFromAxisAngle(_y, yaw + rot * D), wp: new THREE.Vector3(p.x + dx, p.y + off[1] * sc + anchorOf(cur.anchor), p.z + dz) };

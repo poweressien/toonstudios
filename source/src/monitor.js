@@ -130,6 +130,7 @@ export function initMonitor(api) {
     if (!S.film || scan) return;
     show();
     const p = S.project;
+    if (window.__noAutoCheck) return;                        // automated tests drive the stage themselves
     if (S.playing || S.exporting || document.hidden || !document.querySelector('#modal').hidden || Date.now() - lastInput < 4000 || aiAt) return;
     if (pendingModels() || (S.voice && S.voice.state === 'preparing')) return;
     if (!p || blocked.has(p) || stored(p) || !p.objects.some((o) => o.avatar || o.glb)) return;
