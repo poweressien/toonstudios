@@ -15,7 +15,8 @@ import { applyImpact, coverAmount } from './combat.js';
 import { captureRest, applyMocap } from './mocap.js';
 import { speechState } from './speech.js';
 import { getTune } from './tune.js';
-import { shapeBody } from './shape.js';
+import { shapeBody, isChild } from './shape.js';
+import { applyLively, lifeAt, isLively } from './lively.js';
 import { repaintActor, addAccessories } from './wardrobe.js';
 import { applyGroove } from './groove.js';
 import { applyLook, applyReach, applyCarry, applySeatLegs, twoBone, bonesOf, facing } from './ik.js';
@@ -296,6 +297,7 @@ export function buildActor(o) {
         const gc = gait(cur), gp = w < 1 ? gait(prev) : 0;          // faded with the clips, so starting and stopping never pops
         if (gc || gp) straighten(model, root, gc || gp, (gc ? w : 0) + (gp ? 1 - w : 0)); applyBody(model, root, project, o.id, time, { legs: o.legs }); applyCarry(model, root, project, o.id, time, 1 - Math.min(1, pose.seated || 0)); if (pose.seated > 0.01) applySeatLegs(model, root, project, o, time); applyCrouch(model, root, project, o.id, time, coverAmount(project, o.id, time)); applyClimb(model, root, project, o.id, time); applyImpact(model, root, project, o.id, time); applyReach(model, root, project, o.id, time); applyFlinch(model, root, project, o.id, time); applyFists(model, project, o.id, time); applyLook(model, root, project, o.id, time); applyGroove(model, root, project, o.id, time, pose.seated || 0); keepHandsIn(model, root, project, o.id, time, pose.seated || 0); applyMocap(model, project, o.id, time); applyGun(model, root, project, o.id, time); applyRagdoll(model, root, project, o.id, time); } catch (e) { if (rig._ikErr !== e.message) { rig._ikErr = e.message; console.warn('IK error (' + o.id + '): ' + e.message); } }
 
+      try { applyLively(model, root, project, o, pose, time, isChild(o.avatar)); } catch (e) { if (rig._liveErr !== e.message) { rig._liveErr = e.message; console.warn('lively (' + o.id + '): ' + e.message); } }
       if (fl) {                                                          // limbs flop and settle
         const amp = (fl.e.flail ?? 1) * Math.exp(-fl.u * 1.3) * (fl.ang > 0.02 ? 1 : 0);
         model.traverse((n) => { if (!n.isBone || !/(upperarm|forearm|thigh|calf|spine|neck|head)$/i.test(n.name || '')) return;
@@ -320,6 +322,10 @@ export function buildActor(o) {
         if (e.who !== o.id || !MOODS[e.mood] || time < e.t || time > e.t + e.dur + 0.5) continue;
         const w = Math.min(1, (time - e.t) / 0.25, Math.max(0, (e.t + e.dur + 0.25 - time) / 0.25)) * (e.w ?? 1);
         if (w > 0) for (const [k, v] of Object.entries(MOODS[e.mood])) setMorph(k, v * w);
+      }
+      if (isLively(project) && !sp) {                          // a face that is never blank
+        const L = lifeAt(o.id, time);
+        for (const [n, v] of [['MouthSmileLeft', L.smile], ['MouthSmileRight', L.smile], ['BrowOuterUpLeft', L.brow * 0.5], ['BrowOuterUpRight', L.brow * 0.5], ['BrowInnerUp', L.brow * 0.35]]) for (const m of morphMeshes) { const i = m.by[n.toLowerCase()]; if (i !== undefined) m.mesh.morphTargetInfluences[i] = Math.min(1, m.mesh.morphTargetInfluences[i] + v); }
       }
       const F = getTune(project, 'face', o.id) || getTune(project, 'face', o.avatar);   // saved in Face Lab
       if (F) {

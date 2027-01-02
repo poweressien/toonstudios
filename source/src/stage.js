@@ -17,6 +17,7 @@ import { activeBackdrop, fitTexture } from './video.js';
 import { actionTime } from './timewarp.js';
 import { liveShot, focusAt } from './cine.js';
 import { Dof } from './dof.js';
+import { styleOf, isLively } from './lively.js';
 import { separate } from './collide.js';
 import { applySeats, applyCarries, carriedAt, applyVehicle } from './attach.js';
 import { physicsReady, collectBodies, simulate, applySim } from './physics.js';
@@ -254,7 +255,7 @@ export class Stage {
     }
     if (this.breakT && this.breakT.size) for (const [id, bt] of this.breakT) { const rg = this.rigs.get(id); if (rg) { const vis = !(this.sim && time >= bt - 1e-6); rg.root.visible = vis; if (rg.shadow) rg.shadow.visible = vis; } }   // the intact prop is gone once it has broken
     applyFrags(this, this.sim, time);
-    const styled = !!resolveLook(project.style);        // toon style (look.js) owns shadows, lights and tone when it is on
+    const styled = !!resolveLook(styleOf(project));        // toon style (look.js) owns shadows, lights and tone when it is on
     if (!styled && this.toon.cur) this.toon._disable();
     this.applyQuality(project, styled);
     for (const id of applyAttachments(project, this.rigs, time)) { const r = this.rigs.get(id); if (r && r.shadow) r.shadow.visible = false; }   // carried props: no ground shadow
@@ -315,6 +316,10 @@ export class Stage {
     }), time);
     this.toon.render(project, time, cam);
     this.focus = project.focus ? focusAt(this, project, time, cam.position) : null;
+    if (!project.focus && isLively(project) && !opts.sharp) {                  // lens: on close and medium shots the background softens
+      const d = Math.hypot(cp.cx - cp.tx, cp.cy - cp.ty, cp.cz - cp.tz), blur = 0.18 * Math.max(0, Math.min(1, (20 - d) / 8));
+      if (blur > 0.01) this.focus = { dist: d, blur };
+    }
     if (this.focus) (this.dof || (this.dof = new Dof(this.renderer))).render(this.scene, cam, this.focus.dist, this.focus.blur, this.dofDebug);
   }
 

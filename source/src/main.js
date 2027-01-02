@@ -619,6 +619,14 @@ function modal(html, wide) { $('#modalBox').className = wide ? 'wide' : ''; $('#
 function closeModal() { $('#modal').hidden = true; $('#modalBox').innerHTML = ''; }
 $('#modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal' && !S.exporting) closeModal(); });
 
+// one switch for the whole film: the lively cartoon pass (lively.js)
+const livelyBtn = document.createElement('button');
+const livelyLabel = () => { livelyBtn.textContent = 'Lively: ' + (S.project && S.project.lively === false ? 'off' : 'on'); };
+livelyBtn.title = 'Cartoon look and living characters, for every scene'; livelyBtn.textContent = 'Lively: on';
+livelyBtn.onclick = () => { const on = S.project.lively === false; for (const p of S.scenes && S.scenes.length ? S.scenes : [S.project]) p.lively = on; livelyLabel(); stage.rebuild(S.project); frame(); autosave(); };
+$('#btnScript').before(livelyBtn);
+$('#btnScript').addEventListener('pointerenter', livelyLabel); livelyBtn.addEventListener('pointerenter', livelyLabel);
+
 $('#btnScript').onclick = () => {
   const motions = Object.keys(MOTIONS).join(', '), pm = Object.keys(PROP_MOTIONS).join(', ');
   modal(`<h2>Scene Script</h2>

@@ -2,6 +2,7 @@
 // warm key / cool rim lighting and a cinematic grade (tone curve, vignette, film grain, widescreen bars).
 // Switch it on per scene or for the whole film:   "style": "badguys"   (or an object that overrides single values, see PRESETS)
 // It is applied inside Stage.render, so the editor preview, screenshots and MP4 export all agree.
+import { styleOf } from './lively.js';
 import * as THREE from 'three';
 
 export const PRESETS = {
@@ -184,11 +185,13 @@ export class Look {
         mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => toToon(m, L)) : toToon(mesh.material, L);
         mesh.castShadow = L.shadows; mesh.receiveShadow = L.shadows;
         const mats = [].concat(mesh.material), transparent = mats.some((m) => m && m.transparent && m.opacity < 0.9);
-        if (px > 0 && !transparent && !mesh.userData.__noOutline) {
+        const cut = [].concat(mesh.userData.__origMat).map((m) => !!(m && (m.alphaTest > 0 || m.transparent || m.alphaMap)));   // hair cards, lashes: a line round them paints the whole card
+        if (px > 0 && !transparent && !cut.every(Boolean) && !mesh.userData.__noOutline) {
           const mat = new THREE.MeshLambertMaterial({ color: 0x000000, side: THREE.BackSide });
           mat.color.set(L.outline.color); mat.emissive = new THREE.Color(L.outline.color); mat.emissiveIntensity = 1;
           const u = { value: new THREE.Vector2() }; mat.userData.u = u; mat.onBeforeCompile = (sh) => OUTLINE_VERT_PATCH(sh, u);
-          const line = mesh.isSkinnedMesh ? new THREE.SkinnedMesh(mesh.geometry, mat) : new THREE.Mesh(mesh.geometry, mat);
+          const skins = Array.isArray(mesh.material) && cut.some(Boolean) ? cut.map((c) => { if (!c) return mat; const none = mat.clone(); none.visible = false; none.userData.u = u; return none; }) : mat;
+          const line = mesh.isSkinnedMesh ? new THREE.SkinnedMesh(mesh.geometry, skins) : new THREE.Mesh(mesh.geometry, skins);
           if (mesh.isSkinnedMesh) { line.bind(mesh.skeleton, mesh.bindMatrix); }
           if (mesh.morphTargetInfluences) { line.morphTargetInfluences = mesh.morphTargetInfluences; line.morphTargetDictionary = mesh.morphTargetDictionary; }
           line.userData.__outline = true; line.userData.src = mesh; line.frustumCulled = false; line.renderOrder = mesh.renderOrder;
@@ -231,7 +234,7 @@ export class Look {
   }
 
   render(project, time, cam) {
-    const st = this.stage, r = st.renderer, L = resolveLook(project.style);
+    const st = this.stage, r = st.renderer, L = resolveLook(styleOf(project));
     if (!L) { if (this.cur) this._disable(); r.render(st.scene, cam); return; }
     const key = JSON.stringify(L);
     if (key !== this.key) { if (this.cur) { for (const rig of st.rigs.values()) this._restoreRig(rig); } this._enable(L); this.cur = L; st.scene.traverse((n) => { if (n.isMesh && n.material) for (const m of [].concat(n.material)) m.needsUpdate = true; }); if (st.setGroup) st.setGroup.userData.__looked = false; }

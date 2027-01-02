@@ -1,3 +1,4 @@
+import { blurOf } from './lively.js';
 import { seekExact } from './video.js';
 // Film = several scenes (each one a normal ToonStudio project) played back to back and exported as ONE video.
 // S.project is always the scene being edited; S.scenes[S.sceneIdx] points at it.
@@ -69,7 +70,7 @@ export function initFilm(api) {
       const comp = document.createElement('canvas'); comp.width = W; comp.height = H; const cx = comp.getContext('2d');
       const draw = async (i) => {
         let s = starts.length - 1; while (starts[s] > i) s--;
-        const p = scenes[s], f = i - starts[s], cine = p.quality === 'cinema', ss = cine ? 2 : 1, nb = p.motionBlur > 0 ? Math.min(8, Math.max(2, Math.round(p.motionBlur * 8))) : cine ? 4 : 1;
+        const p = scenes[s], f = i - starts[s], cine = p.quality === 'cinema', ss = cine ? 2 : 1, nb = blurOf(p) > 0 ? Math.min(8, Math.max(2, Math.round(blurOf(p) * 8))) : cine ? 4 : 1;
         if (s !== cur) { cur = s; stage.rebuild(p); stage.setSize(W * ss, H * ss); await Promise.allSettled([...kit.gltf.values()]); await sleep(120); await stage.ensurePhysics(p); }
         const t = frameTime(p, f); await seekExact(p, t);
         const fade = p.fade; let a = 0;

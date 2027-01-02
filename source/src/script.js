@@ -26,6 +26,7 @@ import { expandStreet } from './street.js';
 import { kit } from './kit.js';
 import { expandAssets } from './library.js';
 import { addActing } from './acting.js';
+import { addGlances } from './lively.js';
 import { entryDur, estDur } from './speech.js';
 
 function camVals(c) {
@@ -62,6 +63,7 @@ export function runScript(script) {
   if (script.height) p.height = script.height;
   if (script.footsteps) p.footsteps = ['concrete', 'gravel', 'wood'].includes(script.footsteps) ? script.footsteps : 'concrete';   // automatic footsteps on walk/run: true | "wood" | "gravel" | "concrete"
   if (script.twos != null) p.twos = !!script.twos;
+  if (script.lively != null) p.lively = !!script.lively;
   if (script.style) p.style = script.style;    // toon film style: "badguys" | "night" | "storybook" | {preset, outline, grade, widescreen...}  (film level or per scene). Separate from "look" (sky/fog).
   if (Array.isArray(script.fade)) p.fade = [+script.fade[0] || 0, +script.fade[1] || 0];     // [fade in s, fade out s] (to black, in exports)
   if (['draft', 'standard', 'cinema'].includes(script.quality)) p.quality = script.quality;      // render level
@@ -418,6 +420,7 @@ export function runScript(script) {
   }
   delete p.cursors;
   if (script.acting !== false) addActing(p, script.cast || [], p.duration, (e) => entryDur(e) || estDur(e.text));
+  if (script.acting !== false) addGlances(p, script.cast || [], p.duration);
   addGetUps(p);
   try { warnings.push(...motionCheck(p)); } catch (e) { warnings.push('motion check failed: ' + e.message); }
   p.warnings = warnings;
