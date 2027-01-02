@@ -1,4 +1,6 @@
 import { ZipWriter } from './zip.js';
+import { bake } from './tune.js';
+
 import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.mjs';
 
 function save(blob, name) {
@@ -163,12 +165,12 @@ export async function exportMP4(stage, project, onProgress, signal, au = {}, fil
 }
 
 export function saveFilm(scenes, idx, source) {
-  const clean = scenes.map((p) => { const c = { ...p }; delete c.warnings; return c; });
+  const clean = scenes.map((p) => { const c = { ...bake(p) }; delete c.warnings; return c; });
   save(new Blob([JSON.stringify({ format: 'toonfilm', idx, scenes: clean, ...(source ? { source } : {}) }, null, 1)], { type: 'application/json' }), `${safeName(scenes[0].name)}_film.toon.json`);
 }
 
 export function saveProject(project) {
-  const clean = { ...project };
+  const clean = { ...bake(project) };
   delete clean.warnings;
   save(new Blob([JSON.stringify(clean, null, 1)], { type: 'application/json' }), `${safeName(project.name)}.toon.json`);
 }

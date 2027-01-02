@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create a human</title>
+<style>body{margin:0;display:flex;height:100dvh;background:#17181a;color:#eee;font:13px system-ui}#v{flex:1;min-width:0}#ui{width:250px;overflow:auto;padding:8px}
+label{display:flex;gap:6px;align-items:center;margin:3px 0}label span{width:66px}label input,label select{flex:1;min-width:0}button,select{background:#34363a;color:#eee;border:0;border-radius:6px;padding:6px;margin:2px}
+@media(max-width:600px){body{flex-direction:column}#ui{width:auto;height:45dvh}}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head>
+<body><div id="v"></div><div id="ui"><label><span>Base</span><select id="who"><option>woman</option><option>man</option></select></label><div id="ctl"></div>
+<input id="name" placeholder="Character name"><button id="save">Save</button><select id="saved"></select><button id="del">Delete</button><button id="glb">Export GLB</button><button id="json">Export JSON</button><label><span>Import</span><input type="file" id="imp" accept=".json"></label><p id="msg">Loading…</p></div>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=i=>document.getElementById(i),R=new T.WebGLRenderer({antialias:true});$('v').append(R.domElement);
+const S=new T.Scene();S.background=new T.Color('#2a2d31');S.add(new T.HemisphereLight('#fff','#776',2.4));const d=new T.DirectionalLight('#fff',1.6);d.position.set(1,2,3);S.add(d);
+const C=new T.PerspectiveCamera(30,1,.05,50);C.position.set(0,1,4.2);const O=new OrbitControls(C,R.domElement);O.target.set(0,.85,0);O.update();
+new ResizeObserver(()=>{const w=$('v').clientWidth,h=$('v').clientHeight;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix();}).observe($('v'));R.setAnimationLoop(()=>R.render(S,C));
+let model,st,parts={};
+const fresh=w=>({who:w,shape:{},hair:'hair/'+(w==='man'?'short02':'long01'),full:'clothes/'+(w==='man'?'male':'female')+'_casualsuit01',top:'',bottom:'',feet:'clothes/shoes0'+(w==='man'?2:3),colour:{}});
+function apply(){for(const [id,o] of Object.entries(parts)){const slot=o.userData.slot;o.visible=['skin','eyes','eyebrows','eyelashes'].includes(slot)||[st.hair,st.full,st.top,st.bottom,st.feet].includes(id);
+ const meshes=o.isMesh?[o]:o.children;meshes.forEach((m,i)=>{const dict=m.morphTargetDictionary;for(const n in dict){const v=st.shape[n.slice(0,-1)]||0;m.morphTargetInfluences[dict[n]]=Math.max(0,n.endsWith('+')?v:-v);}
+  const key=slot==='skin'?(i===0?'skin':'underwear'):slot==='hair'?'hair':slot;if(key==='underwear'){m.material.polygonOffset=true;m.material.polygonOffsetFactor=-1;}m.userData.c??=m.material.color.clone();m.material.color.copy(st.colour[key]?new T.Color(st.colour[key]):m.userData.c);});}}
+function row(label,el){const l=document.createElement('label');l.innerHTML='<span></span>';l.firstChild.textContent=label;l.append(el);$('ctl').append(l);return el;}
+function controls(){$('ctl').replaceChildren();
+ for(const [slot,n] of [['hair','Hair'],['full','Outfit'],['top','Top'],['bottom','Trousers'],['feet','Shoes']]){const s=document.createElement('select');s.add(new Option('None',''));
+  for(const [id,o] of Object.entries(parts))if(o.userData.slot===slot)s.add(new Option(id.split('/')[1].replace(/_/g,' '),id));s.value=st[slot];
+  s.onchange=()=>{st[slot]=s.value;if(slot==='full'&&s.value)st.top=st.bottom='';if((slot==='top'||slot==='bottom')&&s.value)st.full='';controls();apply();};row(n,s);}
+ let dict={};model.traverse(m=>{if(m.isMesh)dict=m.morphTargetDictionary});
+ for(const n of Object.keys(dict).filter(n=>n.endsWith('+')).map(n=>n.slice(0,-1))){const i=document.createElement('input');i.type='range';i.min=-1;i.max=1;i.step=.05;i.value=st.shape[n]||0;i.oninput=()=>{st.shape[n]=+i.value;apply();};row(n==='cupsize'?'Chest':n[0].toUpperCase()+n.slice(1),i);}
+ for(const [k,n] of [['skin','Skin tint'],['hair','Hair tint'],['underwear','Underwear'],['top','Top tint'],['bottom','Trouser tint'],['full','Outfit tint'],['feet','Shoe tint']]){const i=document.createElement('input');i.type='color';i.value=st.colour[k]||(k==='underwear'?'#30303c':'#ffffff');i.oninput=()=>{st.colour[k]=i.value;apply();};row(n,i);}}
+async function load(next){st=next;$('who').value=st.who;$('msg').textContent='Loading…';
+ try{const g=await new GLTFLoader().loadAsync(`human/${st.who}.glb`);if(model)S.remove(model);model=g.scene;S.add(model);parts={};model.traverse(o=>{if(o.userData.part){parts[o.userData.part]=o;}o.frustumCulled=false;});controls();apply();$('msg').textContent='';}
+ catch(e){$('msg').textContent='Could not load: '+e.message;}}
+const lib=()=>JSON.parse(localStorage.getItem('toon.humans')||'{}'),keep=l=>{localStorage.setItem('toon.humans',JSON.stringify(l));list();};
+function list(){$('saved').replaceChildren(new Option('Saved characters',''),...Object.keys(lib()).map(n=>new Option(n)));}
+$('who').onchange=e=>load(fresh(e.target.value));
+$('save').onclick=()=>{const n=$('name').value.trim();if(!n){$('msg').textContent='Type a name first';return;}keep({...lib(),[n]:st});$('msg').textContent='Saved '+n;};
+$('saved').onchange=e=>{const s=lib()[e.target.value];if(s){$('name').value=e.target.value;load(structuredClone(s));}};
+$('del').onclick=()=>{const l=lib();delete l[$('saved').value];keep(l);};
+function dl(data,n){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=n;a.click();}
+$('json').onclick=()=>dl(JSON.stringify(st),($('name').value||st.who)+'.json');
+$('imp').onchange=async e=>{try{const s=JSON.parse(await e.target.files[0].text());if(!['man','woman'].includes(s.who))throw 0;load({...fresh(s.who),...s});}catch{$('msg').textContent='Not a character file';}};
+$('glb').onclick=async()=>{$('msg').textContent='Exporting…';dl(await new GLTFExporter().parseAsync(model,{binary:true,onlyVisible:true}),($('name').value||st.who)+'.glb');$('msg').textContent='Exported';};
+list();load(fresh('woman'));
+</script></body></html>

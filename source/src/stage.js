@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyPerformance } from './perform.js';
 import { buildCritter } from './rigs.js';
 import { buildProp } from './props.js';
 import { buildCharacter, buildCustomProp } from './character.js';
@@ -240,7 +241,7 @@ export class Stage {
       }
     };
     const actors = project.objects.filter((o) => o.avatar), others = project.objects.filter((o) => !o.avatar);
-    for (const o of actors) { const rig = this.rigs.get(o.id); if (!rig) continue; const pose = poses.get(o.id); pose.seated = Math.max(seatPose(project, o, pose, time) || 0, pose.seated || 0); rig.apply(pose, time, project); finish(o, rig, pose); }
+    for (const o of actors) { const rig = this.rigs.get(o.id); if (!rig) continue; const pose = poses.get(o.id); pose.seated = Math.max(seatPose(project, o, pose, time) || 0, pose.seated || 0); rig.apply(pose, time, project); applyPerformance(rig, project, o, pose, time); finish(o, rig, pose); }
     try { applyCarries(this, project, poses, time); } catch (e) { /* attachments are a bonus */ }
     for (const o of others) {
       const rig = this.rigs.get(o.id);

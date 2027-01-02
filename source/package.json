@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "esbuild test/engine.test.mjs --bundle --platform=node --format=esm --outfile=test/.out.mjs --log-level=warning && node --test test/.out.mjs"
   },
   "keywords": [],
   "author": "",

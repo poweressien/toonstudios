@@ -19,6 +19,7 @@ jobs:
         working-directory: source
         run: |
           npm ci
+          npm test
           node build.mjs
           cp ToonStudio.html ../site/ToonStudio.html
           cp ToonStudio.html ../site/index.html

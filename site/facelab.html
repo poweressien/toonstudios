@@ -80,7 +80,7 @@ function build([mouth,bl,br]){
  scan();$('msg').textContent='Rigged. Try the shape and brow sliders.';
 }
 const steps=['Tap the middle of the mouth','Tap the eyebrow on the LEFT of your screen','Tap the eyebrow on the RIGHT of your screen'];
-$('rig').onclick=()=>{cam('Face');taps=[];$('msg').textContent=steps[0];};
+$('rig').onclick=()=>{if(meshes.some(x=>Object.keys(x.by).length)){$('msg').textContent='This character already has face shapes. Tap-to-rig is only for models without them.';return;}cam('Face');taps=[];$('msg').textContent=steps[0];};
 let down;R.domElement.onpointerdown=e=>down=[e.clientX,e.clientY];
 R.domElement.onpointerup=e=>{if(!taps||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8)return;
  const r=R.domElement.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),C);

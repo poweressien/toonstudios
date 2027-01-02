@@ -15,6 +15,7 @@ import { applyImpact, coverAmount } from './combat.js';
 import { captureRest, applyMocap } from './mocap.js';
 import { speechState } from './speech.js';
 import { getTune } from './tune.js';
+import { shapeBody } from './shape.js';
 import { repaintActor, addAccessories } from './wardrobe.js';
 import { applyGroove } from './groove.js';
 import { applyLook, applyReach, applyCarry, applySeatLegs, twoBone, bonesOf, facing } from './ik.js';
@@ -193,6 +194,7 @@ export function buildActor(o) {
     for (const m of morphMeshes) { const i = m.by[key]; if (i !== undefined) m.mesh.morphTargetInfluences[i] = Math.max(m.mesh.morphTargetInfluences[i], gv); }
   };
 
+  if (scene && o.body) { try { shapeBody(model, o); } catch (e) { warnings.push('body shape: ' + e.message); } }
   if (scene && o.mannequin) {     // neutral clay mannequin (blocking / previs / stunt dummy): no textures, no hair, no wardrobe
     const col = new THREE.Color(typeof o.mannequin === 'string' ? o.mannequin : '#c9ccd2');
     const clay = new THREE.MeshStandardMaterial({ color: col, roughness: 0.62, metalness: 0.04 });
@@ -253,8 +255,8 @@ export function buildActor(o) {
       };
       const cur = idx >= 0 ? list[idx] : { t: 0, clip: DEFAULT_IDLE, loop: true };
       const prev = idx > 0 ? list[idx - 1] : idx === 0 ? { t: 0, clip: DEFAULT_IDLE, loop: true } : null;
-      const fade = cur.fade ?? 0.25;
-      const w = fade > 0 && prev ? Math.min(1, (time - cur.t) / fade) : 1;
+      const fade = cur.fade ?? 0.35;
+      const u = fade > 0 && prev ? Math.max(0, Math.min(1, (time - cur.t) / fade)) : 1, w = u * u * (3 - 2 * u);   // eased, not linear
       for (const a of actions.values()) a.enabled = false;
       const setA = (e, wt, t) => {
         let a = act(e.clip), lt = a && local(e, t);

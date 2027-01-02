@@ -1,4 +1,5 @@
 import { motionCheck } from './motioncheck.js';
+import { SHAPES, isChild } from './shape.js';
 import { Stage } from './stage.js';
 import { Timeline } from './timeline.js';
 import { newProject, addObject, removeObject, findObject, kindOf, resetCamera } from './model.js';
@@ -429,7 +430,9 @@ function buildInspector() {
     html += '</details>';
     first = false;
   }
+  if (obj && obj.avatar && !isChild(obj.avatar)) html += '<details class="grp" open><summary>Body and face shape</summary>' + SHAPES.map(([k, n]) => `<div class="field"><label>${n}</label><input type="range" min="-1" max="1" step="0.05" data-shape="${k}" value="${(obj.body && obj.body[k]) || 0}"></div>`).join('') + '</details>';
   body.innerHTML = html;
+  body.querySelectorAll('[data-shape]').forEach((el) => { el.onchange = () => { snap(true); obj.body = { ...obj.body, [el.dataset.shape]: +el.value }; stage.rebuild(S.project); frame(); autosave(); }; });
   body.querySelectorAll('.row').forEach((r) => {
     const ch = r.dataset.ch, rng = r.querySelector('input[type=range]'), num = r.querySelector('.num');
     rows.push({ ch, rng, num, kd: r.querySelector('.kd') });

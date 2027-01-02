@@ -38,3 +38,10 @@ export function connect(ctx, t, src, dest) {
     const v = ctx.createConvolver(), w = ctx.createGain(); v.buffer = ir; w.gain.value = t.reverb; n.connect(v); v.connect(w); w.connect(dest);
   }
 }
+
+// Copy what the labs saved in this browser into the film, so it travels with the saved file and other devices.
+export function bake(project) {
+  let local; try { local = JSON.parse(localStorage.getItem('toon.tune') || 'null'); } catch (e) { return project; }
+  if (local) { project.tune = project.tune || {}; for (const k of Object.keys(local)) project.tune[k] = { ...project.tune[k], ...local[k] }; }
+  return project;
+}

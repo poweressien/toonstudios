@@ -50,4 +50,8 @@ else if(last&&Date.now()-last>30000){last=0;show(100,'AI is idle. Replay a scene
 dispatchEvent(new Event('resize'));
 })();
 </script><!--/vint-->
-<div style="position:fixed;left:8px;bottom:8px;z-index:50;font:12px system-ui;background:#222c;padding:5px 9px;border-radius:8px"><a style="color:#fff" target="_blank" href="facelab.html">Face</a> · <a style="color:#fff" target="_blank" href="soundlab.html">Voice & sound</a> · <a style="color:#fff" target="_blank" href="library.html">Assets</a></div>
+<script>(()=>{const at=document.getElementById('btnScript');if(!at)return;
+const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:1000;display:none;flex-direction:column;background:#17181a';
+const x=document.createElement('button');x.textContent='✕ Back to studio';x.style.cssText='align-self:flex-end;margin:6px';const f=document.createElement('iframe');f.allow='microphone';f.style.cssText='flex:1;border:0';box.append(x,f);document.body.append(box);
+x.onclick=()=>{box.style.display='none';f.src='about:blank';};
+for(const [n,h] of [['Create human','human.html'],['Face','facelab.html'],['Voice & sound','soundlab.html'],['Assets','library.html']]){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{f.src=h;box.style.display='flex';};at.before(b);}})();</script>
